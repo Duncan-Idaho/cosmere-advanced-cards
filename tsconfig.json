@@ -14,5 +14,5 @@
     "noEmit": true
   },
   "include": ["src", "scripts", "tests", "vite.config.ts"],
-  "exclude": []
+  "exclude": ["tests/e2e"]
 }

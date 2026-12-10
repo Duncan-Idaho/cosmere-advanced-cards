@@ -33,6 +33,7 @@ npm run build      # le module, dans dist/
 npm run typecheck
 npm run lint       # npm run format pour corriger
 npm test
+npm run test:e2e   # banc dans Foundry, sur le poste seulement (licence) : voir « Essai dans Foundry »
 ```
 
 - Vite, une entrée (`src/main.ts`) ; `dist/` est le dossier du module.
@@ -56,7 +57,18 @@ npm test
 
 ### Essai dans Foundry
 
-Après `npm run build`, extraire les scripts de l'atelier (voir son `CLAUDE.md`), puis
+`npm run test:e2e` construit le module, monte une instance neuve de l'atelier (`cac-e2e-<empreinte du dossier>`,
+scripts extraits d'`origin/main` par `git archive`), peuple le monde par l'API, joue `tests/e2e/*.spec.ts` (MJ puis
+joueur, geste réel) et arrête le serveur par son pid. Pas en CI (licence) : **le rejouer sur `main` à jour avant une
+pré-release**. Méthode : `notes/methode-essais.md` de l'atelier.
+
+- `E2E_KEEP=1` laisse le serveur en marche ; `FOUNDRY_SECRETS_FILE` désigne le fichier de licence à la première
+  activation ; en échec, la trace est dans `test-results/` (`npx playwright show-trace`). Première fois sur un poste :
+  `npx playwright install chromium`.
+- Une fonction visible en jeu a au moins un essai qui la déclenche comme le joueur ; chaque essai qui change le monde
+  le restaure.
+
+À la main, après `npm run build` : extraire les scripts de l'atelier (voir son `CLAUDE.md`), puis
 `instance.ps1 lancer -Nom <nom> -Module <worktree>\dist`, et `arreter` ou `supprimer` à la fin. Jamais les données
 Foundry de l'humain ni `link-foundry.ps1`. Licence de test : secrets du coffre du projet (`secrets list`,
 `secrets write`), jamais lus ni écrits dans le dépôt.
