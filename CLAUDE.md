@@ -1,0 +1,61 @@
+# Cosmere Advanced Cards
+
+Module Foundry VTT `cosmere-advanced-cards` : base des enrichissements des cartes de jet et des actions du système
+Cosmere RPG, chaque fonction activable dans les réglages. Première fonction : ouvrir automatiquement la section des
+cibles des cartes de jet. Cadrage et décisions : Duncan-Idaho/foundry-atelier#51 ; les enrichissements à venir
+(boutons de focus, suites d'un test…) sortent de l'analyse Duncan-Idaho/foundry-atelier#50. Le suivi du travail est
+dans les issues GitHub.
+
+@.claude/contract.md
+
+## Atelier Foundry
+
+Avant de travailler, lire le `CLAUDE.md` de l'atelier commun, puis ce qu'il indique (manifeste `references.json`,
+notes `notes/*.md`). Le clone de l'atelier n'a aucun fichier extrait : on le lit dans `origin/main`, par Git, sans
+rien y écrire (ni `checkout`, ni `pull`, ni `worktree`).
+
+```
+git -C C:\Users\edoua\gw\projects\foundry-atelier\repo fetch origin
+git -C C:\Users\edoua\gw\projects\foundry-atelier\repo show origin/main:CLAUDE.md
+```
+
+Les autres fichiers se lisent de même (`show origin/main:references.json`, `show origin/main:notes/argon.md`).
+Si `fetch` échoue, lire quand même `origin/main` et le signaler : il peut être en retard.
+
+Une connaissance nouvelle sur Foundry, Argon ou le système Cosmere : la signaler par une issue dans
+`Duncan-Idaho/foundry-atelier`.
+
+## Développement
+
+```
+npm ci
+npm run build      # le module, dans dist/
+npm run typecheck
+npm run lint       # npm run format pour corriger
+npm test
+```
+
+- Vite, une entrée (`src/main.ts`) ; `dist/` est le dossier du module.
+- Tests Vitest dans `tests/**/*.test.ts` ; `tests/build.test.ts` construit le module et le charge avec une doublure.
+- Textes de l'interface dans `lang/en.json` et `lang/fr.json`, mêmes clés, préfixées par l'identifiant du module.
+- Classes CSS propres au module : préfixe `cac-`.
+- Foundry V13 est la version de travail ; rien qui casse en V14 (note `notes/foundry.md` de l'atelier).
+- Système `cosmere-rpg` 3.0.0 minimum ; vérifier dans les clones de l'atelier (tag du manifeste) que ce qu'on utilise
+  existe. Ne jamais recopier de code du système ni de Foundry : les citer (fichier, ligne).
+
+### Architecture
+
+- Une fonction par dossier `src/features/<fonction>/` : `register()` (ses réglages, au hook `init`), `isActive()` et
+  `onRenderCard(message, html)`.
+- Un **seul** enrobage de `CONFIG.ChatMessage.documentClass.prototype.renderHTML`, posé au hook `setup`, passe chaque
+  carte rendue aux fonctions actives. Le hook `renderChatMessageHTML` ne suffit pas : Foundry l'appelle dans
+  `ChatMessage#renderHTML`, avant que la classe du système n'ajoute ses sections (dont celle des cibles). Constat
+  détaillé, avec les sources : foundry-atelier#51.
+- Une erreur d'une fonction est journalisée et n'empêche ni le rendu ni les autres fonctions.
+
+### Essai dans Foundry
+
+Après `npm run build`, extraire les scripts de l'atelier (voir son `CLAUDE.md`), puis
+`instance.ps1 lancer -Nom <nom> -Module <worktree>\dist`, et `arreter` ou `supprimer` à la fin. Jamais les données
+Foundry de l'humain ni `link-foundry.ps1`. Licence de test : secrets du coffre du projet (`secrets list`,
+`secrets write`), jamais lus ni écrits dans le dépôt.
