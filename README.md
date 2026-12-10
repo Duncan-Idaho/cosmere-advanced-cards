@@ -6,10 +6,10 @@ system for Foundry VTT. Each enhancement can be turned on or off in the module s
 > [!WARNING]
 > **AI notice:** this module is written by an AI (Claude), under human direction.
 
-Work in progress. Planned for the first version:
+## Features
 
-- **open the targets section of roll cards automatically**, for the GM only, for everyone, or for nobody (the system's
-  behaviour), chosen by the GM.
+- **Open the targets section of roll cards automatically**, for the GM only (default), for everyone, or for nobody (the
+  system's behaviour), chosen by the GM in the module settings. A click still closes the section.
 
 Requires Foundry VTT 13 and the Cosmere RPG system 3.0.0 or later.
 
