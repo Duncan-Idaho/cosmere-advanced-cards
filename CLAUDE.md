@@ -47,6 +47,7 @@ npm test
 
 - Une fonction par dossier `src/features/<fonction>/` : `register()` (ses réglages, au hook `init`), `isActive()` et
   `onRenderCard(message, html)`.
+  Elle s'inscrit dans le registre `src/features/index.ts` (`<fonction>: import * as …`).
 - Un **seul** enrobage de `CONFIG.ChatMessage.documentClass.prototype.renderHTML`, posé au hook `setup`, passe chaque
   carte rendue aux fonctions actives. Le hook `renderChatMessageHTML` ne suffit pas : Foundry l'appelle dans
   `ChatMessage#renderHTML`, avant que la classe du système n'ajoute ses sections (dont celle des cibles). Constat

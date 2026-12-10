@@ -33,7 +33,15 @@ describe('module construit', () => {
       once: (name: string, callback: () => void) => hooks.set(name, callback),
     });
     vi.stubGlobal('console', { ...console, log: vi.fn() });
+    class ChatMessageStub {
+      async renderHTML() {}
+    }
+    const original = ChatMessageStub.prototype.renderHTML;
+    vi.stubGlobal('CONFIG', { ChatMessage: { documentClass: ChatMessageStub } });
     await import(pathToFileURL(join(outDir, 'cosmere-advanced-cards.js')).href);
-    expect(hooks.has('init')).toBe(true);
+    hooks.get('init')!();
+    expect(ChatMessageStub.prototype.renderHTML).toBe(original);
+    hooks.get('setup')!();
+    expect(ChatMessageStub.prototype.renderHTML).not.toBe(original);
   }, 60_000);
 });
