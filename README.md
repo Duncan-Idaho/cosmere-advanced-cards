@@ -15,8 +15,13 @@ Requires Foundry VTT 13 and the Cosmere RPG system 3.0.0 or later.
 
 ## Installation
 
-Not published yet. Once released, install it in Foundry from the manifest URL:
-`https://github.com/Duncan-Idaho/cosmere-advanced-cards/releases/latest/download/module.json`.
+In Foundry, open *Add-on Modules* → *Install Module* and paste the manifest URL:
+
+```
+https://github.com/Duncan-Idaho/cosmere-advanced-cards/releases/latest/download/module.json
+```
+
+Then enable the module in your world. Changes are listed in the [release notes](CHANGELOG.md).
 
 ## License
 
