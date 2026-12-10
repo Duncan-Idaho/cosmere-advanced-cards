@@ -1,3 +1,8 @@
 {
-  "cosmere-advanced-cards.title": "Cosmere Advanced Cards"
+  "cosmere-advanced-cards.title": "Cosmere Advanced Cards",
+  "cosmere-advanced-cards.settings.expandTargets.name": "Open the targets section",
+  "cosmere-advanced-cards.settings.expandTargets.hint": "Opens the targets section of roll cards. Applies to cards displayed after the change; reload to update older ones. A click still closes the section.",
+  "cosmere-advanced-cards.settings.expandTargets.choices.gm": "GM only",
+  "cosmere-advanced-cards.settings.expandTargets.choices.all": "Everyone",
+  "cosmere-advanced-cards.settings.expandTargets.choices.none": "Nobody (system behaviour)"
 }

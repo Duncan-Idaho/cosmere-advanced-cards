@@ -1,3 +1,8 @@
 {
-  "cosmere-advanced-cards.title": "Cosmere Advanced Cards"
+  "cosmere-advanced-cards.title": "Cosmere Advanced Cards",
+  "cosmere-advanced-cards.settings.expandTargets.name": "Ouvrir la section des cibles",
+  "cosmere-advanced-cards.settings.expandTargets.hint": "Ouvre la section des cibles des cartes de jet. Vaut pour les cartes affichées après le changement ; recharger pour les anciennes. Un clic referme toujours la section.",
+  "cosmere-advanced-cards.settings.expandTargets.choices.gm": "MJ seulement",
+  "cosmere-advanced-cards.settings.expandTargets.choices.all": "Tout le monde",
+  "cosmere-advanced-cards.settings.expandTargets.choices.none": "Personne (comportement du système)"
 }
