@@ -28,6 +28,7 @@ export interface SystemActor {
 }
 
 export interface SystemItem {
+  uuid: string;
   type: string;
   name: string;
   actor?: SystemActor | null;

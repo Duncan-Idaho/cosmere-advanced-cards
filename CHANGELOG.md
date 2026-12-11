@@ -5,13 +5,13 @@
 ### English
 
 - New action *Treat (Medicine)* in the module compendium (2 focus, DC 15 Medicine test, healing button), added along
-  with the Basic Actions Pack.
+  with the Basic Actions Pack. Actor sheets only offer it with at least 1 rank in Medicine.
 - Healing button for the *Field Medicine* talent: recovery die of the target, plus ranks in Medicine on a success.
 
 ### Français
 
 - Nouvelle action « Soigner (Médecine) » dans le compendium du module (2 focus, test de Médecine DD 15, bouton de
-  soin), ajoutée avec le *Basic Actions Pack*.
+  soin), ajoutée avec le *Basic Actions Pack*. La fiche ne la propose qu'avec au moins 1 rang en Médecine.
 - Bouton de soin pour le talent *Field Medicine* : dé de récupération de la cible, plus les rangs en Médecine sur une
   réussite.
 

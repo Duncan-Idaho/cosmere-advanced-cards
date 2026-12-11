@@ -12,7 +12,8 @@ system for Foundry VTT. Each enhancement can be turned on or off in the module s
   system's behaviour), chosen by the GM in the module settings. A click still closes the section.
 - **Heal with Medicine** (on by default):
   - an action, **Treat (Medicine)**, in the module compendium: 2 focus, a DC 15 Medicine test, and a healing button on
-    the card that restores as much health as the healer's ranks in Medicine. It is added along with the system's *Basic
+    the card that restores as much health as the healer's ranks in Medicine. Without a rank in Medicine, the actor sheet
+    does not offer it. It is added along with the system's *Basic
     Actions Pack*; characters that already have their actions get it by dragging it from the compendium. To treat
     yourself, target your own token before using it: the test has a disadvantage.
   - the same button for the **Field Medicine** talent: the target's recovery die, plus the ranks in Medicine on a

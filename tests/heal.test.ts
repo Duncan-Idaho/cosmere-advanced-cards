@@ -244,6 +244,34 @@ describe('utilisation de l’action', () => {
   });
 });
 
+describe('fiche d’acteur', () => {
+  function sheet(owner: ActorStub) {
+    owner.actions = [{ system: { id: TREAT_ID }, uuid: 'Actor.a.Item.soin' } as never];
+    const element = document.createElement('div');
+    element.innerHTML = `<ul><li data-item-uuid="Actor.a.Item.soin"></li>
+      <li data-item-uuid="Actor.a.Item.autre"></li></ul>`;
+    // Le hook tel que la fonction l'a inscrit.
+    const [, onRender] = vi
+      .mocked(Hooks.on)
+      .mock.calls.find(([name]) => String(name) === 'renderApplicationV2')!;
+    (onRender as unknown as (app: object) => void)({ actor: owner, element });
+    return [...element.querySelectorAll<HTMLElement>('li')].map((li) => li.dataset.itemUuid);
+  }
+
+  it('sans rang en Médecine, l’action n’est pas proposée', () => {
+    expect(sheet(ally)).toEqual(['Actor.a.Item.autre']);
+  });
+
+  it('avec un rang, elle reste', () => {
+    expect(sheet(healer)).toHaveLength(2);
+  });
+
+  it('fonction désactivée, elle reste', () => {
+    values[`${MODULE}.healActions`] = false;
+    expect(sheet(ally)).toHaveLength(2);
+  });
+});
+
 describe('arrivée sur un acteur', () => {
   const pack = (parent: unknown) => ({ system: { id: 'basic-actions-pack' }, parent });
 

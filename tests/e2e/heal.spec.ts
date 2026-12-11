@@ -201,3 +201,32 @@ test('Field Medicine : dé de récupération de la cible plus les rangs, pour 1 
     await restore(gm.page, player.page);
   }
 });
+
+test('sans rang en Médecine, la fiche ne propose pas « Soigner »', async ({ gm, player }) => {
+  const setRank = (rank: number) =>
+    gm.page.evaluate(
+      async ({ name, rank }) =>
+        void (await game.actors.getName(name).update({ 'system.skills.med.rank': rank })),
+      { name: WORLD.character, rank },
+    );
+  try {
+    await addFromPack(player.page, `${MODULE_ID}.actions`, 'cacTreatMedicine');
+    const { x, y } = await tokenPoint(player.page, WORLD.character);
+    await player.page.mouse.move(x, y, { steps: 5 });
+    await player.page.mouse.dblclick(x, y);
+    const sheet = player.page.locator('.application.sheet.actor');
+    await sheet.locator('nav [data-tab="actions"]').click();
+    const entry = sheet.locator('app-actor-actions-list-entry li.item', {
+      hasText: 'Treat (Medicine)',
+    });
+    await expect(entry).toHaveCount(0);
+    // La fiche ouverte suit le rang.
+    await setRank(1);
+    await expect(entry).toBeVisible();
+    await setRank(0);
+    await expect(entry).toHaveCount(0);
+    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
+  } finally {
+    await restore(gm.page, player.page);
+  }
+});

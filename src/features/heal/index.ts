@@ -4,6 +4,7 @@
  */
 import { MODULE_ID } from '../../constants';
 import { addHealButton, type HealMessage } from './card';
+import { hideUnavailableAction, type ActorSheet } from './sheet';
 import { SYSTEM_ID, type SystemItem } from './system';
 import {
   checkMedicineRank,
@@ -39,6 +40,9 @@ export function register(): void {
   );
   on(`${SYSTEM_ID}.preItemRoll`, (roll: never, item: SystemItem) => {
     if (isActive()) penalizeSelfTreatment(roll, item);
+  });
+  on('renderApplicationV2', (app: ActorSheet) => {
+    if (isActive()) hideUnavailableAction(app);
   });
   on('preCreateItem', localizeAction);
   on('createItem', (item: SystemItem, _options: object, userId: string) => {
