@@ -1,0 +1,67 @@
+{
+  "_id": "cacTreatMedicine",
+  "_key": "!items!cacTreatMedicine",
+  "name": "Treat (Medicine)",
+  "type": "action",
+  "img": "icons/magic/life/cross-explosion-burst-green.webp",
+  "folder": null,
+  "system": {
+    "id": "cac-treat-medicine",
+    "type": "basic",
+    "description": {
+      "value": "<p>Spend 2 focus and make a DC 15 Medicine test to treat a conscious ally within your reach. Requires at least 1 rank in Medicine. To treat yourself, target your own token first: the test has a disadvantage.</p><p>On a success, the character you treat recovers as much health as your ranks in Medicine.</p>",
+      "chat": "<p>Spend 2 focus and make a DC 15 Medicine test to treat a conscious ally within your reach. Requires at least 1 rank in Medicine. To treat yourself, target your own token first: the test has a disadvantage.</p><p>On a success, the character you treat recovers as much health as your ranks in Medicine.</p>",
+      "short": "<p>Spend 2 focus and make a DC 15 Medicine test to treat a conscious ally within your reach. Requires at least 1 rank in Medicine. To treat yourself, target your own token first: the test has a disadvantage.</p><p>On a success, the character you treat recovers as much health as your ranks in Medicine.</p>"
+    },
+    "activation": {
+      "type": "skill_test",
+      "cost": {
+        "value": 1,
+        "type": "act"
+      },
+      "consumption": [
+        {
+          "type": "resource",
+          "resource": "foc",
+          "value": {
+            "min": 2,
+            "max": 2,
+            "actual": 2
+          },
+          "matchDocument": {
+            "steps": [
+              {
+                "target": "ancestor",
+                "documentType": "Actor",
+                "matchBy": "document-type",
+                "reference": null,
+                "matchMode": "first"
+              }
+            ]
+          }
+        }
+      ],
+      "flavor": ""
+    },
+    "skillTest": {
+      "skill": "med",
+      "attribute": "default",
+      "plotDie": false,
+      "modifierFormula": "",
+      "opportunity": null,
+      "complication": null
+    },
+    "damage": {
+      "formula": null,
+      "type": null,
+      "skill": null,
+      "attribute": null
+    }
+  },
+  "effects": [],
+  "sort": 0,
+  "ownership": {
+    "default": 0
+  },
+  "flags": {}
+}

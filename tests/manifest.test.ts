@@ -29,6 +29,12 @@ describe('module.json', () => {
     expect(manifest.esmodules).toEqual(['cosmere-advanced-cards.js']);
   });
 
+  it('déclare le compendium d’actions du module', () => {
+    expect(manifest.packs).toMatchObject([
+      { name: 'actions', path: 'packs/actions', type: 'Item', system: 'cosmere-rpg' },
+    ]);
+  });
+
   it('a les mêmes clés de traduction en anglais et en français', () => {
     expect(Object.keys(fr).sort()).toEqual(Object.keys(en).sort());
   });

@@ -18,6 +18,17 @@ system for Foundry VTT. Each enhancement can be turned on or off in the module s
   -1, -2 or -4 when the card has targets (resisting influence). A plot die rolled on its own counts. Nothing is applied
   without a click. Like the system's apply buttons, they act on the tokens chosen by the *Apply Buttons* setting
   (selected tokens by default), and holding the system's *skip dialog* key (Alt) while clicking asks for a modifier.
+- **Heal with Medicine** (on by default):
+  - an action, **Treat (Medicine)**, in the module compendium: 2 focus, a DC 15 Medicine test, and a healing button on
+    the card that restores as much health as the healer's ranks in Medicine. Without a rank in Medicine, the actor sheet
+    does not offer it. It is added along with the system's *Basic
+    Actions Pack*; characters that already have their actions get it by dragging it from the compendium. To treat
+    yourself, target your own token before using it: the test has a disadvantage.
+  - the same button for the **Field Medicine** talent: the target's recovery die, plus the ranks in Medicine on a
+    success.
+
+  Like the system's own buttons, the healing button applies to the tokens chosen by the system setting (by default the
+  selected ones): the player who clicks must own the character healed, otherwise the GM clicks.
 
 Requires Foundry VTT 13 and the Cosmere RPG system 3.0.0 or later.
 

@@ -14,6 +14,16 @@
     { "lang": "en", "name": "English", "path": "lang/en.json" },
     { "lang": "fr", "name": "Français", "path": "lang/fr.json" }
   ],
+  "packs": [
+    {
+      "name": "actions",
+      "label": "Cosmere Advanced Cards: Actions",
+      "path": "packs/actions",
+      "type": "Item",
+      "system": "cosmere-rpg",
+      "ownership": { "PLAYER": "OBSERVER", "ASSISTANT": "OWNER" }
+    }
+  ],
   "url": "https://github.com/Duncan-Idaho/cosmere-advanced-cards",
   "license": "LICENSE",
   "readme": "README.md"

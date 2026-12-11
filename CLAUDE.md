@@ -37,6 +37,7 @@ npm run test:e2e   # banc dans Foundry, sur le poste seulement (licence) : voir 
 ```
 
 - Vite, une entrée (`src/main.ts`) ; `dist/` est le dossier du module.
+- Compendiums : un JSON par document dans `packs-src/<pack>/`, compilé en `dist/packs/<pack>` par le build.
 - Tests Vitest dans `tests/**/*.test.ts` ; `tests/build.test.ts` construit le module et le charge avec une doublure.
 - Textes de l'interface dans `lang/en.json` et `lang/fr.json`, mêmes clés, préfixées par l'identifiant du module.
 - Classes CSS propres au module : préfixe `cac-`.

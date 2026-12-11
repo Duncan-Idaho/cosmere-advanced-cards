@@ -9,6 +9,9 @@
   the module settings.
 - Focus buttons on roll cards: +1 after an opportunity, -1 after a complication, -1, -2 or -4 when the card has targets.
   Nothing is applied without a click. Can be turned off in the module settings.
+- New action *Treat (Medicine)* in the module compendium (2 focus, DC 15 Medicine test, healing button), added along
+  with the Basic Actions Pack. Actor sheets only offer it with at least 1 rank in Medicine.
+- Healing button for the *Field Medicine* talent: recovery die of the target, plus ranks in Medicine on a success.
 
 ### Français
 
@@ -17,6 +20,10 @@
   désactive dans les réglages du module.
 - Boutons de focus sur les cartes de jet : +1 après une opportunité, −1 après une complication, −1, −2 ou −4 quand la
   carte a des cibles. Rien ne s'applique sans clic. Se désactivent dans les réglages du module.
+- Nouvelle action « Soigner (Médecine) » dans le compendium du module (2 focus, test de Médecine DD 15, bouton de
+  soin), ajoutée avec le *Basic Actions Pack*. La fiche ne la propose qu'avec au moins 1 rang en Médecine.
+- Bouton de soin pour le talent *Field Medicine* : dé de récupération de la cible, plus les rangs en Médecine sur une
+  réussite.
 
 ## 0.1.0
 
