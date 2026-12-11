@@ -23,6 +23,7 @@ describe('module construit', () => {
       'lang/fr.json',
       'README.md',
       'LICENSE',
+      'packs/actions/CURRENT',
     ]) {
       expect(existsSync(join(outDir, file)), file).toBe(true);
     }
@@ -42,10 +43,16 @@ describe('module construit', () => {
     vi.stubGlobal('CONFIG', { ChatMessage: { documentClass: ChatMessageStub } });
     await import(pathToFileURL(join(outDir, 'cosmere-advanced-cards.js')).href);
     hooks.get('init')!();
-    expect(register).toHaveBeenCalledExactlyOnceWith(
+    expect(register).toHaveBeenCalledTimes(2);
+    expect(register).toHaveBeenCalledWith(
       'cosmere-advanced-cards',
       'expandTargets',
       expect.objectContaining({ scope: 'world', default: 'gm' }),
+    );
+    expect(register).toHaveBeenCalledWith(
+      'cosmere-advanced-cards',
+      'healActions',
+      expect.objectContaining({ scope: 'world', default: true }),
     );
     expect(ChatMessageStub.prototype.renderHTML).toBe(original);
     hooks.get('setup')!();

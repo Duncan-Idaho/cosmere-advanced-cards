@@ -4,5 +4,20 @@
   "cosmere-advanced-cards.settings.expandTargets.hint": "Ouvre la section des cibles des cartes de jet. Vaut pour les cartes affichées après le changement ; recharger pour les anciennes. Un clic referme toujours la section.",
   "cosmere-advanced-cards.settings.expandTargets.choices.gm": "MJ seulement",
   "cosmere-advanced-cards.settings.expandTargets.choices.all": "Tout le monde",
-  "cosmere-advanced-cards.settings.expandTargets.choices.none": "Personne (comportement du système)"
+  "cosmere-advanced-cards.settings.expandTargets.choices.none": "Personne (comportement du système)",
+  "cosmere-advanced-cards.settings.healActions.name": "Soins par la Médecine",
+  "cosmere-advanced-cards.settings.healActions.hint": "Ajoute un bouton de soin aux cartes de « Soigner (Médecine) » (compendium du module) et du talent Field Medicine, et donne « Soigner (Médecine) » avec le Basic Actions Pack.",
+  "cosmere-advanced-cards.heal.action.name": "Soigner (Médecine)",
+  "cosmere-advanced-cards.heal.action.description": "<p>Dépensez 2 focus et faites un test de Médecine DD 15 pour soigner un allié conscient à portée de main. Il faut au moins 1 rang en Médecine. Pour vous soigner, ciblez d’abord votre propre jeton : le test a un désavantage.</p><p>En cas de réussite, le personnage soigné regagne autant de santé que vos rangs en Médecine.</p>",
+  "cosmere-advanced-cards.heal.button.treat": "Soigner : {rank} PV",
+  "cosmere-advanced-cards.heal.button.fieldSuccess": "Soigner : dé de récupération + {rank}",
+  "cosmere-advanced-cards.heal.button.fieldFailure": "Soigner : dé de récupération",
+  "cosmere-advanced-cards.heal.recovery": "Dé de récupération de {name}",
+  "cosmere-advanced-cards.heal.selfDisadvantage": "Vous vous soignez : le test a un désavantage.",
+  "cosmere-advanced-cards.heal.warnings.noRank": "Soigner (Médecine) demande au moins 1 rang en Médecine.",
+  "cosmere-advanced-cards.heal.warnings.noTarget": "Sélectionnez d’abord le jeton du personnage à soigner.",
+  "cosmere-advanced-cards.heal.warnings.selfWithoutDisadvantage": "Pour vous soigner, ciblez votre propre jeton avant d’utiliser l’action : le test a un désavantage.",
+  "cosmere-advanced-cards.heal.warnings.unconscious": "{name} est inconscient et ne peut pas être soigné.",
+  "cosmere-advanced-cards.heal.warnings.notOwner": "Vous ne pouvez pas modifier {name}. Demandez au MJ de cliquer le bouton.",
+  "cosmere-advanced-cards.heal.warnings.noRecoveryDie": "{name} n’a pas de dé de récupération."
 }

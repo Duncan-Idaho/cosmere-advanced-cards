@@ -4,5 +4,20 @@
   "cosmere-advanced-cards.settings.expandTargets.hint": "Opens the targets section of roll cards. Applies to cards displayed after the change; reload to update older ones. A click still closes the section.",
   "cosmere-advanced-cards.settings.expandTargets.choices.gm": "GM only",
   "cosmere-advanced-cards.settings.expandTargets.choices.all": "Everyone",
-  "cosmere-advanced-cards.settings.expandTargets.choices.none": "Nobody (system behaviour)"
+  "cosmere-advanced-cards.settings.expandTargets.choices.none": "Nobody (system behaviour)",
+  "cosmere-advanced-cards.settings.healActions.name": "Medicine healing",
+  "cosmere-advanced-cards.settings.healActions.hint": "Adds a healing button to the cards of \"Treat (Medicine)\" (module compendium) and of the Field Medicine talent, and gives \"Treat (Medicine)\" along with the Basic Actions Pack.",
+  "cosmere-advanced-cards.heal.action.name": "Treat (Medicine)",
+  "cosmere-advanced-cards.heal.action.description": "<p>Spend 2 focus and make a DC 15 Medicine test to treat a conscious ally within your reach. Requires at least 1 rank in Medicine. To treat yourself, target your own token first: the test has a disadvantage.</p><p>On a success, the character you treat recovers as much health as your ranks in Medicine.</p>",
+  "cosmere-advanced-cards.heal.button.treat": "Heal {rank} health",
+  "cosmere-advanced-cards.heal.button.fieldSuccess": "Heal: recovery die + {rank}",
+  "cosmere-advanced-cards.heal.button.fieldFailure": "Heal: recovery die",
+  "cosmere-advanced-cards.heal.recovery": "Recovery die of {name}",
+  "cosmere-advanced-cards.heal.selfDisadvantage": "You are treating yourself: the test has a disadvantage.",
+  "cosmere-advanced-cards.heal.warnings.noRank": "Treat (Medicine) requires at least 1 rank in Medicine.",
+  "cosmere-advanced-cards.heal.warnings.noTarget": "Select the token of the character to heal first.",
+  "cosmere-advanced-cards.heal.warnings.selfWithoutDisadvantage": "To treat yourself, target your own token before using the action: the test has a disadvantage.",
+  "cosmere-advanced-cards.heal.warnings.unconscious": "{name} is unconscious and cannot be treated.",
+  "cosmere-advanced-cards.heal.warnings.notOwner": "You cannot change {name}. Ask the GM to click the button.",
+  "cosmere-advanced-cards.heal.warnings.noRecoveryDie": "{name} has no recovery die."
 }
