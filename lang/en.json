@@ -4,5 +4,15 @@
   "cosmere-advanced-cards.settings.expandTargets.hint": "Opens the targets section of roll cards. Applies to cards displayed after the change; reload to update older ones. A click still closes the section.",
   "cosmere-advanced-cards.settings.expandTargets.choices.gm": "GM only",
   "cosmere-advanced-cards.settings.expandTargets.choices.all": "Everyone",
-  "cosmere-advanced-cards.settings.expandTargets.choices.none": "Nobody (system behaviour)"
+  "cosmere-advanced-cards.settings.expandTargets.choices.none": "Nobody (system behaviour)",
+  "cosmere-advanced-cards.settings.focusButtons.name": "Focus buttons on cards",
+  "cosmere-advanced-cards.settings.focusButtons.hint": "Adds focus buttons to roll cards: +1 after an opportunity, -1 after a complication, -1, -2 or -4 when the card has targets. Applies to cards displayed after the change; reload to update older ones.",
+  "cosmere-advanced-cards.focusButtons.tooltip.gain1": "+1 focus (Collect Yourself) to the token(s) chosen by the system's Apply Buttons setting.",
+  "cosmere-advanced-cards.focusButtons.tooltip.lose1": "-1 focus (Become Distracted) from the token(s) chosen by the system's Apply Buttons setting.",
+  "cosmere-advanced-cards.focusButtons.tooltip.lose2": "-2 focus (resist influence) from the token(s) chosen by the system's Apply Buttons setting.",
+  "cosmere-advanced-cards.focusButtons.tooltip.lose4": "-4 focus (resist a very strong argument) from the token(s) chosen by the system's Apply Buttons setting.",
+  "cosmere-advanced-cards.focusButtons.dialog.title": "Focus modifier",
+  "cosmere-advanced-cards.focusButtons.dialog.modifier": "Added to the amount",
+  "cosmere-advanced-cards.focusButtons.noToken": "Select or target a token first (see the system's Apply Buttons setting).",
+  "cosmere-advanced-cards.focusButtons.notOwner": "You can only change the focus of characters you own."
 }

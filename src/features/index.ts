@@ -1,5 +1,8 @@
-import { MODULE_ID } from '../constants';
 import * as expandTargets from './expand-targets';
+import * as focusButtons from './focus-buttons';
+import { logFeatureError } from './log';
+
+export { logFeatureError };
 
 /** Une fonction des cartes : un dossier `src/features/<fonction>/` qui exporte ces trois fonctions. */
 export interface CardFeature {
@@ -14,11 +17,7 @@ export interface CardFeature {
 /** Les fonctions par nom, dans l'ordre d'application : `{ <fonction>: import * as … }`. */
 export type FeatureRegistry = Readonly<Record<string, CardFeature>>;
 
-export const features: FeatureRegistry = { expandTargets };
-
-export function logFeatureError(name: string, error: unknown): void {
-  console.error(`${MODULE_ID} | ${name}`, error);
-}
+export const features: FeatureRegistry = { expandTargets, focusButtons };
 
 /** Enregistre chaque fonction ; l'échec de l'une n'empêche pas les autres. */
 export function registerFeatures(registry: FeatureRegistry): void {

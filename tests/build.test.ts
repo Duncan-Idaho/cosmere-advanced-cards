@@ -42,11 +42,10 @@ describe('module construit', () => {
     vi.stubGlobal('CONFIG', { ChatMessage: { documentClass: ChatMessageStub } });
     await import(pathToFileURL(join(outDir, 'cosmere-advanced-cards.js')).href);
     hooks.get('init')!();
-    expect(register).toHaveBeenCalledExactlyOnceWith(
-      'cosmere-advanced-cards',
-      'expandTargets',
-      expect.objectContaining({ scope: 'world', default: 'gm' }),
-    );
+    expect(register.mock.calls).toEqual([
+      ['cosmere-advanced-cards', 'expandTargets', expect.objectContaining({ default: 'gm' })],
+      ['cosmere-advanced-cards', 'focusButtons', expect.objectContaining({ default: true })],
+    ]);
     expect(ChatMessageStub.prototype.renderHTML).toBe(original);
     hooks.get('setup')!();
     expect(ChatMessageStub.prototype.renderHTML).not.toBe(original);

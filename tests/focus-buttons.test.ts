@@ -1,0 +1,321 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import en from '../lang/en.json';
+import fr from '../lang/fr.json';
+import { features } from '../src/features';
+import * as focusButtons from '../src/features/focus-buttons';
+
+const SETTING = 'cosmere-advanced-cards.focusButtons';
+const APPLY_TO = 'cosmere-rpg.applyButtonsTo';
+const SKIP = 'cosmere-rpg.skipDamageModDialogByDefault';
+
+let values: Map<string, unknown>;
+let registered: Map<string, Record<string, unknown>>;
+let downKeys: Set<string>;
+let targeted: Set<unknown>;
+let controlled: unknown[];
+let hook: ReturnType<typeof vi.fn>;
+let prompt: ReturnType<typeof vi.fn>;
+let warn: ReturnType<typeof vi.fn>;
+
+beforeEach(() => {
+  registered = new Map();
+  values = new Map<string, unknown>([
+    [APPLY_TO, 0],
+    [SKIP, true],
+  ]);
+  downKeys = new Set();
+  targeted = new Set();
+  controlled = [];
+  hook = vi.fn(() => true);
+  prompt = vi.fn();
+  warn = vi.fn();
+  vi.stubGlobal('game', {
+    user: { targets: targeted },
+    i18n: { localize: (key: string) => key },
+    keyboard: { downKeys },
+    keybindings: { get: () => [{ key: 'AltLeft' }] },
+    settings: {
+      register: (namespace: string, key: string, data: Record<string, unknown>) =>
+        registered.set(`${namespace}.${key}`, data),
+      get: (namespace: string, key: string) =>
+        values.get(`${namespace}.${key}`) ?? registered.get(`${namespace}.${key}`)!.default,
+    },
+  });
+  vi.stubGlobal('canvas', { tokens: { controlled } });
+  vi.stubGlobal('Hooks', { call: hook });
+  vi.stubGlobal('ui', { notifications: { warn } });
+  vi.stubGlobal('foundry', { applications: { api: { DialogV2: { prompt } } } });
+  focusButtons.register();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+/** Jet de test du système : il compte lui-même d20 et dé d'intrigue. */
+const d20 = (opportunities = 0, complications = 0) => ({
+  opportunitiesCount: opportunities,
+  complicationsCount: complications,
+  dice: [],
+});
+
+/** Jet sans compteurs (`/r 1dp`, `/r 1d6 + 1dp`) : seuls ses dés parlent. */
+const plot = (result: { success?: boolean; failure?: boolean; discarded?: boolean }) => ({
+  dice: [{ faces: 6, isPlotDie: true, results: [result] }],
+});
+
+const d6 = () => ({ dice: [{ faces: 6, results: [{ success: true, failure: true }] }] });
+
+interface MessageOptions {
+  rolls?: unknown[];
+  targets?: number;
+  visible?: boolean;
+}
+
+function message({ rolls = [], targets = 0, visible = true }: MessageOptions = {}): ChatMessage {
+  return {
+    rolls,
+    isContentVisible: visible,
+    getFlag: (scope: string, key: string) =>
+      scope === 'cosmere-rpg' && key === 'message.targets'
+        ? Array.from({ length: targets }, () => ({}))
+        : undefined,
+  } as unknown as ChatMessage;
+}
+
+/** Une carte du système, avec ou sans le bouton −1 de la section des dégâts. */
+function card({ damage = false } = {}): HTMLElement {
+  const element = document.createElement('li');
+  const footer = damage
+    ? '<div class="apply-buttons"><button data-action="reduce-focus">-1</button></div>'
+    : '';
+  element.innerHTML = `<div class="message-content"><div class="chat-card">${footer}</div></div>`;
+  return element;
+}
+
+const buttons = (html: HTMLElement) =>
+  [...html.querySelectorAll<HTMLButtonElement>('[data-cac-focus]')].map((button) =>
+    Number(button.dataset.cacFocus),
+  );
+
+function render(options: MessageOptions, html = card()): HTMLElement {
+  focusButtons.onRenderCard(message(options), html);
+  return html;
+}
+
+function actor(value: number, { max = 4, isOwner = true } = {}) {
+  const document = {
+    isOwner,
+    system: { resources: { foc: { value, max: { value: max } } } },
+    update: vi.fn(async (data: Record<string, number>) => {
+      document.system.resources.foc.value = data['system.resources.foc.value']!;
+    }),
+  };
+  return document;
+}
+
+const focus = (subject: ReturnType<typeof actor>) => subject.system.resources.foc.value;
+
+/** Clique le bouton et laisse l'application se terminer. */
+async function click(html: HTMLElement, delta: number): Promise<void> {
+  html.querySelector<HTMLButtonElement>(`[data-cac-focus="${delta}"]`)!.click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+describe('réglage', () => {
+  it('est au registre des fonctions', () => {
+    expect(features.focusButtons).toBe(focusButtons);
+  });
+
+  it('déclare un réglage du monde, activé par défaut', () => {
+    expect(registered.get(SETTING)).toMatchObject({
+      scope: 'world',
+      config: true,
+      type: Boolean,
+      default: true,
+    });
+    expect(focusButtons.isActive()).toBe(true);
+    values.set(SETTING, false);
+    expect(focusButtons.isActive()).toBe(false);
+  });
+
+  it('a ses textes en anglais et en français', () => {
+    const html = render({ rolls: [d20(1, 1)], targets: 1 });
+    const keys = [
+      registered.get(SETTING)!.name,
+      registered.get(SETTING)!.hint,
+      ...[...html.querySelectorAll<HTMLElement>('[data-cac-focus]')].map((b) => b.dataset.tooltip),
+      'cosmere-advanced-cards.focusButtons.dialog.title',
+      'cosmere-advanced-cards.focusButtons.dialog.modifier',
+      'cosmere-advanced-cards.focusButtons.noToken',
+      'cosmere-advanced-cards.focusButtons.notOwner',
+    ] as string[];
+    for (const lang of [en, fr] as Record<string, string>[]) {
+      for (const key of keys) expect(lang[key], key).toBeTruthy();
+    }
+    expect(Object.keys(fr)).toEqual(Object.keys(en));
+  });
+});
+
+describe('boutons proposés', () => {
+  it.each([
+    ['un jet sans rien', { rolls: [d20()] }, []],
+    ['une opportunité', { rolls: [d20(1)] }, [1]],
+    ['une complication', { rolls: [d20(0, 1)] }, [-1]],
+    ['les deux', { rolls: [d20(1, 1)] }, [1, -1]],
+    ['plusieurs de chaque : un seul jeu', { rolls: [d20(2, 2), d20(1, 1)] }, [1, -1]],
+    ['une opportunité du dé d’intrigue seul', { rolls: [plot({ success: true })] }, [1]],
+    ['une complication du dé d’intrigue seul', { rolls: [plot({ failure: true })] }, [-1]],
+    ['un dé d’intrigue écarté', { rolls: [plot({ success: true, discarded: true })] }, []],
+    ['un d6 ordinaire', { rolls: [d6()] }, []],
+    ['une opportunité hors du premier jet', { rolls: [d20(), plot({ success: true })] }, [1]],
+    ['des cibles sans complication', { rolls: [d20()], targets: 2 }, [-1, -2, -4]],
+    ['des cibles et tout le reste', { rolls: [d20(1, 1)], targets: 1 }, [1, -1, -2, -4]],
+    ['aucun jet, des cibles', { targets: 1 }, [-1, -2, -4]],
+  ] as const)('%s', (_name, options, expected) => {
+    expect(buttons(render(options as unknown as MessageOptions))).toEqual(expected);
+  });
+
+  it('ne double pas le −1 du système d’une carte de dégâts', () => {
+    const html = render({ rolls: [d20(1, 1)], targets: 1 }, card({ damage: true }));
+    expect(buttons(html)).toEqual([1, -2, -4]);
+    expect(buttons(render({ rolls: [d20(0, 1)] }, card({ damage: true })))).toEqual([]);
+  });
+
+  it('se place à la fin de la carte du système, ou du contenu d’un jet simple', () => {
+    const system = render({ rolls: [d20(1)] });
+    expect(system.querySelector('.chat-card > :last-child [data-cac-focus]')).not.toBeNull();
+
+    const plain = document.createElement('li');
+    plain.innerHTML = '<div class="message-content"><div class="dice-roll"></div></div>';
+    render({ rolls: [plot({ success: true })] }, plain);
+    expect(plain.querySelector('.message-content > :last-child [data-cac-focus]')).not.toBeNull();
+  });
+
+  it('n’ajoute rien quand le contenu de la carte est caché', () => {
+    expect(buttons(render({ rolls: [d20(1, 1)], targets: 1, visible: false }))).toEqual([]);
+  });
+});
+
+describe('clic', () => {
+  const token = (subject: ReturnType<typeof actor>) => ({ actor: subject });
+
+  it('ajoute 1 focus aux jetons sélectionnés, sans fenêtre, et rien tout seul', async () => {
+    const [first, second] = [actor(1), actor(2)];
+    controlled.push(token(first), token(second));
+    const html = render({ rolls: [d20(1)] });
+    expect(first.update).not.toHaveBeenCalled();
+
+    await click(html, 1);
+    expect([focus(first), focus(second)]).toEqual([2, 3]);
+    expect(prompt).not.toHaveBeenCalled();
+    await click(html, 1);
+    expect([focus(first), focus(second)]).toEqual([3, 4]);
+  });
+
+  it.each([
+    [-1, 3],
+    [-2, 2],
+    [-4, 0],
+  ])('retire le focus : %s', async (delta, left) => {
+    const subject = actor(4);
+    controlled.push(token(subject));
+    await click(render({ targets: 1 }), delta);
+    expect(focus(subject)).toBe(left);
+  });
+
+  it('reste entre 0 et le maximum', async () => {
+    const [empty, full] = [actor(1), actor(4)];
+    controlled.push(token(empty));
+    const html = render({ rolls: [d20(1)], targets: 1 });
+    await click(html, -4);
+    expect(focus(empty)).toBe(0);
+    controlled.splice(0, 1, token(full));
+    await click(html, 1);
+    expect(focus(full)).toBe(4);
+  });
+
+  it.each([
+    ['sélectionnés (0)', 0, ['selected']],
+    ['ciblés (1)', 1, ['targeted']],
+    ['les deux (2)', 2, ['selected', 'targeted']],
+    ['sélection prioritaire (3)', 3, ['selected']],
+    ['cible prioritaire (4)', 4, ['targeted']],
+  ])('suit applyButtonsTo : %s', async (_name, mode, expected) => {
+    const actors = { selected: actor(3), targeted: actor(3) };
+    values.set(APPLY_TO, mode);
+    controlled.push(token(actors.selected));
+    targeted.add(token(actors.targeted));
+    await click(render({ targets: 1 }), -1);
+    const changed = Object.entries(actors)
+      .filter(([, a]) => focus(a) === 2)
+      .map(([n]) => n);
+    expect(changed).toEqual(expected);
+    // La sélection et les cibles de l'utilisateur restent.
+    expect(controlled).toHaveLength(1);
+    expect(targeted.size).toBe(1);
+  });
+
+  it.each([
+    ['sélection prioritaire sans sélection', 3, 'targeted'],
+    ['cible prioritaire sans cible', 4, 'selected'],
+  ] as const)('%s : se replie sur l’autre', async (_name, mode, other) => {
+    const subject = actor(3);
+    values.set(APPLY_TO, mode);
+    if (other === 'targeted') targeted.add(token(subject));
+    else controlled.push(token(subject));
+    await click(render({ targets: 1 }), -1);
+    expect(focus(subject)).toBe(2);
+  });
+
+  it('prévient quand aucun jeton ne convient', async () => {
+    await click(render({ targets: 1 }), -1);
+    expect(warn).toHaveBeenCalledExactlyOnceWith('cosmere-advanced-cards.focusButtons.noToken');
+  });
+
+  it('laisse les acteurs que l’utilisateur ne possède pas', async () => {
+    const [mine, theirs] = [actor(3), actor(3, { isOwner: false })];
+    controlled.push(token(mine), token(theirs));
+    await click(render({ targets: 1 }), -1);
+    expect(focus(mine)).toBe(2);
+    expect(theirs.update).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledExactlyOnceWith('cosmere-advanced-cards.focusButtons.notOwner');
+  });
+
+  it.each([
+    ['le réglage du système', false, false],
+    ['la touche du système', true, true],
+  ])('ouvre la fenêtre de modificateur avec %s', async (_name, skip, key) => {
+    values.set(SKIP, skip);
+    if (key) downKeys.add('AltLeft');
+    prompt.mockResolvedValue(2);
+    const subject = actor(4);
+    controlled.push(token(subject));
+    await click(render({ targets: 1 }), -1);
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(focus(subject)).toBe(1);
+  });
+
+  it('n’applique rien si la fenêtre est fermée', async () => {
+    values.set(SKIP, false);
+    prompt.mockResolvedValue(null);
+    const subject = actor(4);
+    controlled.push(token(subject));
+    await click(render({ targets: 1 }), -1);
+    expect(subject.update).not.toHaveBeenCalled();
+  });
+
+  it('respecte le hook d’interaction du système', async () => {
+    hook.mockReturnValue(false);
+    const subject = actor(3);
+    controlled.push(token(subject));
+    await click(render({ targets: 1 }), -1);
+    expect(hook).toHaveBeenCalledWith(
+      'cosmere-rpg.chatMessageInteract',
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(subject.update).not.toHaveBeenCalled();
+  });
+});
