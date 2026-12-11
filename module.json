@@ -1,7 +1,7 @@
 {
   "id": "cosmere-advanced-cards",
   "title": "Cosmere Advanced Cards",
-  "description": "<p>Enhancements for the roll and action chat cards of the Cosmere RPG system, each one enabled in the settings. First: open the targets section of roll cards automatically.</p><p><strong>AI notice:</strong> this module is written by an AI (Claude), under human direction.</p>",
+  "description": "<p>Enhancements for the roll and action chat cards of the Cosmere RPG system, each one enabled in the settings. First: open the targets section of roll cards automatically, and split the recovery die between health and focus.</p><p><strong>AI notice:</strong> this module is written by an AI (Claude), under human direction.</p>",
   "version": "0.1.0",
   "authors": [{ "name": "Edouard Paumier" }],
   "compatibility": { "minimum": "13", "verified": "13.351", "maximum": "13" },
