@@ -1,5 +1,23 @@
 # Release notes / Notes de version
 
+## Unreleased / À venir
+
+### English
+
+- After *Recover* or a short rest, a panel under the roll splits the recovery die between health and focus and applies
+  it to the character, up to their maximums. It replaces the apply buttons of the *Recover* card. Can be turned off in
+  the module settings.
+- Focus buttons on roll cards: +1 after an opportunity, -1 after a complication, -1, -2 or -4 when the card has targets.
+  Nothing is applied without a click. Can be turned off in the module settings.
+
+### Français
+
+- Après *Recover* ou un repos court, une fenêtre sous le jet répartit le dé de récupération entre santé et focus et
+  l'applique au personnage, jusqu'à ses maximums. Elle remplace les boutons d'application de la carte de *Recover*. Se
+  désactive dans les réglages du module.
+- Boutons de focus sur les cartes de jet : +1 après une opportunité, −1 après une complication, −1, −2 ou −4 quand la
+  carte a des cibles. Rien ne s'applique sans clic. Se désactivent dans les réglages du module.
+
 ## 0.1.0
 
 ### English

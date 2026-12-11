@@ -130,6 +130,11 @@ describe('réglage', () => {
     expect(features.focusButtons).toBe(focusButtons);
   });
 
+  it('passe après la répartition, qui retire le −1 du système de la carte de Recover', () => {
+    const order = Object.keys(features);
+    expect(order.indexOf('focusButtons')).toBeGreaterThan(order.indexOf('recoverySplit'));
+  });
+
   it('déclare un réglage du monde, activé par défaut', () => {
     expect(registered.get(SETTING)).toMatchObject({
       scope: 'world',

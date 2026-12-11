@@ -14,5 +14,13 @@
   "cosmere-advanced-cards.focusButtons.dialog.title": "Focus modifier",
   "cosmere-advanced-cards.focusButtons.dialog.modifier": "Added to the amount",
   "cosmere-advanced-cards.focusButtons.noToken": "Select or target a token first (see the system's Apply Buttons setting).",
-  "cosmere-advanced-cards.focusButtons.notOwner": "You can only change the focus of characters you own."
+  "cosmere-advanced-cards.focusButtons.notOwner": "You can only change the focus of characters you own.",
+  "cosmere-advanced-cards.settings.recoverySplit.name": "Split recovery between health and focus",
+  "cosmere-advanced-cards.settings.recoverySplit.hint": "After Recover or a short rest, shows a health / focus panel under the roll and applies the split to the character. Replaces the apply buttons of the Recover card. Applies to cards displayed after the change; reload to update older ones.",
+  "cosmere-advanced-cards.recoverySplit.title": "Split {total} points",
+  "cosmere-advanced-cards.recoverySplit.health": "Health",
+  "cosmere-advanced-cards.recoverySplit.focus": "Focus",
+  "cosmere-advanced-cards.recoverySplit.apply": "Apply",
+  "cosmere-advanced-cards.recoverySplit.applied": "Recovered: {hea} health, {foc} focus.",
+  "cosmere-advanced-cards.recoverySplit.denied": "The recovery could not be fully applied. Check health and focus before trying again."
 }

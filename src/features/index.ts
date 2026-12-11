@@ -1,6 +1,7 @@
 import * as expandTargets from './expand-targets';
 import * as focusButtons from './focus-buttons';
 import { logFeatureError } from './log';
+import * as recoverySplit from './recovery-split';
 
 export { logFeatureError };
 
@@ -17,7 +18,8 @@ export interface CardFeature {
 /** Les fonctions par nom, dans l'ordre d'application : `{ <fonction>: import * as … }`. */
 export type FeatureRegistry = Readonly<Record<string, CardFeature>>;
 
-export const features: FeatureRegistry = { expandTargets, focusButtons };
+// `recoverySplit` passe avant `focusButtons` : il retire les boutons du système de la carte de *Recover*, dont le −1.
+export const features: FeatureRegistry = { expandTargets, recoverySplit, focusButtons };
 
 /** Enregistre chaque fonction ; l'échec de l'une n'empêche pas les autres. */
 export function registerFeatures(registry: FeatureRegistry): void {

@@ -21,6 +21,7 @@ describe('module construit', () => {
       'cosmere-advanced-cards.js',
       'lang/en.json',
       'lang/fr.json',
+      'styles/cosmere-advanced-cards.css',
       'README.md',
       'LICENSE',
     ]) {
@@ -44,6 +45,7 @@ describe('module construit', () => {
     hooks.get('init')!();
     expect(register.mock.calls).toEqual([
       ['cosmere-advanced-cards', 'expandTargets', expect.objectContaining({ default: 'gm' })],
+      ['cosmere-advanced-cards', 'recoverySplit', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'focusButtons', expect.objectContaining({ default: true })],
     ]);
     expect(ChatMessageStub.prototype.renderHTML).toBe(original);

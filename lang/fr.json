@@ -14,5 +14,13 @@
   "cosmere-advanced-cards.focusButtons.dialog.title": "Modificateur de focus",
   "cosmere-advanced-cards.focusButtons.dialog.modifier": "Ajouté au montant",
   "cosmere-advanced-cards.focusButtons.noToken": "Sélectionnez ou ciblez d'abord un jeton (réglage des boutons d'application du système).",
-  "cosmere-advanced-cards.focusButtons.notOwner": "Vous ne pouvez changer que le focus de vos personnages."
+  "cosmere-advanced-cards.focusButtons.notOwner": "Vous ne pouvez changer que le focus de vos personnages.",
+  "cosmere-advanced-cards.settings.recoverySplit.name": "Répartir la récupération entre santé et focus",
+  "cosmere-advanced-cards.settings.recoverySplit.hint": "Après Recover ou un repos court, affiche une fenêtre santé / focus sous le jet et applique la répartition au personnage. Remplace les boutons d'application de la carte de Recover. Vaut pour les cartes affichées après le changement ; recharger pour les anciennes.",
+  "cosmere-advanced-cards.recoverySplit.title": "Répartir {total} points",
+  "cosmere-advanced-cards.recoverySplit.health": "Santé",
+  "cosmere-advanced-cards.recoverySplit.focus": "Focus",
+  "cosmere-advanced-cards.recoverySplit.apply": "Appliquer",
+  "cosmere-advanced-cards.recoverySplit.applied": "Récupéré : {hea} de santé, {foc} de focus.",
+  "cosmere-advanced-cards.recoverySplit.denied": "La récupération n'a pas pu être appliquée en entier. Vérifiez santé et focus avant de réessayer."
 }
