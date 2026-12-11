@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { moduleErrors } from './foundry';
-import { target, targetNames, tokenPoint } from './gestures';
+import { rollSkillFromSheet, target, targetNames } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 type Mode = 'gm' | 'all' | 'none';
@@ -24,28 +24,6 @@ async function setMode(gm: Page, player: Page, mode: Mode): Promise<void> {
   await expect
     .poll(() => player.evaluate((id) => game.settings.get(id, 'expandTargets'), MODULE_ID))
     .toBe(mode);
-}
-
-/** Ouvre la fiche par un double clic sur le jeton, clique la première compétence, valide le dialogue. */
-async function rollSkillFromSheet(page: Page): Promise<string> {
-  const { x, y } = await tokenPoint(page, WORLD.character);
-  await page.mouse.dblclick(x, y);
-  const sheet = page.locator('.application.sheet.actor');
-  await expect(sheet).toBeVisible();
-
-  const before = await page.evaluate(() => game.messages.size as number);
-  await sheet.locator('[data-action="roll-skill"]:visible').first().click();
-  const dialog = page.locator('dialog.roll-configuration');
-  await expect(dialog).toBeVisible();
-  await dialog.locator('[data-action="submit"]').click();
-  await expect(dialog).toHaveCount(0);
-
-  await expect.poll(() => page.evaluate(() => game.messages.size as number)).toBe(before + 1);
-  const id = await page.evaluate(() => game.messages.contents.at(-1).id as string);
-  // La fiche couvre le journal chez qui l'a ouverte.
-  await sheet.locator('[data-action="close"]').click();
-  await expect(sheet).toHaveCount(0);
-  return id;
 }
 
 /** La section des cibles d'une carte, dans le journal de discussion ouvert par son onglet. */

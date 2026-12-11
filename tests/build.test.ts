@@ -21,6 +21,7 @@ describe('module construit', () => {
       'cosmere-advanced-cards.js',
       'lang/en.json',
       'lang/fr.json',
+      'styles/cosmere-advanced-cards.css',
       'README.md',
       'LICENSE',
       'packs/actions/CURRENT',
@@ -43,17 +44,12 @@ describe('module construit', () => {
     vi.stubGlobal('CONFIG', { ChatMessage: { documentClass: ChatMessageStub } });
     await import(pathToFileURL(join(outDir, 'cosmere-advanced-cards.js')).href);
     hooks.get('init')!();
-    expect(register).toHaveBeenCalledTimes(2);
-    expect(register).toHaveBeenCalledWith(
-      'cosmere-advanced-cards',
-      'expandTargets',
-      expect.objectContaining({ scope: 'world', default: 'gm' }),
-    );
-    expect(register).toHaveBeenCalledWith(
-      'cosmere-advanced-cards',
-      'healActions',
-      expect.objectContaining({ scope: 'world', default: true }),
-    );
+    expect(register.mock.calls).toEqual([
+      ['cosmere-advanced-cards', 'expandTargets', expect.objectContaining({ default: 'gm' })],
+      ['cosmere-advanced-cards', 'recoverySplit', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'focusButtons', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'healActions', expect.objectContaining({ default: true })],
+    ]);
     expect(ChatMessageStub.prototype.renderHTML).toBe(original);
     hooks.get('setup')!();
     expect(ChatMessageStub.prototype.renderHTML).not.toBe(original);

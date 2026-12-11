@@ -1,0 +1,18 @@
+/* Fenêtre « santé / focus » sous un jet de récupération. */
+.cac-recovery {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+
+.cac-recovery label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cac-recovery input {
+  flex: 0 0 4rem;
+}

@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { moduleErrors } from './foundry';
-import { target, targetNames, tokenPoint } from './gestures';
+import { openChat, target, targetNames, tokenPoint } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 const ALLY = WORLD.ally;
@@ -110,7 +110,7 @@ async function healFromCard(player: Page, messageId: string, tokenName: string):
   await expect
     .poll(() => player.evaluate(() => canvas.tokens.controlled.map((t: any) => t.name)))
     .toEqual([tokenName]);
-  await player.locator('#sidebar-tabs [data-tab="chat"]').click();
+  await openChat(player);
   await player.locator(`#chat [data-message-id="${messageId}"] button.cac-heal`).click();
 }
 
