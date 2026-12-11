@@ -9,6 +9,7 @@
     "systems": [{ "id": "cosmere-rpg", "type": "system", "compatibility": { "minimum": "3.0.0" } }]
   },
   "esmodules": ["cosmere-advanced-cards.js"],
+  "styles": ["styles/cosmere-advanced-cards.css"],
   "languages": [
     { "lang": "en", "name": "English", "path": "lang/en.json" },
     { "lang": "fr", "name": "Français", "path": "lang/fr.json" }

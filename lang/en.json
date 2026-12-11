@@ -4,5 +4,13 @@
   "cosmere-advanced-cards.settings.expandTargets.hint": "Opens the targets section of roll cards. Applies to cards displayed after the change; reload to update older ones. A click still closes the section.",
   "cosmere-advanced-cards.settings.expandTargets.choices.gm": "GM only",
   "cosmere-advanced-cards.settings.expandTargets.choices.all": "Everyone",
-  "cosmere-advanced-cards.settings.expandTargets.choices.none": "Nobody (system behaviour)"
+  "cosmere-advanced-cards.settings.expandTargets.choices.none": "Nobody (system behaviour)",
+  "cosmere-advanced-cards.settings.recoverySplit.name": "Split recovery between health and focus",
+  "cosmere-advanced-cards.settings.recoverySplit.hint": "After Recover or a short rest, shows a health / focus panel under the roll and applies the split to the character. Replaces the apply buttons of the Recover card. Applies to cards displayed after the change; reload to update older ones.",
+  "cosmere-advanced-cards.recoverySplit.title": "Split {total} points",
+  "cosmere-advanced-cards.recoverySplit.health": "Health",
+  "cosmere-advanced-cards.recoverySplit.focus": "Focus",
+  "cosmere-advanced-cards.recoverySplit.apply": "Apply",
+  "cosmere-advanced-cards.recoverySplit.applied": "Recovered: {hea} health, {foc} focus.",
+  "cosmere-advanced-cards.recoverySplit.denied": "The recovery could not be fully applied. Check health and focus before trying again."
 }
