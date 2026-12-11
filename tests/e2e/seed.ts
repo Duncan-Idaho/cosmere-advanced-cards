@@ -25,6 +25,13 @@ export async function seedWorld(page: Page): Promise<void> {
     await player.update({ character: character.id });
     const adversary = await Actor.create({ name: names.adversary, type: 'adversary' });
 
+    const ally = await Actor.create({
+      name: names.ally,
+      type: 'character',
+      ownership: { default: 0, [player.id]: CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER },
+      system: { attributes: { str: { value: 3 }, wil: { value: 2 } } },
+    });
+
     const scene = await Scene.create({
       name: names.scene,
       width: 2000,
@@ -37,12 +44,12 @@ export async function seedWorld(page: Page): Promise<void> {
     await scene.activate();
     await scene.createEmbeddedDocuments(
       'Token',
-      [character, adversary].map((actor, index) => ({
+      [character, adversary, ally].map((actor, index) => ({
         name: actor.name,
         actorId: actor.id,
         actorLink: true,
-        x: 700 + index * 500,
-        y: 500,
+        x: [700, 1200, 900][index],
+        y: [500, 500, 800][index],
       })),
     );
   }, WORLD);

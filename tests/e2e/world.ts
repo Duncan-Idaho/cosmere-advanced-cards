@@ -6,5 +6,7 @@ export const WORLD = {
   player: 'Joueur',
   character: 'Personnage d’essai',
   adversary: 'Adversaire d’essai',
+  // Un second personnage du joueur, à soigner : il doit le posséder pour sélectionner son jeton.
+  ally: 'Allié d’essai',
   scene: 'Scène d’essai',
 };
