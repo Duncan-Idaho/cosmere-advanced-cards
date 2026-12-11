@@ -89,7 +89,8 @@ export function onRenderCard(chatMessage: ChatMessage, html: HTMLElement): void 
   if (!recovery) return;
 
   if (recovery.isAction) {
-    for (const buttons of html.querySelectorAll('.apply-buttons')) buttons.remove();
+    for (const buttons of html.querySelectorAll('.apply-buttons:not(.cac-focus-buttons)'))
+      buttons.remove();
   }
 
   const applied = message.getFlag(MODULE_ID, APPLIED) as Split | undefined;
