@@ -48,10 +48,23 @@ function applyTokens(): { actor: unknown }[] {
   }
 }
 
-function wantsModifier(): boolean {
+/**
+ * La touche est-elle tenue pendant ce clic ? `downKeys` ne suffit pas : Foundry le vide quand un bouton prend le focus
+ * (`keyboard-manager.mjs`, `_onFocusIn`), donc au clic lui-même. Les modificateurs sont alors lus sur le clic.
+ */
+function isHeld(key: string, click: MouseEvent): boolean {
+  if (game.keyboard!.downKeys.has(key)) return true;
+  if (key.startsWith('Alt')) return click.altKey;
+  if (key.startsWith('Shift')) return click.shiftKey;
+  if (key.startsWith('Control')) return click.ctrlKey;
+  if (key.startsWith('Os') || key.startsWith('Meta')) return click.metaKey;
+  return false;
+}
+
+function wantsModifier(click: MouseEvent): boolean {
   if (!game.settings!.get(SYSTEM, 'skipDamageModDialogByDefault')) return true;
   const bindings = game.keybindings!.get(SYSTEM, 'skipDialogDefault') ?? [];
-  return bindings.some((binding) => game.keyboard!.downKeys.has(binding.key));
+  return bindings.some((binding) => isHeld(binding.key, click));
 }
 
 /** Le modificateur saisi, ou `null` si la fenêtre est fermée. */
@@ -75,7 +88,7 @@ async function askModifier(): Promise<number | null> {
 }
 
 /** Ajoute `delta` au focus des acteurs désignés, entre 0 et leur maximum ; le modificateur s'ajoute au montant. */
-export async function applyFocus(delta: number): Promise<void> {
+export async function applyFocus(delta: number, click: MouseEvent): Promise<void> {
   const actors = applyTokens()
     .map((token) => token.actor as FocusActor | null)
     .filter((actor) => actor !== null);
@@ -89,7 +102,7 @@ export async function applyFocus(delta: number): Promise<void> {
   }
   if (!owned.length) return;
 
-  const modifier = wantsModifier() ? await askModifier() : 0;
+  const modifier = wantsModifier(click) ? await askModifier() : 0;
   if (modifier === null) return;
   const change = Math.sign(delta) * (Math.abs(delta) + modifier);
 

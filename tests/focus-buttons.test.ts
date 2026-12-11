@@ -34,7 +34,9 @@ beforeEach(() => {
     user: { targets: targeted },
     i18n: { localize: (key: string) => key },
     keyboard: { downKeys },
-    keybindings: { get: () => [{ key: 'AltLeft' }] },
+    keybindings: {
+      get: () => ((values.get('keys') as string[]) ?? ['AltLeft']).map((key) => ({ key })),
+    },
     settings: {
       register: (namespace: string, key: string, data: Record<string, unknown>) =>
         registered.set(`${namespace}.${key}`, data),
@@ -295,6 +297,38 @@ describe('clic', () => {
     await click(render({ targets: 1 }), -1);
     expect(prompt).toHaveBeenCalledTimes(1);
     expect(focus(subject)).toBe(1);
+  });
+
+  // Foundry vide `downKeys` quand un bouton prend le focus (`keyboard-manager.mjs`, `_onFocusIn`).
+  it.each([
+    ['AltLeft', { altKey: true }],
+    ['ShiftRight', { shiftKey: true }],
+    ['ControlLeft', { ctrlKey: true }],
+    ['OsLeft', { metaKey: true }],
+  ])('lit la touche %s sur le clic quand Foundry l’a oubliée', async (key, held) => {
+    values.set('keys', [key]);
+    prompt.mockResolvedValue(1);
+    const subject = actor(4);
+    controlled.push(token(subject));
+    const html = render({ targets: 1 });
+    html
+      .querySelector('[data-cac-focus="-1"]')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true, ...held }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(focus(subject)).toBe(2);
+  });
+
+  it('ignore une touche de modification qui n’est pas celle du système', async () => {
+    const subject = actor(4);
+    controlled.push(token(subject));
+    const html = render({ targets: 1 });
+    html
+      .querySelector('[data-cac-focus="-1"]')!
+      .dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(prompt).not.toHaveBeenCalled();
+    expect(focus(subject)).toBe(3);
   });
 
   it('n’applique rien si la fenêtre est fermée', async () => {

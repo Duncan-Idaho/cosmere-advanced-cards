@@ -3,6 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { moduleErrors } from './foundry';
+import { rollSkillFromSheet, target, targetNames } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 type Mode = 'gm' | 'all' | 'none';
@@ -23,47 +24,6 @@ async function setMode(gm: Page, player: Page, mode: Mode): Promise<void> {
   await expect
     .poll(() => player.evaluate((id) => game.settings.get(id, 'expandTargets'), MODULE_ID))
     .toBe(mode);
-}
-
-/** Le point de l'écran où se trouve le centre d'un jeton. */
-const tokenPoint = (page: Page, name: string) =>
-  page.evaluate((name) => {
-    const token = canvas.tokens.placeables.find((t: any) => t.name === name);
-    const { x, y } = canvas.clientCoordinatesFromCanvas(token.center);
-    return { x: x as number, y: y as number };
-  }, name);
-
-const targetNames = (page: Page) =>
-  page.evaluate(() => [...game.user.targets].map((token: any) => token.name as string));
-
-/** Cible un jeton comme au clavier : souris dessus, touche T. */
-async function target(page: Page, name: string): Promise<void> {
-  const { x, y } = await tokenPoint(page, name);
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.keyboard.press('t');
-  await expect.poll(() => targetNames(page)).toEqual([name]);
-}
-
-/** Ouvre la fiche par un double clic sur le jeton, clique la première compétence, valide le dialogue. */
-async function rollSkillFromSheet(page: Page): Promise<string> {
-  const { x, y } = await tokenPoint(page, WORLD.character);
-  await page.mouse.dblclick(x, y);
-  const sheet = page.locator('.application.sheet.actor');
-  await expect(sheet).toBeVisible();
-
-  const before = await page.evaluate(() => game.messages.size as number);
-  await sheet.locator('[data-action="roll-skill"]:visible').first().click();
-  const dialog = page.locator('dialog.roll-configuration');
-  await expect(dialog).toBeVisible();
-  await dialog.locator('[data-action="submit"]').click();
-  await expect(dialog).toHaveCount(0);
-
-  await expect.poll(() => page.evaluate(() => game.messages.size as number)).toBe(before + 1);
-  const id = await page.evaluate(() => game.messages.contents.at(-1).id as string);
-  // La fiche couvre le journal chez qui l'a ouverte.
-  await sheet.locator('[data-action="close"]').click();
-  await expect(sheet).toHaveCount(0);
-  return id;
 }
 
 /** La section des cibles d'une carte, dans le journal de discussion ouvert par son onglet. */

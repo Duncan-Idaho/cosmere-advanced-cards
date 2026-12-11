@@ -60,7 +60,7 @@ function button(message: ChatMessage, delta: number): HTMLButtonElement {
     // Même hook que les boutons du système (`chat-message.ts:1162`) : un module peut refuser.
     const hooks = Hooks as unknown as { call(name: string, ...args: unknown[]): boolean };
     if (hooks.call('cosmere-rpg.chatMessageInteract', message, event) === false) return;
-    applyFocus(delta).catch((error: unknown) => logFeatureError(SETTING, error));
+    applyFocus(delta, event).catch((error: unknown) => logFeatureError(SETTING, error));
   });
   return element;
 }
