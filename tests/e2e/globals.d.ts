@@ -8,3 +8,4 @@ declare const Actor: any;
 declare const Scene: any;
 declare const ChatMessage: any;
 declare const foundry: any;
+declare const ui: any;
