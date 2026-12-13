@@ -267,6 +267,19 @@ describe.each([
     expect(button(html).disabled).toBe(false);
   });
 
+  // Foundry V14 : détacher le journal déplace ses éléments dans le `document` d'une autre fenêtre.
+  it('suit l’acteur depuis une fenêtre détachée', () => {
+    const who = actor({ hea: [12, 12], foc: [4, 4] });
+    const html = render(make(who));
+    const detached = document.implementation.createHTMLDocument();
+    detached.body.append(detached.adoptNode(html));
+
+    who.system.resources.hea.value = 10;
+    hooks.get('updateActor')!(who);
+
+    expect(split(html)).toEqual(['2', '0']);
+  });
+
   it('prévient et permet de réessayer si l’application échoue', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const who = actor();
