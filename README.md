@@ -6,6 +6,10 @@ system for Foundry VTT. Each enhancement can be turned on or off in the module s
 > [!WARNING]
 > **AI notice:** this module is written by an AI (Claude), under human direction.
 
+## About this module
+
+A personal module, shared publicly in case it helps someone else. It is written with AI assistance and developed separately: it is not affiliated with The Metalworks or with any community module, and it does not aim to replace any of them. No contributions or requests are sent to those projects.
+
 ## Features
 
 - **Open the targets section of roll cards automatically**, for the GM only (default), for everyone, or for nobody (the
