@@ -48,8 +48,12 @@ interface Recovery {
   isAction: boolean;
 }
 
-/** Les fenêtres affichées et de quoi les rafraîchir. */
-const panels = new WeakMap<Element, { actor: Actor; refresh(): void }>();
+/**
+ * Les fenêtres affichées et de quoi les rafraîchir. La liste évite de les chercher dans le `document` : en V14, un
+ * journal détaché vit dans celui d'une autre fenêtre.
+ */
+const panels = new Set<WeakRef<Element>>();
+const refreshers = new WeakMap<Element, { actor: Actor; refresh(): void }>();
 /** Les messages dont la répartition est en cours d'application, quel que soit l'exemplaire de la carte. */
 const applying = new WeakSet<Message>();
 
@@ -71,8 +75,13 @@ export function register(): void {
     roll.options[MODULE_ID] = { actor: actor.uuid };
   });
   hooks.on('updateActor', (actor: Actor) => {
-    for (const element of document.querySelectorAll('.cac-recovery')) {
-      const panel = panels.get(element);
+    for (const ref of panels) {
+      const element = ref.deref();
+      if (!element) {
+        panels.delete(ref);
+        continue;
+      }
+      const panel = refreshers.get(element);
       if (panel?.actor.uuid === actor.uuid) panel.refresh();
     }
   });
@@ -206,7 +215,8 @@ function splitPanel(message: Message, { actor, total }: Recovery): HTMLElement {
       });
   });
 
-  panels.set(panel, { actor, refresh });
+  panels.add(new WeakRef(panel));
+  refreshers.set(panel, { actor, refresh });
   refresh();
   return panel;
 }
