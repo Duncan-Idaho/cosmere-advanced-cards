@@ -4,6 +4,7 @@
 
 ### English
 
+- Foundry 14 is no longer refused. Not yet tested with the Cosmere RPG system, which has no Foundry 14 release.
 - After *Recover* or a short rest, a panel under the roll splits the recovery die between health and focus and applies
   it to the character, up to their maximums. It replaces the apply buttons of the *Recover* card. Can be turned off in
   the module settings.
@@ -15,6 +16,7 @@
 
 ### Français
 
+- Foundry 14 n’est plus refusé. Pas encore essayé avec le système Cosmere RPG, qui n’a pas de version Foundry 14.
 - Après *Recover* ou un repos court, une fenêtre sous le jet répartit le dé de récupération entre santé et focus et
   l'applique au personnage, jusqu'à ses maximums. Elle remplace les boutons d'application de la carte de *Recover*. Se
   désactive dans les réglages du module.
