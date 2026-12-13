@@ -34,7 +34,8 @@ A personal module, shared publicly in case it helps someone else. It is written 
   Like the system's own buttons, the healing button applies to the tokens chosen by the system setting (by default the
   selected ones): the player who clicks must own the character healed, otherwise the GM clicks.
 
-Requires Foundry VTT 13 and the Cosmere RPG system 3.0.0 or later.
+Requires Foundry VTT 13 and the Cosmere RPG system 3.0.0 or later. The manifest also accepts Foundry 14, but the module
+has not been tested there with the Cosmere RPG system, which has no Foundry 14 release yet.
 
 ## Installation
 
