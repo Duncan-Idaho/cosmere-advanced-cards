@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { moduleErrors } from './foundry';
-import { openChat, target, targetNames, tokenPoint, useFromSheet } from './gestures';
+import { openChat, target, targetNames, tokenPoint } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 const ALLY = WORLD.ally;
@@ -69,6 +69,39 @@ const actionNames = (player: Page) =>
     WORLD.character,
   );
 
+/** Utilise une action depuis la fiche : bouton d'utilisation, consommation, dialogue de jet. Rend la carte. */
+async function useFromSheet(player: Page, actionName: string): Promise<string> {
+  const { x, y } = await tokenPoint(player, WORLD.character);
+  // Foundry ne voit le jeton survolé qu'après un mouvement de la souris.
+  await player.mouse.move(x, y, { steps: 5 });
+  await player.mouse.dblclick(x, y);
+  const sheet = player.locator('.application.sheet.actor');
+  await expect(sheet).toBeVisible();
+  await sheet.locator('nav [data-tab="actions"]').click();
+
+  const before = await player.evaluate(() => game.messages.size as number);
+  await sheet
+    .locator('app-actor-actions-list-entry li.item.usable', {
+      has: player.locator('.name', { hasText: actionName }),
+    })
+    .locator('[data-action="use-item"]')
+    .click();
+  await player.locator('.item-consume [data-action="continue"]').click();
+  const dialog = player.locator('dialog.roll-configuration');
+  await expect(dialog).toBeVisible();
+  // Un modificateur temporaire assure la réussite du test DD 15.
+  await dialog.locator('input[name="temporaryMod"]').fill('20');
+  await dialog.locator('input[name="temporaryMod"]').press('Tab');
+  await dialog.locator('[data-action="submit"]').click();
+  await expect(dialog).toHaveCount(0);
+
+  await expect.poll(() => player.evaluate(() => game.messages.size as number)).toBe(before + 1);
+  const id = await player.evaluate(() => game.messages.contents.at(-1).id as string);
+  await sheet.locator('[data-action="close"]').click();
+  await expect(sheet).toHaveCount(0);
+  return id;
+}
+
 /** Sélectionne un jeton d'un clic, puis clique le bouton de soin de la carte. */
 async function healFromCard(player: Page, messageId: string, tokenName: string): Promise<void> {
   const { x, y } = await tokenPoint(player, tokenName);
@@ -91,7 +124,7 @@ test('Soigner (Médecine) : un allié regagne les rangs en Médecine, pour 2 foc
     await addFromPack(player.page, 'cosmere-rpg.actions', '9jWJDfNy3looIZYQ');
     await expect.poll(() => actionNames(player.page)).toContain('Treat (Medicine)');
 
-    const messageId = await useFromSheet(player.page, 'Treat (Medicine)', { temporaryMod: 20 });
+    const messageId = await useFromSheet(player.page, 'Treat (Medicine)');
     await expect.poll(() => state(gm.page, WORLD.character)).toMatchObject({ focus: 2 });
     await healFromCard(player.page, messageId, ALLY);
 
@@ -117,7 +150,7 @@ test('Soigner sur soi : le jeton ciblé donne le désavantage', async ({ gm, pla
     ).toBe(true);
 
     await target(player.page, WORLD.character);
-    const messageId = await useFromSheet(player.page, 'Treat (Medicine)', { temporaryMod: 20 });
+    const messageId = await useFromSheet(player.page, 'Treat (Medicine)');
     const d20 = await player.page.evaluate(
       (id) => game.messages.get(id).rolls[0].terms[0].results.length as number,
       messageId,
@@ -142,7 +175,7 @@ test('Field Medicine : dé de récupération de la cible plus les rangs, pour 1 
     await addFromPack(player.page, 'cosmere-rpg.heroic-paths', 'Aanofomkj7Z5WO9E');
     await expect.poll(() => actionNames(player.page)).toContain('Field Medicine');
 
-    const messageId = await useFromSheet(player.page, 'Field Medicine', { temporaryMod: 20 });
+    const messageId = await useFromSheet(player.page, 'Field Medicine');
     await expect.poll(() => state(gm.page, WORLD.character)).toMatchObject({ focus: 3 });
     await healFromCard(player.page, messageId, ALLY);
 
