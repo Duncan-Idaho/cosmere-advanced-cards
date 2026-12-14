@@ -2,9 +2,16 @@
 // bouton de la carte cliqué ; le MJ constate le focus. Le hasard est fixé pour savoir ce que le jet produit.
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { moduleErrors } from './foundry';
-import { openChat, rollSkillFromSheet, target, targetNames, tokenPoint } from './gestures';
-import { WORLD } from './world';
+import { moduleErrors, waitForReady } from './foundry';
+import {
+  openChat,
+  rollSkillFromSheet,
+  target,
+  targetNames,
+  tokenPoint,
+  useFromSheet,
+} from './gestures';
+import { MODULE_ID, WORLD } from './world';
 
 /** Fixe les dés du joueur : près de 0, la face haute ; près de 1, la face basse. */
 const fixDice = (page: Page, uniform: number) =>
@@ -117,6 +124,8 @@ test('carte avec cibles : −2, puis −1 modifié avec la touche du système', 
 
     const bar = await focusButtons(player.page, messageId);
     expect(await amounts(bar)).toEqual(['-1', '-2', '-4']);
+    // Sous le total, dans la section du test.
+    await expect(bar.locator('xpath=..')).toHaveClass(/chat-card-section skill/);
     expect(await amounts(await focusButtons(gm.page, messageId))).toEqual(['-1', '-2', '-4']);
 
     await selectOwnToken(player.page);
@@ -134,6 +143,57 @@ test('carte avec cibles : −2, puis −1 modifié avec la touche du système', 
     expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
     expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
   } finally {
+    await restore(gm.page, player.page, initial);
+  }
+});
+
+test('carte d’attaque : dans la section des dégâts ; sans l’option, seul le −1 du système', async ({
+  gm,
+  player,
+}) => {
+  const initial = await focus(gm.page);
+  try {
+    await setFocus(gm.page, 4);
+    await gm.page.evaluate(async (name) => {
+      const pack = game.packs.get('cosmere-rpg.actions');
+      const attack = await pack.getDocument('DqVTxZTw827gfNJz');
+      await game.actors.getName(name).createEmbeddedDocuments('Item', [attack.toObject()]);
+    }, WORLD.character);
+    await fixDice(player.page, 0.5);
+    await target(player.page, WORLD.adversary);
+
+    const messageId = await useFromSheet(player.page, 'Unarmed Attack');
+    const bar = await focusButtons(player.page, messageId);
+    expect(await amounts(bar)).toEqual(['-2', '-4']);
+    await expect(bar.locator('xpath=..')).toHaveClass(/chat-card-section damage/);
+    await expect(bar.locator('xpath=preceding-sibling::*[1]')).toHaveClass(/apply-buttons/);
+    await selectOwnToken(player.page);
+    await bar.locator('[data-cac-focus="-4"]').click();
+    await expect.poll(() => focus(gm.page)).toBe(0);
+
+    // L'option est au MJ ; elle vaut pour les cartes affichées ensuite.
+    await gm.page.evaluate((id) => game.settings.set(id, 'focusResistance', false), MODULE_ID);
+    await player.page.reload();
+    await waitForReady(player.page);
+    await openChat(player.page);
+    const card = player.page.locator(`#chat [data-message-id="${messageId}"]`);
+    await expect(card.locator('[data-action="reduce-focus"]')).toBeVisible();
+    await expect(card.locator('.cac-focus-buttons')).toHaveCount(0);
+
+    expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
+    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
+  } finally {
+    await gm.page.evaluate(
+      async ({ id, name }) => {
+        await game.settings.set(id, 'focusResistance', true);
+        const actor = game.actors.getName(name);
+        await actor.deleteEmbeddedDocuments(
+          'Item',
+          actor.items.map((item: any) => item.id),
+        );
+      },
+      { id: MODULE_ID, name: WORLD.character },
+    );
     await restore(gm.page, player.page, initial);
   }
 });

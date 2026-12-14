@@ -19,8 +19,9 @@ A personal module, shared publicly in case it helps someone else. It is written 
   character is not healed twice. On by default. The panel is shown to the owner of the character who rolled, and to the
   GM.
 - **Focus buttons on cards**, enabled by default: +1 when a roll has an opportunity, -1 when it has a complication, and
-  -1, -2 or -4 when the card has targets (resisting influence). A plot die rolled on its own counts. Nothing is applied
-  without a click. Like the system's apply buttons, they act on the tokens chosen by the *Apply Buttons* setting
+  -1, -2 or -4 when the card has targets (resisting influence; -2 and -4 can be turned off in the module settings). The
+  buttons sit with the system's: in the damage section of an attack card, under the total of a skill test, under the
+  result of a plot die rolled on its own. Nothing is applied without a click. Like the system's apply buttons, they act on the tokens chosen by the *Apply Buttons* setting
   (selected tokens by default), and holding the system's *skip dialog* key (Alt) while clicking asks for a modifier.
 - **Heal with Medicine** (on by default):
   - an action, **Treat (Medicine)**, in the module compendium: 2 focus, a DC 15 Medicine test, and a healing button on
