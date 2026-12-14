@@ -70,7 +70,7 @@ const actionNames = (player: Page) =>
   );
 
 /** Utilise une action depuis la fiche : bouton d'utilisation, consommation, dialogue de jet. Rend la carte. */
-async function useFromSheet(player: Page, actionName: string): Promise<string> {
+async function useFromSheet(player: Page, actionName: string, modifier = 20): Promise<string> {
   const { x, y } = await tokenPoint(player, WORLD.character);
   // Foundry ne voit le jeton survolé qu'après un mouvement de la souris.
   await player.mouse.move(x, y, { steps: 5 });
@@ -89,8 +89,8 @@ async function useFromSheet(player: Page, actionName: string): Promise<string> {
   await player.locator('.item-consume [data-action="continue"]').click();
   const dialog = player.locator('dialog.roll-configuration');
   await expect(dialog).toBeVisible();
-  // Un modificateur temporaire assure la réussite du test DD 15.
-  await dialog.locator('input[name="temporaryMod"]').fill('20');
+  // Un modificateur temporaire assure la réussite, ou l'échec, du test DD 15.
+  await dialog.locator('input[name="temporaryMod"]').fill(String(modifier));
   await dialog.locator('input[name="temporaryMod"]').press('Tab');
   await dialog.locator('[data-action="submit"]').click();
   await expect(dialog).toHaveCount(0);
@@ -137,6 +137,29 @@ test('Soigner (Médecine) : un allié regagne les rangs en Médecine, pour 2 foc
   }
 });
 
+test('Soigner raté : le bouton est grisé avec « Échec » et soigne quand même', async ({
+  gm,
+  player,
+}) => {
+  try {
+    await prepare(gm.page);
+    await addFromPack(player.page, `${MODULE_ID}.actions`, 'cacTreatMedicine');
+
+    const messageId = await useFromSheet(player.page, 'Treat (Medicine)', -20);
+    await openChat(player.page);
+    const button = player.page.locator(`#chat [data-message-id="${messageId}"] button.cac-heal`);
+    await expect(button).toContainText('Failure');
+    await expect(button).toBeEnabled();
+    await expect(button).toHaveCSS('filter', 'grayscale(1)');
+    await healFromCard(player.page, messageId, ALLY);
+
+    await expect.poll(() => state(gm.page, ALLY)).toMatchObject({ health: 1 + RANK });
+    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
+  } finally {
+    await restore(gm.page, player.page);
+  }
+});
+
 test('Soigner sur soi : le jeton ciblé donne le désavantage', async ({ gm, player }) => {
   try {
     await prepare(gm.page);
@@ -166,10 +189,7 @@ test('Soigner sur soi : le jeton ciblé donne le désavantage', async ({ gm, pla
   }
 });
 
-test('Field Medicine : dé de récupération de la cible plus les rangs, pour 1 focus', async ({
-  gm,
-  player,
-}) => {
+test('Field Medicine : un jet dé de la cible + rangs, pour 1 focus', async ({ gm, player }) => {
   try {
     await prepare(gm.page);
     await addFromPack(player.page, 'cosmere-rpg.heroic-paths', 'Aanofomkj7Z5WO9E');
@@ -179,23 +199,34 @@ test('Field Medicine : dé de récupération de la cible plus les rangs, pour 1 
     await expect.poll(() => state(gm.page, WORLD.character)).toMatchObject({ focus: 3 });
     await healFromCard(player.page, messageId, ALLY);
 
-    // Le dé de la cible, lancé au clic et posté dans le journal.
-    await expect
-      .poll(() => player.page.evaluate(() => game.messages.contents.length as number))
-      .toBeGreaterThanOrEqual(3);
-    const recovery = await player.page.evaluate(
-      (name) =>
-        game.messages.contents.find((m: any) => m.flavor?.includes(name))?.rolls[0].total as number,
-      ALLY,
-    );
-    expect(recovery).toBeGreaterThan(0);
+    // Un seul jet, « dé de la cible + rangs », lancé au clic et posté dans le journal.
+    const clickRolls = () =>
+      player.page.evaluate(
+        (card) =>
+          game.messages.contents
+            .filter((m: any) => m.id !== card)
+            .flatMap((m: any) =>
+              m.rolls.map((roll: any) => ({
+                formula: roll.formula as string,
+                total: roll.total as number,
+              })),
+            ),
+        messageId,
+      );
+    await expect.poll(async () => (await clickRolls()).length).toBeGreaterThan(0);
+    const rolls = await clickRolls();
+    const formulas = rolls.map((roll: { formula: string }) => roll.formula);
+    const recovery = rolls[0]!.total;
+    expect(formulas).toHaveLength(1);
+    expect(formulas[0]).toMatch(new RegExp(`^1?d\\d+ \\+ ${RANK}$`));
+    expect(recovery).toBeGreaterThan(RANK);
     const max = await gm.page.evaluate(
       (name) => game.actors.getName(name).system.resources.hea.max.value as number,
       ALLY,
     );
     await expect
       .poll(() => state(gm.page, ALLY))
-      .toMatchObject({ health: Math.min(max, 1 + recovery + RANK) });
+      .toMatchObject({ health: Math.min(max, 1 + recovery) });
     expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
   } finally {
     await restore(gm.page, player.page);

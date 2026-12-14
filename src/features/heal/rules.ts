@@ -8,15 +8,14 @@ export const DIFFICULTY = 15;
 export const succeeds = (total: number) => total >= DIFFICULTY;
 
 /**
- * Santé rendue. Soigner : les rangs en Médecine du soigneur, sur une réussite. Field Medicine : le dé de
- * récupération de la cible (absent chez un adversaire), plus les rangs sur une réussite.
+ * La formule du jet de *Field Medicine* : le dé de récupération de la cible, plus les rangs en Médecine du soigneur sur
+ * une réussite.
  */
-export function healAmount(
-  kind: HealKind,
-  { success, rank, recovery = 0 }: { success: boolean; rank: number; recovery?: number },
-): number {
-  const bonus = success ? rank : 0;
-  return kind === 'field' ? recovery + bonus : bonus;
+export function recoveryFormula(
+  die: string,
+  { success, rank }: { success: boolean; rank: number },
+) {
+  return success && rank ? `${die} + ${rank}` : die;
 }
 
 /** Le mode du d20 quand la règle impose un désavantage : il annule un avantage. */

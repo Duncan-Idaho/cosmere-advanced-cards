@@ -38,6 +38,7 @@ let values: Record<string, unknown>;
 let selected: { actor: ActorStub }[];
 let targets: Set<{ actor: ActorStub }>;
 let warn: ReturnType<typeof vi.fn>;
+let rolled: { formula: string; toMessage: ReturnType<typeof vi.fn> }[];
 let healer: ActorStub;
 let ally: ActorStub;
 const packDocument = { system: { id: TREAT_ID }, toObject: () => ({ name: 'Treat (Medicine)' }) };
@@ -57,14 +58,22 @@ beforeEach(() => {
   ally = new ActorStub('Allié', 0, 'd6');
   vi.stubGlobal('Actor', ActorStub);
   vi.stubGlobal('ChatMessage', { getSpeaker: () => ({}) });
+  rolled = [];
+  // Le dé donne toujours 4 ; les termes constants de la formule s'ajoutent.
   vi.stubGlobal(
     'Roll',
     class {
-      total = 4;
+      total: number;
+      toMessage = vi.fn(async () => {});
+      constructor(public formula: string) {
+        this.total = formula
+          .split(' + ')
+          .reduce((sum, term) => sum + (term.includes('d') ? 4 : Number(term)), 0);
+        rolled.push(this);
+      }
       async evaluate() {
         return this;
       }
-      async toMessage() {}
     },
   );
   vi.stubGlobal('Hooks', { on: vi.fn(), call: () => true });
@@ -156,11 +165,34 @@ describe('bouton de soin', () => {
     expect(warn).toHaveBeenCalledOnce();
   });
 
-  it.each<[string, Card]>([
-    ['Soigner raté', { total: 14 }],
-    ['autre action', { id: 'strike' }],
-  ])('%s : pas de bouton', async (_name, card) => {
-    expect((await render(message(card))).querySelector('button')).toBeNull();
+  it('autre action : pas de bouton', async () => {
+    expect((await render(message({ id: 'strike' }))).querySelector('button')).toBeNull();
+  });
+
+  it('Soigner raté : bouton grisé avec « Échec », actif, qui soigne comme une réussite', async () => {
+    const html = await render(message({ total: 14 }));
+    const button = html.querySelector<HTMLButtonElement>('button.cac-heal')!;
+    expect(button.textContent).toContain('Heal 2 health (Failure)');
+    expect(button.classList).toContain('cac-failed');
+    expect(button.disabled).toBe(false);
+    selected = [{ actor: ally }];
+    await click(html);
+    expect(ally.applyDamage).toHaveBeenCalledExactlyOnceWith(
+      [{ amount: 2, type: 'heal' }],
+      expect.anything(),
+    );
+  });
+
+  it('Soigner réussi : bouton non grisé', async () => {
+    const button = (await render()).querySelector('button.cac-heal')!;
+    expect(button.classList).not.toContain('cac-failed');
+    expect(button.textContent).not.toContain('Failure');
+  });
+
+  it('textes français et anglais de l’échec', () => {
+    const key = `${MODULE}.heal.button.treatFailure`;
+    expect((fr as Record<string, string>)[key]).toBe('Soigner : {rank} PV (Échec)');
+    expect((en as Record<string, string>)[key]).toBe('Heal {rank} health (Failure)');
   });
 
   it('pas de bouton si le système les désactive ou si la fonction l’est', async () => {
@@ -191,18 +223,35 @@ describe('bouton de soin', () => {
   });
 
   it.each([
-    [15, 6],
-    [14, 4],
-  ])('Field Medicine à %i : %i PV, même dé au second clic', async (total, amount) => {
-    const card = message({ id: FIELD_MEDICINE_ID, total });
-    const html = await render(card);
+    [15, 'd6 + 2', 6],
+    [14, 'd6', 4],
+  ])(
+    'Field Medicine à %i : un jet %s, %i PV, repris au second clic',
+    async (total, formula, amount) => {
+      const card = message({ id: FIELD_MEDICINE_ID, total });
+      const html = await render(card);
+      selected = [{ actor: ally }];
+      await click(html);
+      await click(html);
+      expect(rolled.map((roll) => roll.formula)).toEqual([formula]);
+      expect(rolled[0]!.toMessage).toHaveBeenCalledOnce();
+      expect(ally.applyDamage.mock.calls.map((call) => (call as unknown[])[0])).toEqual([
+        [{ amount, type: 'heal' }],
+        [{ amount, type: 'heal' }],
+      ]);
+    },
+  );
+
+  it.each([
+    [15, 2],
+    [14, 0],
+  ])('Field Medicine à %i sans dé de récupération : %i PV, sans jet', async (total, amount) => {
+    ally = new ActorStub('Adversaire', 0);
     selected = [{ actor: ally }];
-    await click(html);
-    await click(html);
-    expect(ally.applyDamage.mock.calls.map((call) => (call as unknown[])[0])).toEqual([
-      [{ amount, type: 'heal' }],
-      [{ amount, type: 'heal' }],
-    ]);
+    await click(await render(message({ id: FIELD_MEDICINE_ID, total })));
+    expect(rolled).toEqual([]);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(ally.applyDamage).toHaveBeenCalledTimes(amount ? 1 : 0);
   });
 });
 
