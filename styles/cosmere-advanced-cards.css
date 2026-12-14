@@ -16,3 +16,9 @@
 .cac-recovery input {
   flex: 0 0 4rem;
 }
+
+/* « Soigner » raté : grisé, mais le MJ peut cliquer pour soigner quand même. */
+button.cac-heal.cac-failed {
+  opacity: 0.5;
+  filter: grayscale(1);
+}

@@ -1,6 +1,6 @@
 /** Le bouton de soin des cartes de « Soigner » et de *Field Medicine*. */
 import { MODULE_ID } from '../../constants';
-import { applyTargets, healAmount, succeeds, type HealKind } from './rules';
+import { applyTargets, recoveryFormula, succeeds, type HealKind } from './rules';
 import { healKind, medicineRank, SYSTEM_ID, type SystemActor, type SystemItem } from './system';
 
 export interface HealMessage {
@@ -38,24 +38,25 @@ function healOf(message: HealMessage): Heal | null {
   if (!item || !kind || !healer || !roll || roll.total === undefined) return null;
   // Une action qui porterait sa formule de soin a déjà les boutons du système.
   if (message.rolls.some((r) => r.options.damageType !== undefined)) return null;
-  const success = succeeds(roll.total);
-  // Soigner raté : rien à rendre. Field Medicine raté rend encore le dé de récupération.
-  if (kind === 'treat' && !success) return null;
-  return { kind, success, self: !!roll.options.cacSelf, healer, item };
+  return { kind, success: succeeds(roll.total), self: !!roll.options.cacSelf, healer, item };
 }
 
-/** Le dé de récupération d'une cible, lancé une fois par carte : un second clic reprend le même résultat. */
-async function recoveryRoll(message: HealMessage, actor: SystemActor): Promise<number> {
+/**
+ * La santé que *Field Medicine* rend à une cible : un jet lancé une fois par carte, un second clic reprend le même
+ * résultat. Un adversaire n'a pas de dé de récupération : il ne regagne que les rangs, sur une réussite.
+ */
+async function fieldAmount(message: HealMessage, heal: Heal, actor: SystemActor): Promise<number> {
+  const rank = medicineRank(heal.healer);
   const die = actor.system.recovery?.die.value;
   if (!die) {
     warn('noRecoveryDie', { name: actor.name });
-    return 0;
+    return heal.success ? rank : 0;
   }
-  const flag = `recovery.${actor.uuid.replaceAll('.', '-')}`;
+  const flag = `fieldHeal.${actor.uuid.replaceAll('.', '-')}`;
   const stored = message.getFlag(MODULE_ID, flag);
   if (typeof stored === 'number') return stored;
 
-  const roll = await new Roll(die).evaluate();
+  const roll = await new Roll(recoveryFormula(die, { success: heal.success, rank })).evaluate();
   await roll.toMessage({
     speaker: ChatMessage.getSpeaker({ actor: actor as unknown as Actor }),
     flavor: game.i18n!.format(key('recovery'), { name: actor.name }),
@@ -69,12 +70,9 @@ async function heal(message: HealMessage, heal: Heal, actor: SystemActor): Promi
   if (actor.statuses.has('unconscious')) return warn('unconscious', { name: actor.name });
   if (!actor.isOwner) return warn('notOwner', { name: actor.name });
 
-  const recovery = heal.kind === 'field' ? await recoveryRoll(message, actor) : 0;
-  const amount = healAmount(heal.kind, {
-    success: heal.success,
-    rank: medicineRank(heal.healer),
-    recovery,
-  });
+  // « Soigner » raté soigne comme une réussite : le MJ passe outre le test.
+  const amount =
+    heal.kind === 'field' ? await fieldAmount(message, heal, actor) : medicineRank(heal.healer);
   if (amount > 0) {
     await actor.applyDamage([{ amount, type: 'heal' }], { originatingItem: heal.item });
   }
@@ -95,7 +93,9 @@ async function onClick(message: HealMessage, offer: Heal): Promise<void> {
 
 function label({ kind, success, healer }: Heal): string {
   const rank = String(medicineRank(healer));
-  if (kind === 'treat') return game.i18n!.format(key('button.treat'), { rank });
+  if (kind === 'treat') {
+    return game.i18n!.format(key(success ? 'button.treat' : 'button.treatFailure'), { rank });
+  }
   return success
     ? game.i18n!.format(key('button.fieldSuccess'), { rank })
     : game.i18n!.localize(key('button.fieldFailure'));
@@ -109,7 +109,9 @@ export function addHealButton(message: HealMessage, html: HTMLElement): void {
 
   const button = document.createElement('button');
   button.type = 'button';
+  // Grisé sur « Soigner » raté, mais pas désactivé.
   button.className = 'cac-heal';
+  if (offer.kind === 'treat' && !offer.success) button.classList.add('cac-failed');
   const icon = document.createElement('i');
   icon.className = 'fa-solid fa-heart';
   button.append(icon, ` ${label(offer)}`);

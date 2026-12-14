@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   advantageWithDisadvantage,
   applyTargets,
-  healAmount,
+  recoveryFormula,
   succeeds,
 } from '../src/features/heal/rules';
 
@@ -12,19 +12,10 @@ describe('test de soin', () => {
     expect(succeeds(15)).toBe(true);
   });
 
-  it('Soigner : les rangs en Médecine sur une réussite, rien sur un échec', () => {
-    expect(healAmount('treat', { success: true, rank: 2 })).toBe(2);
-    expect(healAmount('treat', { success: false, rank: 2 })).toBe(0);
-  });
-
-  it('Field Medicine : le dé de récupération, plus les rangs sur une réussite', () => {
-    expect(healAmount('field', { success: true, rank: 2, recovery: 4 })).toBe(6);
-    expect(healAmount('field', { success: false, rank: 2, recovery: 4 })).toBe(4);
-  });
-
-  it('Field Medicine : sans dé de récupération (adversaire), les rangs sur une réussite', () => {
-    expect(healAmount('field', { success: true, rank: 2 })).toBe(2);
-    expect(healAmount('field', { success: false, rank: 2 })).toBe(0);
+  it('Field Medicine : un seul jet, le dé de récupération plus les rangs sur une réussite', () => {
+    expect(recoveryFormula('d6', { success: true, rank: 2 })).toBe('d6 + 2');
+    expect(recoveryFormula('d6', { success: false, rank: 2 })).toBe('d6');
+    expect(recoveryFormula('d6', { success: true, rank: 0 })).toBe('d6');
   });
 
   it('le désavantage annule un avantage, sinon s’applique', () => {

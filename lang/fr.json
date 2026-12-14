@@ -30,6 +30,7 @@
   "cosmere-advanced-cards.heal.action.name": "Soigner (Médecine)",
   "cosmere-advanced-cards.heal.action.description": "<p>Dépensez 2 focus et faites un test de Médecine DD 15 pour soigner un allié conscient à portée de main. Il faut au moins 1 rang en Médecine. Pour vous soigner, ciblez d’abord votre propre jeton : le test a un désavantage.</p><p>En cas de réussite, le personnage soigné regagne autant de santé que vos rangs en Médecine.</p>",
   "cosmere-advanced-cards.heal.button.treat": "Soigner : {rank} PV",
+  "cosmere-advanced-cards.heal.button.treatFailure": "Soigner : {rank} PV (Échec)",
   "cosmere-advanced-cards.heal.button.fieldSuccess": "Soigner : dé de récupération + {rank}",
   "cosmere-advanced-cards.heal.button.fieldFailure": "Soigner : dé de récupération",
   "cosmere-advanced-cards.heal.recovery": "Dé de récupération de {name}",

@@ -30,6 +30,7 @@
   "cosmere-advanced-cards.heal.action.name": "Treat (Medicine)",
   "cosmere-advanced-cards.heal.action.description": "<p>Spend 2 focus and make a DC 15 Medicine test to treat a conscious ally within your reach. Requires at least 1 rank in Medicine. To treat yourself, target your own token first: the test has a disadvantage.</p><p>On a success, the character you treat recovers as much health as your ranks in Medicine.</p>",
   "cosmere-advanced-cards.heal.button.treat": "Heal {rank} health",
+  "cosmere-advanced-cards.heal.button.treatFailure": "Heal {rank} health (Failure)",
   "cosmere-advanced-cards.heal.button.fieldSuccess": "Heal: recovery die + {rank}",
   "cosmere-advanced-cards.heal.button.fieldFailure": "Heal: recovery die",
   "cosmere-advanced-cards.heal.recovery": "Recovery die of {name}",

@@ -29,8 +29,9 @@ A personal module, shared publicly in case it helps someone else. It is written 
     does not offer it. It is added along with the system's *Basic
     Actions Pack*; characters that already have their actions get it by dragging it from the compendium. To treat
     yourself, target your own token before using it: the test has a disadvantage.
-  - the same button for the **Field Medicine** talent: the target's recovery die, plus the ranks in Medicine on a
-    success.
+    On a failed test the button is greyed out and marked *Failure*, but still heals: the GM can override the test.
+  - the same button for the **Field Medicine** talent: one roll of the target's recovery die, plus the ranks in
+    Medicine on a success.
 
   Like the system's own buttons, the healing button applies to the tokens chosen by the system setting (by default the
   selected ones): the player who clicks must own the character healed, otherwise the GM clicks.
