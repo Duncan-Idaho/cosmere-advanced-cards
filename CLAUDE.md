@@ -61,7 +61,7 @@ npm run test:e2e   # banc dans Foundry, sur le poste seulement (licence) : voir 
 `npm run test:e2e` construit le module, monte une instance neuve de l'atelier (`cac-e2e-<empreinte du dossier>`,
 scripts extraits d'`origin/main` par `git archive`), peuple le monde par l'API, joue `tests/e2e/*.spec.ts` (MJ puis
 joueur, geste réel) et arrête le serveur par son pid. Pas en CI (licence) : **le rejouer sur `main` à jour avant une
-pré-release**. Méthode : `notes/methode-essais.md` de l'atelier.
+release**. Méthode : `notes/methode-essais.md` de l'atelier.
 
 - `E2E_KEEP=1` laisse le serveur en marche ; `FOUNDRY_SECRETS_FILE` désigne le fichier de licence à la première
   activation ; en échec, la trace est dans `test-results/` (`npx playwright show-trace`). Première fois sur un poste :

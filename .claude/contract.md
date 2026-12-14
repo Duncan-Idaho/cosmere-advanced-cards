@@ -1,6 +1,6 @@
 ---
 contract: 1
-delivery: preproduction
+delivery: production
 merge: auto
 close:
   default: agent
@@ -13,8 +13,9 @@ Ce fichier est importé par le `CLAUDE.md` du dépôt (ligne `@.claude/contract.
 
 ## Livraison
 
-Une session livre jusqu'à la préproduction : PR vers `main`, fusion, et au besoin une **pré-release** GitHub (publiée, l'Action
-`release.yml` y attache `module.json` et `module.zip`). Une release stable n'est publiée que sur demande de l'humain.
+Une session livre jusqu'à la production : PR vers `main`, fusion, et au besoin une **release** GitHub stable (publiée,
+l'Action `release.yml` y attache `module.json` et `module.zip`). Plus de pré-release (décision de l'humain) : le numéro
+suit SemVer, sans suffixe `-pre`, et la section « À venir » du `CHANGELOG.md` devient celle de la version.
 
 ## Validation
 
@@ -33,7 +34,7 @@ La session ferme l'issue quand sa PR est fusionnée et la CI verte. Les issues `
 
 ## Quand solliciter l'humain
 
-- Décision irréversible ou structurante (format des données, identifiants publics), release stable, exigence ambiguë.
+- Décision irréversible ou structurante (format des données, identifiants publics), version majeure, exigence ambiguë.
 - Recette en jeu (fin de jalon).
 - Tout ce qui toucherait au contenu sous licence (textes, images ou compendiums des livres).
 - Sinon, décider seul et écrire la décision dans l'issue.
