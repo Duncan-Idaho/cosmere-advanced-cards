@@ -52,3 +52,44 @@ export async function openChat(page: Page): Promise<void> {
   });
   if (!open) await page.locator('#sidebar-tabs [data-tab="chat"]').click();
 }
+
+/** Utilise une action depuis la fiche : bouton d'utilisation, consommation, dialogue de jet. Rend la carte. */
+export async function useFromSheet(
+  page: Page,
+  actionName: string,
+  { temporaryMod }: { temporaryMod?: number } = {},
+): Promise<string> {
+  const { x, y } = await tokenPoint(page, WORLD.character);
+  // Foundry ne voit le jeton survolé qu'après un mouvement de la souris.
+  await page.mouse.move(x, y, { steps: 5 });
+  await page.mouse.dblclick(x, y);
+  const sheet = page.locator('.application.sheet.actor');
+  await expect(sheet).toBeVisible();
+  await sheet.locator('nav [data-tab="actions"]').click();
+
+  const before = await page.evaluate(() => game.messages.size as number);
+  await sheet
+    .locator('app-actor-actions-list-entry li.item.usable', {
+      has: page.locator('.name', { hasText: actionName }),
+    })
+    .locator('[data-action="use-item"]')
+    .click();
+  // La fenêtre de consommation n'apparaît que pour une action qui a un coût à confirmer.
+  const consume = page.locator('.item-consume [data-action="continue"]');
+  const dialog = page.locator('dialog.roll-configuration');
+  await expect(consume.or(dialog).first()).toBeVisible();
+  if (await consume.isVisible()) await consume.click();
+  await expect(dialog).toBeVisible();
+  if (temporaryMod !== undefined) {
+    await dialog.locator('input[name="temporaryMod"]').fill(String(temporaryMod));
+    await dialog.locator('input[name="temporaryMod"]').press('Tab');
+  }
+  await dialog.locator('[data-action="submit"]').click();
+  await expect(dialog).toHaveCount(0);
+
+  await expect.poll(() => page.evaluate(() => game.messages.size as number)).toBe(before + 1);
+  const id = await page.evaluate(() => game.messages.contents.at(-1).id as string);
+  await sheet.locator('[data-action="close"]').click();
+  await expect(sheet).toHaveCount(0);
+  return id;
+}

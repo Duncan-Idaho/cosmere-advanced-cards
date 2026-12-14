@@ -7,6 +7,8 @@
   "cosmere-advanced-cards.settings.expandTargets.choices.none": "Nobody (system behaviour)",
   "cosmere-advanced-cards.settings.focusButtons.name": "Focus buttons on cards",
   "cosmere-advanced-cards.settings.focusButtons.hint": "Adds focus buttons to roll cards: +1 after an opportunity, -1 after a complication, -1, -2 or -4 when the card has targets. Applies to cards displayed after the change; reload to update older ones.",
+  "cosmere-advanced-cards.settings.focusResistance.name": "Show -2 and -4",
+  "cosmere-advanced-cards.settings.focusResistance.hint": "Adds -2 and -4 next to -1 on cards with targets (resisting influence). Off: only -1 remains. Applies to cards displayed after the change; reload to update older ones.",
   "cosmere-advanced-cards.focusButtons.tooltip.gain1": "+1 focus (Collect Yourself) to the token(s) chosen by the system's Apply Buttons setting.",
   "cosmere-advanced-cards.focusButtons.tooltip.lose1": "-1 focus (Become Distracted) from the token(s) chosen by the system's Apply Buttons setting.",
   "cosmere-advanced-cards.focusButtons.tooltip.lose2": "-2 focus (resist influence) from the token(s) chosen by the system's Apply Buttons setting.",

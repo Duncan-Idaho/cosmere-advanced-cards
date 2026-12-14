@@ -1,6 +1,6 @@
 /**
  * Boutons de focus sur les cartes : +1 après une opportunité, −1 après une complication, −1, −2 ou −4 quand la carte a
- * des cibles (résister à l'influence). Rien ne s'applique sans clic.
+ * des cibles (résister à l'influence ; −2 et −4 selon un réglage). Rien ne s'applique sans clic.
  */
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
@@ -8,16 +8,18 @@ import { applyFocus } from './focus';
 import { rolledOutcomes } from './rolls';
 
 const SETTING = 'focusButtons';
+const RESISTANCE = 'focusResistance';
 
 declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   interface SettingConfig {
     'cosmere-advanced-cards.focusButtons': boolean;
+    'cosmere-advanced-cards.focusResistance': boolean;
   }
 }
 
-export function register(): void {
-  const key = `${MODULE_ID}.settings.${SETTING}`;
-  game.settings!.register(MODULE_ID, SETTING, {
+function registerToggle(setting: typeof SETTING | typeof RESISTANCE): void {
+  const key = `${MODULE_ID}.settings.${setting}`;
+  game.settings!.register(MODULE_ID, setting, {
     name: `${key}.name`,
     hint: `${key}.hint`,
     scope: 'world',
@@ -25,6 +27,11 @@ export function register(): void {
     type: Boolean,
     default: true,
   });
+}
+
+export function register(): void {
+  registerToggle(SETTING);
+  registerToggle(RESISTANCE);
 }
 
 export function isActive(): boolean {
@@ -42,7 +49,7 @@ function amounts(message: ChatMessage, html: HTMLElement): number[] {
   const result: number[] = [];
   if (opportunity) result.push(1);
   if ((complication || targeted) && !systemLoss) result.push(-1);
-  if (targeted) result.push(-2, -4);
+  if (targeted && game.settings!.get(MODULE_ID, RESISTANCE)) result.push(-2, -4);
   return result;
 }
 
@@ -65,10 +72,21 @@ function button(message: ChatMessage, delta: number): HTMLButtonElement {
   return element;
 }
 
+/**
+ * La barre se range là où le système met les siens : dans la section des dégâts (sous ses boutons d'application), sinon
+ * dans celle du test, sous le total. Un jet simple (`/r 1dp`) n'a pas de section : en fin de contenu.
+ */
+const PLACES = [
+  '.chat-card-section.damage',
+  '.chat-card-section.skill',
+  '.chat-card',
+  '.message-content',
+];
+
 export function onRenderCard(message: ChatMessage, html: HTMLElement): void {
   if (!message.isContentVisible) return;
   const deltas = amounts(message, html);
-  const parent = html.querySelector('.chat-card') ?? html.querySelector('.message-content');
+  const parent = PLACES.map((place) => html.querySelector(place)).find((found) => found !== null);
   if (!deltas.length || !parent) return;
 
   // `apply-buttons` : le style des boutons du système (`style/chat/module.scss:694`).

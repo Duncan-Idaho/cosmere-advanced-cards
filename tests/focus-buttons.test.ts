@@ -6,6 +6,7 @@ import { features } from '../src/features';
 import * as focusButtons from '../src/features/focus-buttons';
 
 const SETTING = 'cosmere-advanced-cards.focusButtons';
+const RESIST = 'cosmere-advanced-cards.focusResistance';
 const APPLY_TO = 'cosmere-rpg.applyButtonsTo';
 const SKIP = 'cosmere-rpg.skipDamageModDialogByDefault';
 
@@ -86,13 +87,31 @@ function message({ rolls = [], targets = 0, visible = true }: MessageOptions = {
   } as unknown as ChatMessage;
 }
 
-/** Une carte du système, avec ou sans le bouton −1 de la section des dégâts. */
-function card({ damage = false } = {}): HTMLElement {
+interface CardOptions {
+  /** Section du test de compétence. */
+  skill?: boolean;
+  /** Section des dégâts, avec ses boutons d'application sauf `applyButtons: false`. */
+  damage?: boolean;
+  applyButtons?: boolean;
+}
+
+/** Une carte du système : ses sections dans l'ordre de `enrichCardContent`, la section des cibles en dernier. */
+function card({
+  skill = false,
+  damage = false,
+  applyButtons = true,
+}: CardOptions = {}): HTMLElement {
   const element = document.createElement('li');
-  const footer = damage
+  const roll = '<div class="dice-roll"><h4 class="dice-total">12</h4></div>';
+  const footer = applyButtons
     ? '<div class="apply-buttons"><button data-action="reduce-focus">-1</button></div>'
     : '';
-  element.innerHTML = `<div class="message-content"><div class="chat-card">${footer}</div></div>`;
+  const sections = [
+    skill ? `<section class="chat-card-section skill">${roll}</section>` : '',
+    damage ? `<section class="chat-card-section damage">${roll}${footer}</section>` : '',
+    '<div class="chat-card-tray targets"></div>',
+  ];
+  element.innerHTML = `<div class="message-content"><div class="chat-card">${sections.join('')}</div></div>`;
   return element;
 }
 
@@ -190,18 +209,62 @@ describe('boutons proposés', () => {
     expect(buttons(render({ rolls: [d20(0, 1)] }, card({ damage: true })))).toEqual([]);
   });
 
-  it('se place à la fin de la carte du système, ou du contenu d’un jet simple', () => {
-    const system = render({ rolls: [d20(1)] });
-    expect(system.querySelector('.chat-card > :last-child [data-cac-focus]')).not.toBeNull();
+  it('n’ajoute rien quand le contenu de la carte est caché', () => {
+    expect(buttons(render({ rolls: [d20(1, 1)], targets: 1, visible: false }))).toEqual([]);
+  });
+});
 
+describe('placement', () => {
+  const bar = (html: HTMLElement) => html.querySelector('.cac-focus-buttons')!;
+
+  it('attaque : dans la section des dégâts, juste après les boutons du système', () => {
+    const html = render({ targets: 1 }, card({ skill: true, damage: true }));
+    expect(bar(html).parentElement!.matches('.chat-card-section.damage')).toBe(true);
+    expect(bar(html).previousElementSibling!.matches('.apply-buttons')).toBe(true);
+  });
+
+  it('attaque sans boutons du système (réglage du système) : en bas de la section des dégâts', () => {
+    const html = render({ targets: 1 }, card({ damage: true, applyButtons: false }));
+    expect(bar(html).parentElement!.matches('.chat-card-section.damage')).toBe(true);
+    expect(buttons(html)).toEqual([-1, -2, -4]);
+  });
+
+  it('test de compétence : dans la section du test, sous le total', () => {
+    const html = render({ targets: 1 }, card({ skill: true }));
+    expect(bar(html).parentElement!.matches('.chat-card-section.skill')).toBe(true);
+    expect(bar(html).previousElementSibling!.matches('.dice-roll')).toBe(true);
+  });
+
+  it('carte du système sans jet de test ni dégâts : à la fin de la carte', () => {
+    const html = render({ targets: 1 });
+    expect(bar(html).matches('.chat-card > :last-child')).toBe(true);
+  });
+
+  it('dé d’intrigue seul : sous le résultat', () => {
     const plain = document.createElement('li');
     plain.innerHTML = '<div class="message-content"><div class="dice-roll"></div></div>';
     render({ rolls: [plot({ success: true })] }, plain);
-    expect(plain.querySelector('.message-content > :last-child [data-cac-focus]')).not.toBeNull();
+    expect(bar(plain).matches('.message-content > :last-child')).toBe(true);
+    expect(bar(plain).previousElementSibling!.matches('.dice-roll')).toBe(true);
+  });
+});
+
+describe('option « afficher −2 et −4 »', () => {
+  it('est un réglage du monde, activé par défaut, avec ses textes', () => {
+    const setting = registered.get(RESIST)!;
+    expect(setting).toMatchObject({ scope: 'world', config: true, type: Boolean, default: true });
+    for (const lang of [en, fr] as Record<string, string>[]) {
+      expect(lang[setting.name as string]).toBeTruthy();
+      expect(lang[setting.hint as string]).toBeTruthy();
+    }
   });
 
-  it('n’ajoute rien quand le contenu de la carte est caché', () => {
-    expect(buttons(render({ rolls: [d20(1, 1)], targets: 1, visible: false }))).toEqual([]);
+  it('désactivée : seul −1 reste sur une carte avec cibles', () => {
+    values.set(RESIST, false);
+    expect(buttons(render({ targets: 1 }))).toEqual([-1]);
+    expect(buttons(render({ rolls: [d20(1, 1)], targets: 1 }))).toEqual([1, -1]);
+    const attack = render({ targets: 1 }, card({ damage: true }));
+    expect(attack.querySelector('.cac-focus-buttons')).toBeNull();
   });
 });
 
