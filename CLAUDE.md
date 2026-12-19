@@ -66,6 +66,9 @@ release**. Méthode : `notes/methode-essais.md` de l'atelier.
 - `E2E_KEEP=1` laisse le serveur en marche ; `FOUNDRY_SECRETS_FILE` désigne le fichier de licence à la première
   activation ; en échec, la trace est dans `test-results/` (`npx playwright show-trace`). Première fois sur un poste :
   `npx playwright install chromium`.
+- `E2E_ENCOUNTERS_MODULE` désigne le dossier d'un fork d'Advanced Encounters (zip d'une release, extrait hors du
+  dépôt) : il prend la place de l'amont, qui n'a pas l'API des actions réservées. `stances-encounters.spec.ts` essaie
+  alors le fork, et sans lui le rappel seul. Rejouer les deux quand on touche à cette API.
 - Une fonction visible en jeu a au moins un essai qui la déclenche comme le joueur ; chaque essai qui change le monde
   le restaure.
 

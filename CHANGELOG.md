@@ -6,11 +6,59 @@
 
 - An icon next to the total of a card with a plot die, shown on hover, rerolls that die alone; the d20 and damage stay, the old result remains visible as
   rerolled. Shown to the author of the roll and to the GM. Can be turned off in the module settings.
+- Injury cards (except death) have an *Effect roll* button for the owner and the GM, once per card; the result offers to
+  apply the matching condition, adding levels of *Exhausted* to those present. Can be turned off in the module settings.
+- Health at 0: when a player character drops to 0 health, a card offers Unconscious (with Prone) and the injury roll,
+  and damage taken at 0 offers the injury roll again. Can be turned off in the module settings.
+- Back above 0 health, a card offers to remove Unconscious (Prone stays).
+- Every NPC gets the same card, seen by the GM only along with its injury roll, with a *Defeated* button that does what
+  the skull of the combat tracker does.
+- A Strike with the weapon held in the off hand costs 2 focus (1 with the Offhand trait), added by default to the
+  consumption window, where it can be changed or unchecked. Can be turned off in the module settings.
+- Stances: the icon of the active stance's effect is shown on the token (Foundry 13), and stances end when the combat is
+  deleted. Both can be turned off in the module settings.
+- Vigilant Stance: Dodge and Reactive Strike cost 1 less focus, shown in the consumption window, and a message says
+  that switching to another stance is free. Can be turned off in the module settings.
+- Stances of the Stormlight Handbook: using the action now enters the stance and enables its effect.
+- Stances change rolls: advantage for Flame (Intimidation), Iron (Insight) and Wind (Agility), placed on the d20 by
+  default and movable or removable in the roll window, and a wider opportunity range for Blood (attacks and physical
+  skill tests). The card says why. Can be turned off in the module settings.
+- Stances: Flamestance and Windstance remind of their free action when token positions seem to allow it (once per
+  round), and Stonestance tells the GM and the attacker about the surcharge. Nothing is blocked or counted.
+- With the Advanced Encounters fork (1.3.1.6 or later): the Flamestance and Windstance reminders reserve their free
+  action with a button, and leaving Vigilant Stance for another stance uses no action.
+- Stance reactions: a button on attack cards lets an Iron target answer a miss with *Reactive Strike*, and a Vine target
+  test Athletics after a melee attack, then remove focus from the attacker. Can be turned off in the module settings.
 
 ### Français
 
 - Une icône à côté du total d'une carte à dé d'intrigue, au survol, relance ce seul dé ; le d20 et les dégâts restent, l'ancien résultat
   reste visible comme relancé. Visible de l'auteur du jet et du MJ. Se désactive dans les réglages du module.
+- Les cartes de blessure (sauf la mort) ont un bouton « Jet d'effet » pour le propriétaire et le MJ, une fois par carte ;
+  le résultat propose de poser l'état, en ajoutant les niveaux d'*Exhausted* à ceux présents. Se désactive dans les
+  réglages du module.
+- Santé à 0 : quand un personnage joueur tombe à 0 santé, une carte propose Unconscious (avec Prone) et le jet de
+  blessure, et un dégât reçu à 0 propose à nouveau ce jet. Se désactive dans les réglages du module.
+- Au retour au-dessus de 0 santé, une carte propose de retirer Unconscious (Prone reste).
+- Tout PNJ a la même carte, visible du MJ seul comme son jet de blessure, avec un bouton « Vaincu » qui fait ce que fait
+  le crâne du suivi de combat.
+- Une Strike avec l'arme tenue en main secondaire coûte 2 focus (1 avec le trait Offhand), ajoutés par défaut à la
+  fenêtre de consommation, où le montant peut être changé ou décoché. Se désactive dans les réglages du module.
+- Postures : l'icône de l'effet de la posture active est montrée sur le jeton (Foundry 13), et les postures prennent fin
+  quand le combat est supprimé. Les deux se désactivent dans les réglages du module.
+- Posture Vigilant : *Dodge* et *Reactive Strike* coûtent 1 focus de moins, ce que montre la fenêtre de consommation,
+  et un message signale que le passage à une autre posture est gratuit. Se désactive dans les réglages du module.
+- Postures du Stormlight Handbook : utiliser l'action fait maintenant prendre la posture et active son effet.
+- Les postures changent les jets : avantage pour Flame (Intimidation), Iron (`Insight`) et Wind (Agilité), posé sur le
+  d20 par défaut, déplaçable ou retirable dans la fenêtre de jet, et plage d'opportunité élargie pour Blood (attaques et
+  tests des compétences physiques). La carte dit pourquoi. Se désactive dans les réglages du module.
+- Postures : Flamestance et Windstance rappellent leur action gratuite quand la position des jetons semble le permettre
+  (une fois par round), et Stonestance signale le surcoût au MJ et à l'attaquant. Rien n'est interdit ni décompté.
+- Avec le fork d'Advanced Encounters (1.3.1.6 ou plus) : les rappels de Flamestance et Windstance réservent leur action
+  gratuite par un bouton, et passer de Vigilant à une autre posture n'utilise aucune action.
+- Réactions de posture : un bouton sur les cartes d'attaque permet à une cible en Iron de répondre à un raté par
+  *Reactive Strike*, et à une cible en Vine de tester l'Athlétisme après une attaque au corps à corps, puis de retirer
+  du focus à l'attaquant. Se désactive dans les réglages du module.
 
 ## 0.2.0
 

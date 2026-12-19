@@ -1,9 +1,14 @@
 import * as expandTargets from './expand-targets';
 import * as focusButtons from './focus-buttons';
 import * as heal from './heal';
+import * as injuryEffect from './injury-effect';
 import { logFeatureError } from './log';
+import * as offhandStrike from './offhand-strike';
 import * as plotReroll from './plot-reroll';
 import * as recoverySplit from './recovery-split';
+import * as stanceReactions from './stance-reactions';
+import * as stances from './stances';
+import * as zeroHealth from './zero-health';
 
 export { logFeatureError };
 
@@ -21,13 +26,17 @@ export interface CardFeature {
 export type FeatureRegistry = Readonly<Record<string, CardFeature>>;
 
 // `recoverySplit` passe avant `focusButtons` : il retire les boutons du système de la carte de *Recover*, dont le −1.
-// `plotReroll` passe avant lui aussi : son bouton reste juste sous le total, au-dessus de la barre de focus.
 export const features: FeatureRegistry = {
   expandTargets,
   recoverySplit,
   plotReroll,
   focusButtons,
   heal,
+  injuryEffect,
+  stances,
+  offhandStrike,
+  stanceReactions,
+  zeroHealth,
 };
 
 /** Enregistre chaque fonction ; l'échec de l'une n'empêche pas les autres. */

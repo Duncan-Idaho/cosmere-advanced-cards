@@ -75,3 +75,41 @@ button.cac-reroll-plot:focus-visible {
 .dice-total.cac-has-reroll .overlay-d20 {
   padding-right: calc(0.375rem + 26px);
 }
+
+/* La posture, dans la fenêtre de jet et sur la carte. */
+.cac-stance-note p,
+.cac-stance-card {
+  margin: 0.25rem 0;
+  font-style: italic;
+  font-size: var(--font-size-12);
+}
+
+/* Raison du coût réduit, dans la fenêtre de consommation du système. */
+.cac-vigilant-note {
+  margin: 0 0 0.5rem;
+  font-style: italic;
+}
+
+/* Réactions de posture : un bouton par cible, l'un sous l'autre. */
+.cac-reactions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-block: 0.25rem;
+}
+
+/* Carte d'une chute à 0 santé. */
+.cac-zero-health {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.cac-zero-health p {
+  margin: 0;
+}
+
+.cac-zero-health-status {
+  font-style: italic;
+  font-size: var(--font-size-12);
+}

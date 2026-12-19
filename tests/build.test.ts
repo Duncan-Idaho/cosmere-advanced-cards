@@ -29,11 +29,14 @@ describe('module construit', () => {
       expect(existsSync(join(outDir, file)), file).toBe(true);
     }
 
-    const hooks = new Map<string, () => void>();
-    vi.stubGlobal('Hooks', {
-      on: (name: string, callback: () => void) => hooks.set(name, callback),
-      once: (name: string, callback: () => void) => hooks.set(name, callback),
-    });
+    // Plusieurs écouteurs par hook, comme dans Foundry.
+    const hooks = new Map<string, (() => void)[]>();
+    const listen = (name: string, callback: () => void) =>
+      hooks.set(name, [...(hooks.get(name) ?? []), callback]);
+    const call = (name: string) => {
+      for (const callback of [...hooks.get(name)!]) callback();
+    };
+    vi.stubGlobal('Hooks', { on: listen, once: listen });
     vi.stubGlobal('console', { ...console, log: vi.fn() });
     const register = vi.fn();
     vi.stubGlobal('game', { settings: { register } });
@@ -41,9 +44,12 @@ describe('module construit', () => {
       async renderHTML() {}
     }
     const original = ChatMessageStub.prototype.renderHTML;
-    vi.stubGlobal('CONFIG', { ChatMessage: { documentClass: ChatMessageStub } });
+    vi.stubGlobal('CONFIG', {
+      ChatMessage: { documentClass: ChatMessageStub },
+      Actor: { documentClass: class {} },
+    });
     await import(pathToFileURL(join(outDir, 'cosmere-advanced-cards.js')).href);
-    hooks.get('init')!();
+    call('init');
     expect(register.mock.calls).toEqual([
       ['cosmere-advanced-cards', 'expandTargets', expect.objectContaining({ default: 'gm' })],
       ['cosmere-advanced-cards', 'recoverySplit', expect.objectContaining({ default: true })],
@@ -51,9 +57,22 @@ describe('module construit', () => {
       ['cosmere-advanced-cards', 'focusButtons', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'focusResistance', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'healActions', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'injuryEffect', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'stances', expect.objectContaining({ default: true })],
+      [
+        'cosmere-advanced-cards',
+        'stancesEndWithCombat',
+        expect.objectContaining({ default: true }),
+      ],
+      ['cosmere-advanced-cards', 'stancesRolls', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'stancesVigilant', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'stancesPositions', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'offhandStrike', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'stanceReactions', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'zeroHealth', expect.objectContaining({ default: true })],
     ]);
     expect(ChatMessageStub.prototype.renderHTML).toBe(original);
-    hooks.get('setup')!();
+    call('setup');
     expect(ChatMessageStub.prototype.renderHTML).not.toBe(original);
   }, 60_000);
 });

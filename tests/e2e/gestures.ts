@@ -1,6 +1,7 @@
 // Gestes du joueur partagés par les bancs : cibler un jeton, jeter une compétence depuis la fiche.
 import type { Page } from '@playwright/test';
 import { expect } from './fixtures';
+import { waitForReady } from './foundry';
 import { WORLD } from './world';
 
 /** Le point de l'écran où se trouve le centre d'un jeton. */
@@ -48,22 +49,28 @@ export async function rollSkillFromSheet(
   return id;
 }
 
-/** Ouvre le journal par son onglet : un clic sur l'onglet déjà actif replierait la barre latérale. */
-export async function openChat(page: Page): Promise<void> {
-  const open = await page.evaluate(() => {
+/** Ouvre un onglet de la barre latérale : un clic sur l'onglet déjà actif la replierait. */
+export async function openSidebarTab(page: Page, tab: string): Promise<void> {
+  const open = await page.evaluate((tab) => {
     const { sidebar } = (window as any).ui;
-    return sidebar.expanded && sidebar.tabGroups.primary === 'chat';
-  });
-  if (!open) await page.locator('#sidebar-tabs [data-tab="chat"]').click();
+    return sidebar.expanded && sidebar.tabGroups.primary === tab;
+  }, tab);
+  if (!open) await page.locator(`#sidebar-tabs [data-tab="${tab}"]`).click();
 }
+
+export const openChat = (page: Page): Promise<void> => openSidebarTab(page, 'chat');
 
 /** Utilise une action depuis la fiche : bouton d'utilisation, consommation, dialogue de jet. Rend la carte. */
 export async function useFromSheet(
   page: Page,
   actionName: string,
-  { temporaryMod }: { temporaryMod?: number } = {},
+  {
+    temporaryMod,
+    actorName = WORLD.character,
+    extraMessages = 0,
+  }: { temporaryMod?: number; actorName?: string; extraMessages?: number } = {},
 ): Promise<string> {
-  const { x, y } = await tokenPoint(page, WORLD.character);
+  const { x, y } = await tokenPoint(page, actorName);
   // Foundry ne voit le jeton survolé qu'après un mouvement de la souris.
   await page.mouse.move(x, y, { steps: 5 });
   await page.mouse.dblclick(x, y);
@@ -91,9 +98,27 @@ export async function useFromSheet(
   await dialog.locator('[data-action="submit"]').click();
   await expect(dialog).toHaveCount(0);
 
-  await expect.poll(() => page.evaluate(() => game.messages.size as number)).toBe(before + 1);
-  const id = await page.evaluate(() => game.messages.contents.at(-1).id as string);
+  await expect
+    .poll(() => page.evaluate(() => game.messages.size as number))
+    .toBe(before + 1 + extraMessages);
+  const id = await page.evaluate((index) => game.messages.contents[index].id as string, before);
   await sheet.locator('[data-action="close"]').click();
   await expect(sheet).toHaveCount(0);
   return id;
+}
+
+export const ENCOUNTERS = 'cosmere-advanced-encounters';
+
+/** Active ou coupe Advanced Encounters et ce qu'il demande, puis recharge la page du MJ. */
+export async function toggleEncounters(gm: Page, active: boolean): Promise<void> {
+  await gm.evaluate(
+    async ({ ids, active }) => {
+      const configuration = { ...game.settings.get('core', 'moduleConfiguration') };
+      for (const id of ids) if (game.modules.get(id)) configuration[id] = active;
+      await game.settings.set('core', 'moduleConfiguration', configuration);
+    },
+    { ids: ['socketlib', 'lib-wrapper', ENCOUNTERS], active },
+  );
+  await gm.reload();
+  await waitForReady(gm);
 }
