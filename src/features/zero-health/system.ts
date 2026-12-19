@@ -5,8 +5,16 @@ export const SYSTEM_ID = 'cosmere-rpg';
 export const FALL_STATUSES = ['unconscious', 'prone'] as const;
 export type FallStatus = (typeof FALL_STATUSES)[number];
 
+/** Les seuls acteurs qui tombent à 0 : le personnage joueur et le PNJ (`adversary`). */
+export const canFall = (actor: FallActor) => actor.type === 'character' || isNpc(actor);
+export const isNpc = (actor: FallActor) => actor.type === 'adversary';
+
 export interface FallActor {
+  id: string;
   uuid: string;
+  /** Acteur synthétique d'un jeton non lié. */
+  isToken: boolean;
+  token?: { id: string } | null;
   name: string;
   type: string;
   isOwner: boolean;

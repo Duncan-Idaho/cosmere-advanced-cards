@@ -1,9 +1,12 @@
 /** La carte d'une chute à 0 : son envoi, et ses boutons, dessinés d'après l'état du moment. */
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
+import { defeat, isDefeated } from './defeat';
+import { gmIds, GM_ONLY_FLAG, hideFromPlayers, rollForGm } from './gm-only';
 import {
   actorFromUuid,
   FALL_STATUSES,
+  isNpc,
   SYSTEM_ID,
   type FallActor,
   type FallCard,
@@ -17,7 +20,7 @@ const key = (name: string) => `${MODULE_ID}.zeroHealth.${name}`;
 const text = (name: string, data?: Record<string, string>) =>
   data ? game.i18n!.format(key(name), data) : game.i18n!.localize(key(name));
 
-/** La carte, pour les seuls propriétaires du personnage (le MJ possède tout). */
+/** La carte : pour les propriétaires du personnage (le MJ possède tout), pour le MJ seul si c'est un PNJ. */
 export async function postCard(actor: FallActor, card: FallCard): Promise<void> {
   const content = document.createElement('div');
   content.className = 'chat-card cac-zero-health';
@@ -26,11 +29,14 @@ export async function postCard(actor: FallActor, card: FallCard): Promise<void> 
   content.append(title);
 
   const users = (game as unknown as { users: Iterable<{ id: string }> }).users;
+  const gmOnly = isNpc(actor);
   await ChatMessage.create({
     content: content.outerHTML,
     speaker: ChatMessage.getSpeaker({ actor: actor as unknown as Actor }),
-    whisper: [...users].filter((u) => actor.testUserPermission(u, 'OWNER')).map((u) => u.id),
-    flags: { [MODULE_ID]: { [CARD_FLAG]: card } },
+    whisper: gmOnly
+      ? gmIds()
+      : [...users].filter((u) => actor.testUserPermission(u, 'OWNER')).map((u) => u.id),
+    flags: { [MODULE_ID]: { [CARD_FLAG]: card, ...(gmOnly && { [GM_ONLY_FLAG]: true }) } },
   } as never);
 }
 
@@ -58,7 +64,8 @@ async function rollInjury(message: FallMessage, actor: FallActor): Promise<void>
   // Noté avant le jet : l'autre personne qui voit la carte trouve son bouton désactivé.
   await actor.setFlag(MODULE_ID, rolledKey(message), true);
   try {
-    await actor.rollInjury();
+    if (isNpc(actor)) await rollForGm(actor);
+    else await actor.rollInjury();
   } catch (error) {
     await actor.unsetFlag(MODULE_ID, rolledKey(message));
     throw error;
@@ -95,17 +102,21 @@ function button(
 
 /** Ce qui est déjà vrai du personnage, posé par la carte ou à la main. */
 function statusLines(actor: FallActor): HTMLElement[] {
-  return FALL_STATUSES.flatMap((status) => {
+  const lines = FALL_STATUSES.flatMap((status) => {
     const state = actor.statuses.has(status) ? 'present' : immune(actor, status) ? 'immune' : null;
-    if (!state) return [];
+    return state ? [`${state}.${status}`] : [];
+  });
+  if (isNpc(actor) && isDefeated(actor)) lines.unshift('present.defeated');
+  return lines.map((name) => {
     const line = document.createElement('p');
     line.className = 'cac-zero-health-status';
-    line.textContent = text(`${state}.${status}`);
-    return [line];
+    line.textContent = text(name);
+    return line;
   });
 }
 
 export function drawCard(message: FallMessage, html: HTMLElement): void {
+  if (hideFromPlayers(message, html)) return;
   const card = message.getFlag(MODULE_ID, CARD_FLAG) as FallCard | undefined;
   const section = card && message.isContentVisible && html.querySelector('.cac-zero-health');
   if (!card || !section) return;
@@ -114,8 +125,20 @@ export function drawCard(message: FallMessage, html: HTMLElement): void {
 
   const active = fallen(actor, card);
   if (!card.injuryOnly) {
+    section.append(...statusLines(actor));
+    if (isNpc(actor)) {
+      section.append(
+        button(
+          message,
+          { name: 'defeated', icon: 'fa-skull', label: text('defeated') },
+          active && !isDefeated(actor),
+          async () => {
+            if (fallen(actor, card)) await defeat(actor);
+          },
+        ),
+      );
+    }
     section.append(
-      ...statusLines(actor),
       button(
         message,
         { name: 'unconscious', icon: 'fa-bed', label: text('unconscious') },

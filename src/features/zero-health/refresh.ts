@@ -1,4 +1,7 @@
-/** Les cartes suivent le personnage : elles sont redessinées quand sa santé, ses états ou ses jets changent. */
+/**
+ * Les cartes suivent le personnage : elles sont redessinées quand sa santé, ses états, ses jets ou ses combattants
+ * changent.
+ */
 import { MODULE_ID } from '../../constants';
 import { CARD_FLAG } from './card';
 
@@ -29,6 +32,10 @@ export function watchCards(isActive: () => boolean): void {
     'createActiveEffect',
     'updateActiveEffect',
     'deleteActiveEffect',
+    'createCombatant',
+    'updateCombatant',
+    'deleteCombatant',
+    'deleteCombat',
   ]) {
     on(hook, schedule);
   }

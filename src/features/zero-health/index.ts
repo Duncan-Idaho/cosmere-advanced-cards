@@ -1,8 +1,12 @@
-/** Santé à 0 (#53) : la carte du personnage joueur, avec « Unconscious » et le jet de blessure. */
+/**
+ * Santé à 0 (#53, #54) : la carte du personnage joueur, avec « Unconscious » et le jet de blessure ; celle du PNJ, pour
+ * le MJ seul, avec « Vaincu » en plus.
+ */
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
 import { drawCard } from './card';
 import { detectFall, detectHit, rememberHealth } from './detect';
+import { restrictMessages } from './gm-only';
 import { watchCards } from './refresh';
 import { SYSTEM_ID, type FallActor, type FallMessage } from './system';
 
@@ -39,6 +43,7 @@ export function register(): void {
   on(`${SYSTEM_ID}.applyDamage`, (actor: FallActor, damage: never) => {
     if (isActive()) void detectHit(actor, damage).catch(report);
   });
+  restrictMessages();
   watchCards(isActive);
 }
 
