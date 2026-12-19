@@ -40,7 +40,10 @@ export async function target(page: Page, name: string): Promise<void> {
 }
 
 /** Ouvre la fiche par un double clic sur le jeton, clique la première compétence, valide le dialogue. */
-export async function rollSkillFromSheet(page: Page): Promise<string> {
+export async function rollSkillFromSheet(
+  page: Page,
+  { raiseStakes = false }: { raiseStakes?: boolean } = {},
+): Promise<string> {
   const { x, y } = await tokenPoint(page, WORLD.character);
   await page.mouse.dblclick(x, y);
   const sheet = page.locator('.application.sheet.actor');
@@ -50,6 +53,7 @@ export async function rollSkillFromSheet(page: Page): Promise<string> {
   await sheet.locator('[data-action="roll-skill"]:visible').first().click();
   const dialog = page.locator('dialog.roll-configuration');
   await expect(dialog).toBeVisible();
+  if (raiseStakes) await dialog.locator('input[name="raiseStakes"]').check();
   await dialog.locator('[data-action="submit"]').click();
   await expect(dialog).toHaveCount(0);
 

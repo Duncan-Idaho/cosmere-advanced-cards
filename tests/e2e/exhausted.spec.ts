@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { moduleErrors } from './foundry';
-import { openChat, openSheet } from './gestures';
+import { openChat, openSheet, rollSkillFromSheet } from './gestures';
 import { WORLD } from './world';
 
 async function exhaust(gm: Page, player: Page, level: number): Promise<void> {
@@ -148,6 +148,34 @@ test('sans fenêtre : jamais sous 0, même après le d20 ajouté depuis la carte
       expect((await rollOf(session.page, id)).total).toBe(0);
     }
 
+    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
+  } finally {
+    await restore(gm.page, player.page);
+  }
+});
+
+test('dé d’intrigue relancé : toujours pas sous 0', async ({ gm, player }) => {
+  try {
+    await exhaust(gm.page, player.page, 40);
+    const id = await rollSkillFromSheet(player.page, { raiseStakes: true });
+    const message = await card(player.page, id);
+    await message.locator('.message-content').hover();
+    await message.locator('button.cac-reroll-plot').click();
+    for (const session of [gm, player]) {
+      await expect
+        .poll(() =>
+          session.page.evaluate(
+            (id) =>
+              game.messages.get(id).rolls[0].dice.find((die: any) => die.isPlotDie).results.length,
+            id,
+          ),
+        )
+        .toBe(2);
+      expect((await rollOf(session.page, id)).total).toBe(0);
+      await expect((await card(session.page, id)).locator('.dice-roll-d20 .dice-total')).toHaveText(
+        '0',
+      );
+    }
     expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
   } finally {
     await restore(gm.page, player.page);
