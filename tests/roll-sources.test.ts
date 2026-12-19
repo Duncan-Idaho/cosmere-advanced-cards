@@ -14,7 +14,7 @@ import {
 import { combine, type Combination, type Mode, type Sense } from '../src/roll-sources/rules';
 import { fakeRoll, openDialog, type DialogOptions, type Roll } from './roll-doubles';
 
-/** Ce que les états apportent : aucun n'agit encore dans le module. */
+/** Ce que les états apportent : doublés ici ; les vrais sont essayés par `conditions.test.ts`. */
 const provided = vi.hoisted(() => ({ sources: [] as RollSource[] }));
 vi.mock('../src/features/conditions/rolls', () => ({ conditionSources: () => provided.sources }));
 

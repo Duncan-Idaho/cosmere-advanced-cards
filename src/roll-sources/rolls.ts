@@ -26,6 +26,14 @@ export interface RollContext {
   isAttack: boolean;
   /** Le seuil d'opportunité de l'action, si elle en a un. */
   opportunity: number | null | undefined;
+  /** L'action jetée ; absente d'un jet de compétence. */
+  item?: RollItem | null | undefined;
+}
+
+/** Ce que les fonctions lisent d'une action du système : la frappe d'une arme est contenue dans l'arme. */
+export interface RollItem {
+  system: { id?: string; attack?: { type?: string }; damage?: { type?: string | null } };
+  parent?: { system?: { attack?: { type?: string } } } | null;
 }
 
 /** Une source d'un jet : son nom et son effet. */
@@ -43,6 +51,7 @@ export type RollProvider = (context: RollContext) => RollSource[];
 interface ItemSource {
   actor?: RollingActor | null;
   system?: { skillTest?: { resolvedSkill?: string | null; opportunity?: number | null } };
+  parent?: RollItem['parent'];
 }
 
 interface DieTerm {
@@ -157,7 +166,12 @@ function finalize(roll: D20, state: RollState): void {
 }
 
 /** `preSkillRoll`, `preItemRoll`, `preAttackRoll`. */
-export function onPreRoll(roll: D20, actor: RollingActor | null, config: RollConfig): void {
+export function onPreRoll(
+  roll: D20,
+  actor: RollingActor | null,
+  config: RollConfig,
+  item?: RollItem,
+): void {
   // La fenêtre d'attaque a déjà préparé son test.
   const state =
     config.cacSources !== undefined
@@ -166,6 +180,7 @@ export function onPreRoll(roll: D20, actor: RollingActor | null, config: RollCon
           skill: config.data.skill?.id,
           isAttack: config.data.context === 'Attack',
           opportunity: roll.options.opportunity,
+          item,
         });
   if (!state) return;
 
@@ -191,7 +206,12 @@ export function onPreAttackDialog(
   const test = (options.skillTest ??= {});
   const { resolvedSkill, opportunity } = item.system?.skillTest ?? {};
   const skill = test.skill ?? resolvedSkill;
-  const state = collect(actor, { skill, isAttack: true, opportunity });
+  const state = collect(actor, {
+    skill,
+    isAttack: true,
+    opportunity,
+    item: item as unknown as RollItem,
+  });
   test.cacSources = state;
   if (!state) return;
 
