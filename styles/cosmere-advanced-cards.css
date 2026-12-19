@@ -23,6 +23,14 @@ button.cac-heal.cac-failed {
   filter: grayscale(1);
 }
 
+/* La posture, dans la fenêtre de jet et sur la carte. */
+.cac-stance-note p,
+.cac-stance-card {
+  margin: 0.25rem 0;
+  font-style: italic;
+  font-size: var(--font-size-12);
+}
+
 /* Raison du coût réduit, dans la fenêtre de consommation du système. */
 .cac-vigilant-note {
   margin: 0 0 0.5rem;

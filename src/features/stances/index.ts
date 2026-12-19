@@ -1,12 +1,14 @@
 /**
- * Postures : socle des automatisations (#34). La posture courante (`stance.ts`), son icône sur le jeton et sa fin avec
- * le combat. Rien à ajouter aux cartes pour l'instant.
+ * Postures : socle des automatisations (#34). La posture courante (`stance.ts`), son icône sur le jeton, sa fin avec
+ * le combat, et ce qu'elle change aux jets (`rolls.ts`), dit sur la carte.
  */
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
 import { takeTalentStance, type UsedItem } from './activate';
+import { showOnCard, type StanceMessage } from './card';
 import { endStances, type EndedCombat } from './combat';
 import { showStanceIcon } from './icon';
+import { registerRollHooks } from './roll-hooks';
 import type { StanceActor } from './stance';
 import * as vigilant from './vigilant';
 
@@ -14,12 +16,14 @@ export { currentStance, STANCES, type Stance } from './stance';
 
 const SETTING = 'stances';
 const END_WITH_COMBAT = 'stancesEndWithCombat';
+const ROLLS = 'stancesRolls';
 const VIGILANT = 'stancesVigilant';
 
 declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   interface SettingConfig {
     'cosmere-advanced-cards.stances': boolean;
     'cosmere-advanced-cards.stancesEndWithCombat': boolean;
+    'cosmere-advanced-cards.stancesRolls': boolean;
     'cosmere-advanced-cards.stancesVigilant': boolean;
   }
 }
@@ -37,7 +41,7 @@ function redrawIcons(): void {
 }
 
 function registerToggle(
-  setting: typeof SETTING | typeof END_WITH_COMBAT | typeof VIGILANT,
+  setting: typeof SETTING | typeof END_WITH_COMBAT | typeof ROLLS | typeof VIGILANT,
   onChange?: () => void,
 ): void {
   const key = `${MODULE_ID}.settings.${setting}`;
@@ -55,6 +59,8 @@ function registerToggle(
 export function register(): void {
   registerToggle(SETTING, redrawIcons);
   registerToggle(END_WITH_COMBAT);
+  registerToggle(ROLLS);
+  registerRollHooks(rollsActive);
   registerToggle(VIGILANT);
 
   const hooks = Hooks as unknown as {
@@ -109,4 +115,8 @@ export function isActive(): boolean {
   return game.settings!.get(MODULE_ID, SETTING);
 }
 
-export function onRenderCard(): void {}
+const rollsActive = () => isActive() && game.settings!.get(MODULE_ID, ROLLS);
+
+export function onRenderCard(message: ChatMessage, html: HTMLElement): void {
+  if (rollsActive()) showOnCard(message as unknown as StanceMessage, html);
+}

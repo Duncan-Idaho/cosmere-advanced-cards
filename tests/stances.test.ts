@@ -98,6 +98,7 @@ describe('postures', () => {
     expect([...registered.keys()]).toEqual([
       'cosmere-advanced-cards.stances',
       'cosmere-advanced-cards.stancesEndWithCombat',
+      'cosmere-advanced-cards.stancesRolls',
       'cosmere-advanced-cards.stancesVigilant',
     ]);
     for (const [key, data] of registered) {
