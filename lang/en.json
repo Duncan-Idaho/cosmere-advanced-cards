@@ -66,5 +66,9 @@
   "cosmere-advanced-cards.settings.stancesPositions.hint": "Flamestance and Windstance: once per round, reminds of the free action when token positions seem to allow it. Stonestance: tells the GM and the attacker about the surcharge. Nothing is blocked or counted. No effect if stances are turned off.",
   "cosmere-advanced-cards.stances.positions.flamestance": "{name}: the free action of Flamestance seems to be available (a single enemy in reach, no ally nearby).",
   "cosmere-advanced-cards.stances.positions.windstance": "{name}: the free action of Windstance seems to be available (at least two enemies in reach).",
-  "cosmere-advanced-cards.stances.positions.stonestance": "Stonestance of {guard}: the attack of {attacker} against {allies} seems to cost extra. Nothing is counted automatically."
+  "cosmere-advanced-cards.stances.positions.stonestance": "Stonestance of {guard}: the attack of {attacker} against {allies} seems to cost extra. Nothing is counted automatically.",
+  "cosmere-advanced-cards.settings.offhandStrike.name": "Off-hand Strike: focus cost",
+  "cosmere-advanced-cards.settings.offhandStrike.hint": "A Strike with the weapon held in the off hand costs 2 focus, 1 with the active Offhand trait: the cost is added by default to the system's consumption window, where it can be changed or unchecked.",
+  "cosmere-advanced-cards.offhandStrike.reason": "{name} strikes with the off hand: {amount} focus.",
+  "cosmere-advanced-cards.offhandStrike.reasonTrait": "{name} strikes with the off hand: {amount} focus instead of 2, thanks to the Offhand trait."
 }

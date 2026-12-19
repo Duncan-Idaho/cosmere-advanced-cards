@@ -66,5 +66,9 @@
   "cosmere-advanced-cards.settings.stancesPositions.hint": "Flamestance et Windstance : une fois par round, rappelle l'action gratuite quand la position des jetons semble le permettre. Stonestance : signale le surcoût au MJ et à l'attaquant. Rien n'est interdit ni décompté. Sans effet si les postures sont désactivées.",
   "cosmere-advanced-cards.stances.positions.flamestance": "{name} : l'action gratuite de Flamestance semble disponible (un seul ennemi à portée, aucun allié autour).",
   "cosmere-advanced-cards.stances.positions.windstance": "{name} : l'action gratuite de Windstance semble disponible (au moins deux ennemis à portée).",
-  "cosmere-advanced-cards.stances.positions.stonestance": "Stonestance de {guard} : l'attaque de {attacker} contre {allies} semble coûter un surcoût. Rien n'est décompté."
+  "cosmere-advanced-cards.stances.positions.stonestance": "Stonestance de {guard} : l'attaque de {attacker} contre {allies} semble coûter un surcoût. Rien n'est décompté.",
+  "cosmere-advanced-cards.settings.offhandStrike.name": "Strike en main secondaire : coût en focus",
+  "cosmere-advanced-cards.settings.offhandStrike.hint": "Une Strike avec l'arme tenue en main secondaire coûte 2 focus, 1 avec le trait Offhand actif : le coût est ajouté par défaut à la fenêtre de consommation du système, où il peut être changé ou décoché.",
+  "cosmere-advanced-cards.offhandStrike.reason": "{name} frappe de la main secondaire : {amount} focus.",
+  "cosmere-advanced-cards.offhandStrike.reasonTrait": "{name} frappe de la main secondaire : {amount} focus au lieu de 2, grâce au trait Offhand."
 }
