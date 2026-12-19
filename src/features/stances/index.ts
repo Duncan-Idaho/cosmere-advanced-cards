@@ -5,14 +5,14 @@
  */
 import { MODULE_ID } from '../../constants';
 import { addCostRule } from '../../focus-cost';
+import { addRollProvider, showSources, type SourcesMessage } from '../../roll-sources';
 import { logFeatureError } from '../log';
 import { takeTalentStance, type UsedItem } from './activate';
-import { showOnCard, type StanceMessage } from './card';
 import { endStances, type EndedCombat } from './combat';
 import { addFlurryButton, registerEncounters, type FlurryMessage } from './encounters';
 import { showStanceIcon } from './icon';
 import { registerPositions } from './positions';
-import { registerRollHooks } from './roll-hooks';
+import { stanceSources } from './rolls';
 import type { StanceActor } from './stance';
 import * as vigilant from './vigilant';
 
@@ -64,7 +64,7 @@ export function register(): void {
   registerToggle(SETTING, redrawIcons);
   registerToggle(END_WITH_COMBAT);
   registerToggle(ROLLS);
-  registerRollHooks(rollsActive);
+  addRollProvider(SETTING, (context) => (rollsActive() ? stanceSources(context) : []));
   registerToggle(VIGILANT);
   registerPositions(isActive);
   registerEncounters({ stances: isActive, positions: positionsActive, vigilant: vigilantActive });
@@ -124,6 +124,6 @@ const vigilantActive = () => isActive() && game.settings!.get(MODULE_ID, VIGILAN
 const positionsActive = () => isActive() && game.settings!.get(MODULE_ID, 'stancesPositions');
 
 export function onRenderCard(message: ChatMessage, html: HTMLElement): void {
-  if (rollsActive()) showOnCard(message as unknown as StanceMessage, html);
+  if (rollsActive()) showSources(SETTING, message as unknown as SourcesMessage, html);
   if (positionsActive()) addFlurryButton(message as unknown as FlurryMessage, html);
 }

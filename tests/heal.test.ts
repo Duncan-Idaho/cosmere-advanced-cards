@@ -12,6 +12,7 @@ import {
   localizeAction,
   penalizeSelfTreatment,
 } from '../src/features/heal/use';
+import type { Mode } from '../src/roll-sources/rules';
 
 const MODULE = 'cosmere-advanced-cards';
 
@@ -264,10 +265,10 @@ describe('utilisation de l’action', () => {
     expect(warn).toHaveBeenCalledOnce();
   });
 
-  function d20(mode?: string) {
+  function d20(mode?: Mode) {
     return {
       terms: [{ number: 1, modifiers: [] as string[] }],
-      options: { advantageMode: mode } as { advantageMode?: string; cacSelf?: boolean },
+      options: { advantageMode: mode } as { advantageMode?: Mode; cacSelf?: boolean },
       evaluate: () => 'évalué',
       resetFormula: vi.fn(),
     };

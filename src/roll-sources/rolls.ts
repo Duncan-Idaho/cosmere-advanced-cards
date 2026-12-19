@@ -1,0 +1,225 @@
+/**
+ * Ce que plusieurs sources (une posture, des états) changent à un même jet, sur le système 3.1.2. Point unique : les
+ * fonctions y apportent leurs sources (`addRollProvider`), tout se combine ici.
+ * - au hook d'avant jet (`preSkillRoll`, `preItemRoll`, `preAttackRoll`), on note les sources sur le jet et on enrobe
+ *   son évaluation, où tout s'applique : la fenêtre de jet écrase ce qui précède (`d20-roll.ts`, `configureDialog`) ;
+ * - fenêtre de jet : elle part de « aucun avantage », on pose les modes à son affichage ; la fenêtre d'attaque reprend
+ *   `options.skillTest.advantageMode`, posé à `preAttackRollConfiguration` ;
+ * - sans fenêtre, les dés du jet déjà configuré sont refaits à l'évaluation.
+ */
+import { logFeatureError } from '../features/log';
+import { readModes, showInDialog, type ConfigurationDialog } from './dialog';
+import { addDisadvantage, combine, keepPlaced, type Mode, type Modes, type Sense } from './rules';
+import type { RollOptions, RollState, SourceState } from './state';
+
+/** Ce que les fonctions lisent d'un acteur du système. */
+export interface RollingActor {
+  getMode(modality: string): unknown;
+  items: Iterable<{ name: string; system: { id?: string; modality?: string | null } }>;
+  statuses: Set<string>;
+  appliedEffects: Iterable<{ statuses: Set<string>; system: { stacks?: number | null } }>;
+}
+
+export interface RollContext {
+  actor: RollingActor;
+  skill: string | null | undefined;
+  isAttack: boolean;
+  /** Le seuil d'opportunité de l'action, si elle en a un. */
+  opportunity: number | null | undefined;
+}
+
+/** Une source d'un jet : son nom et son effet. */
+export interface RollSource {
+  name: string;
+  mode?: Sense | undefined;
+  /** Nouveau seuil d'opportunité sur le d20 ; le plus bas des sources vaut. */
+  opportunity?: number | undefined;
+  /** Clé de traduction d'un message à montrer, qui reçoit `{name}`. */
+  message?: string | undefined;
+}
+
+export type RollProvider = (context: RollContext) => RollSource[];
+
+interface ItemSource {
+  actor?: RollingActor | null;
+  system?: { skillTest?: { resolvedSkill?: string | null; opportunity?: number | null } };
+}
+
+interface DieTerm {
+  number: number;
+  modifiers: string[];
+  isPlotDie?: boolean;
+}
+
+export interface D20 {
+  terms: unknown[];
+  options: RollOptions & {
+    advantageMode?: Mode;
+    advantageModePlot?: Mode;
+    plotDie?: boolean;
+    opportunity?: number | null;
+  };
+  evaluate(...args: unknown[]): unknown;
+  resetFormula(): void;
+}
+
+export interface RollConfig {
+  actor?: RollingActor | null;
+  data: { skill?: { id?: string | null }; context?: string };
+  messageData?: { speaker?: unknown };
+  /** Posé par la fenêtre d'attaque ; `null` : aucune source. */
+  cacSources?: RollState | null;
+}
+
+export interface AttackOptions {
+  actor?: RollingActor | null;
+  skillTest?: {
+    skill?: string | null;
+    advantageMode?: Mode;
+    cacSources?: RollState | null;
+  };
+}
+
+const providers = new Map<string, RollProvider>();
+
+/** Les jets en attente de leur fenêtre, retrouvés par leurs données. */
+const pending = new WeakMap<object, RollState>();
+
+/** Les sources se suivent dans l'ordre d'inscription des fonctions. */
+export function addRollProvider(name: string, provider: RollProvider): void {
+  providers.set(name, provider);
+}
+
+/** Les sources du jet, ou `null` : l'erreur d'une fonction n'écarte pas celles des autres. */
+function collect(
+  actor: RollingActor | null,
+  context: Omit<RollContext, 'actor'>,
+): RollState | null {
+  if (!actor) return null;
+  const sources: SourceState[] = [];
+  for (const [from, provider] of providers) {
+    try {
+      for (const { name, mode, opportunity, message } of provider({ ...context, actor })) {
+        sources.push({
+          from,
+          name,
+          // Le mode du test n'est connu qu'à la fenêtre ou à l'évaluation, où `combine` décide.
+          effect: mode && { mode, outcome: 'applied' },
+          opportunity: opportunity === undefined ? undefined : { value: opportunity },
+          message,
+        });
+      }
+    } catch (error) {
+      logFeatureError(from, error);
+    }
+  }
+  return sources.length ? { sources } : null;
+}
+
+const modesOf = ({ options }: D20): Modes => ({
+  d20: options.advantageMode ?? 'none',
+  plot: (options.plotDie && options.advantageModePlot) || 'none',
+  damage: [],
+});
+
+function setDie(die: DieTerm, mode: Mode, modifiers: Record<Sense, string>): void {
+  die.number = mode === 'none' ? 1 : 2;
+  die.modifiers = mode === 'none' ? [] : [modifiers[mode]];
+}
+
+/** Refait les dés d'un jet configuré, comme `configureModifiers` du système. */
+function setModes(roll: D20, { d20, plot }: Modes): void {
+  const current = modesOf(roll);
+  if (d20 !== current.d20) {
+    roll.options.advantageMode = d20;
+    setDie(roll.terms[0] as DieTerm, d20, { advantage: 'kh', disadvantage: 'kl' });
+  }
+  if (plot !== current.plot) {
+    roll.options.advantageModePlot = plot;
+    const die = roll.terms.find((term) => (term as DieTerm).isPlotDie) as DieTerm | undefined;
+    if (die) setDie(die, plot, { advantage: 'p', disadvantage: 'gmp' });
+  }
+  roll.resetFormula();
+}
+
+function finalize(roll: D20, state: RollState): void {
+  const thresholds: number[] = [];
+  for (const source of state.sources) {
+    if (source.opportunity?.off) source.opportunity = undefined;
+    if (source.opportunity) thresholds.push(source.opportunity.value);
+  }
+  if (thresholds.length) roll.options.opportunity = Math.min(...thresholds);
+
+  if (!state.sources.some(({ effect }) => effect)) return;
+  const modes = modesOf(roll);
+  if (state.dialog) keepPlaced(state, modes.d20, modes.plot);
+  else setModes(roll, combine(state, modes));
+}
+
+/** `preSkillRoll`, `preItemRoll`, `preAttackRoll`. */
+export function onPreRoll(roll: D20, actor: RollingActor | null, config: RollConfig): void {
+  // La fenêtre d'attaque a déjà préparé son test.
+  const state =
+    config.cacSources !== undefined
+      ? config.cacSources
+      : collect(actor, {
+          skill: config.data.skill?.id,
+          isAttack: config.data.context === 'Attack',
+          opportunity: roll.options.opportunity,
+        });
+  if (!state) return;
+
+  roll.options.cacSources = state;
+  if (!state.dialog) pending.set(config.data, state);
+  const evaluate = roll.evaluate.bind(roll);
+  roll.evaluate = (...args) => {
+    try {
+      finalize(roll, state);
+    } catch (error) {
+      logFeatureError('rollSources', error);
+    }
+    return evaluate(...args);
+  };
+}
+
+/** `preAttackRollConfiguration` : la fenêtre d'attaque part de ce qu'on pose ici. */
+export function onPreAttackDialog(
+  options: AttackOptions,
+  item: ItemSource,
+  actor: RollingActor | null,
+): void {
+  const test = (options.skillTest ??= {});
+  const { resolvedSkill, opportunity } = item.system?.skillTest ?? {};
+  const skill = test.skill ?? resolvedSkill;
+  const state = collect(actor, { skill, isAttack: true, opportunity });
+  test.cacSources = state;
+  if (!state) return;
+
+  state.dialog = true;
+  const modes: Modes = { d20: test.advantageMode ?? 'none', plot: 'none', damage: [] };
+  test.advantageMode = combine(state, modes).d20;
+}
+
+/** `renderApplicationV2` : la fenêtre de jet ou d'attaque du système. */
+export function onRenderDialog(app: ConfigurationDialog, element: HTMLElement): void {
+  if (!element.classList.contains('roll-configuration')) return;
+  const test = app.data?.skillTest;
+  if (!test) return;
+
+  const state = test.cacSources ?? pending.get(test.data);
+  if (!state) return;
+  let modes = readModes(app);
+  // Première fois pour ce test : on pose les modes, que la fenêtre ignore dans le jet.
+  if (!state.dialog) {
+    state.dialog = true;
+    modes = combine(state, modes);
+  }
+  showInDialog(app, element, state, modes);
+}
+
+/**
+ * Ajoute un désavantage au moment de l'évaluation. Si les sources sont déjà posées, ce qu'en dit la carte suit.
+ */
+export function imposeDisadvantage(roll: D20): void {
+  setModes(roll, addDisadvantage(roll.options.cacSources ?? { sources: [] }, modesOf(roll)));
+}

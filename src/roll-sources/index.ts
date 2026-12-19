@@ -1,5 +1,5 @@
-/** Branche les jets en posture sur les hooks du système. Une erreur est journalisée et n'empêche pas le jet. */
-import { logFeatureError } from '../log';
+/** Branche les sources des jets sur les hooks du système. Une erreur est journalisée et n'empêche pas le jet. */
+import { logFeatureError } from '../features/log';
 import {
   onPreAttackDialog,
   onPreRoll,
@@ -7,33 +7,40 @@ import {
   type AttackOptions,
   type D20,
   type RollConfig,
+  type RollingActor,
 } from './rolls';
 
-type RollingActor = NonNullable<RollConfig['actor']>;
+export { showSources, type SourcesMessage } from './card';
+export {
+  addRollProvider,
+  imposeDisadvantage,
+  type D20,
+  type RollContext,
+  type RollProvider,
+  type RollSource,
+} from './rolls';
+
 type Source = { actor?: RollingActor | null };
 
 /** Sans valeur de retour : un `false` abandonnerait le jet. */
-function guarded<Args extends unknown[]>(
-  isActive: () => boolean,
-  callback: (...args: Args) => void,
-) {
+function guarded<Args extends unknown[]>(callback: (...args: Args) => void) {
   return (...args: Args): void => {
     try {
-      if (isActive()) callback(...args);
+      callback(...args);
     } catch (error) {
-      logFeatureError('stances', error);
+      logFeatureError('rollSources', error);
     }
   };
 }
 
-export function registerRollHooks(isActive: () => boolean): void {
+export function registerRollSources(): void {
   const hooks = Hooks as unknown as {
     on(name: string, callback: (...args: never[]) => void): void;
   };
 
   hooks.on(
     'cosmere-rpg.preSkillRoll',
-    guarded(isActive, (roll: D20, _source: unknown, config: RollConfig) => {
+    guarded((roll: D20, _source: unknown, config: RollConfig) => {
       // Un jet de compétence n'a pas de source : l'acteur est celui qui parle.
       const speaker = config.messageData?.speaker;
       const { getSpeakerActor } = ChatMessage as unknown as {
@@ -45,16 +52,16 @@ export function registerRollHooks(isActive: () => boolean): void {
   for (const hook of ['cosmere-rpg.preItemRoll', 'cosmere-rpg.preAttackRoll']) {
     hooks.on(
       hook,
-      guarded(isActive, (roll: D20, source: Source, config: RollConfig) => {
+      guarded((roll: D20, source: Source, config: RollConfig) => {
         onPreRoll(roll, config.actor ?? source.actor ?? null, config);
       }),
     );
   }
   hooks.on(
     'cosmere-rpg.preAttackRollConfiguration',
-    guarded(isActive, (options: AttackOptions, item: Source) => {
+    guarded((options: AttackOptions, item: Source) => {
       onPreAttackDialog(options, item, options.actor ?? item.actor ?? null);
     }),
   );
-  hooks.on('renderApplicationV2', guarded(isActive, onRenderDialog));
+  hooks.on('renderApplicationV2', guarded(onRenderDialog));
 }

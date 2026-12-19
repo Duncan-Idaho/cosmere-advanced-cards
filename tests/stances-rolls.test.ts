@@ -3,8 +3,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../lang/en.json';
 import * as stances from '../src/features/stances';
-import type { Mode } from '../src/features/stances/roll-rules';
-import type { StanceRoll } from '../src/features/stances/roll-state';
+import { registerRollSources } from '../src/roll-sources';
+import type { Mode } from '../src/roll-sources/rules';
+import { fakeRoll, openDialog, type DialogOptions, type Roll } from './roll-doubles';
 
 let values: Map<string, unknown>;
 let registered: Map<string, { default: unknown }>;
@@ -34,6 +35,7 @@ beforeEach(() => {
   });
   vi.stubGlobal('ChatMessage', { getSpeakerActor: () => speaking });
   stances.register();
+  registerRollSources();
 });
 
 afterEach(() => {
@@ -50,38 +52,7 @@ function actor(stance?: string) {
   };
 }
 
-interface Die {
-  number: number;
-  modifiers: string[];
-  isPlotDie?: boolean;
-}
-
-/** Un jet configuré, comme `D20Roll` après `configureModifiers`. */
-function fakeRoll(options: Record<string, unknown> = {}) {
-  const die = (mode: unknown, high: string, low: string, plot = false): Die => ({
-    number: mode === 'advantage' || mode === 'disadvantage' ? 2 : 1,
-    modifiers: mode === 'advantage' ? [high] : mode === 'disadvantage' ? [low] : [],
-    isPlotDie: plot,
-  });
-  const terms = [die(options.advantageMode, 'kh', 'kl')];
-  if (options.plotDie) terms.push(die(options.advantageModePlot, 'p', 'gmp', true));
-  const evaluate = vi.fn();
-  return {
-    terms,
-    options: { ...options } as {
-      advantageMode?: Mode;
-      advantageModePlot?: Mode;
-      plotDie?: boolean;
-      opportunity?: number;
-      cacStance?: StanceRoll;
-    },
-    evaluate,
-    resetFormula: vi.fn(),
-    evaluated: evaluate,
-  };
-}
-
-type Roll = ReturnType<typeof fakeRoll>;
+const dialog = (data: object, options?: DialogOptions) => openDialog(hooks, data, options);
 
 /** `actor.rollSkill` : la source du jet est vide, l'acteur est celui qui parle. */
 function skillRoll(stance: string | undefined, skill: string, options = {}) {
@@ -93,89 +64,12 @@ function skillRoll(stance: string | undefined, skill: string, options = {}) {
   return { roll, data: config.data };
 }
 
-/** La fenêtre du système : des dés par fieldset, dont le clic change le mode avant nos gestionnaires. */
-function dialog(data: object, { plot = false, damage = 0, test = {} } = {}) {
-  const app = {
-    data: {
-      skillTest: { data, advantageMode: 'none' as Mode, ...test } as {
-        data: object;
-        advantageMode: Mode;
-        cacStance?: StanceRoll;
-      },
-      plotDie: { advantageMode: 'none' as Mode },
-      damageRoll: {
-        dice: Array.from({ length: damage }, () => ({ advantageMode: 'none' as Mode })),
-      },
-    },
-  };
-  const element = document.createElement('dialog');
-  element.className = 'dialog roll-configuration';
-  element.innerHTML = '<form><fieldset></fieldset></form>';
-  const fieldset = element.querySelector('fieldset')!;
-
-  const next = (mode: Mode, left: boolean): Mode => {
-    const wanted = left ? 'advantage' : 'disadvantage';
-    if (mode === wanted) return 'none';
-    return wanted;
-  };
-  const addDie = (kind: string, get: () => Mode, set: (mode: Mode) => void, index = 0) => {
-    const zone = document.createElement('div');
-    zone.className = `roll-config ${kind}`;
-    zone.innerHTML = `<div class="dice-rolls"><div class="roll die" data-index="${index}"></div></div>`;
-    fieldset.append(zone);
-    const die = zone.querySelector<HTMLElement>('.die')!;
-    die.addEventListener('mousedown', (event) => set(next(get(), event.button === 0)));
-    return die;
-  };
-  const d20 = addDie(
-    'test',
-    () => app.data.skillTest.advantageMode,
-    (mode) => (app.data.skillTest.advantageMode = mode),
-  );
-  const plotDie = plot
-    ? addDie(
-        'plot',
-        () => app.data.plotDie.advantageMode,
-        (mode) => (app.data.plotDie.advantageMode = mode),
-      )
-    : null;
-  const damageDice = app.data.damageRoll.dice.map((die, index) =>
-    addDie(
-      'damage',
-      () => die.advantageMode,
-      (mode) => (die.advantageMode = mode),
-      index,
-    ),
-  );
-  hooks.get('renderApplicationV2')!(app, element);
-
-  const click = (die: HTMLElement, button = 0) =>
-    die.dispatchEvent(new MouseEvent('mousedown', { button }));
-  return {
-    app,
-    element,
-    d20,
-    plotDie,
-    damageDice,
-    left: (die: HTMLElement) => click(die),
-    right: (die: HTMLElement) => click(die, 2),
-    note: () => element.querySelector('.cac-stance-note')?.textContent ?? '',
-    /** `configureDialog` : le résultat de la fenêtre écrase les options du jet. */
-    submit(roll: Roll, raiseStakes = plot) {
-      roll.options.advantageMode = app.data.skillTest.advantageMode;
-      roll.options.advantageModePlot = app.data.plotDie.advantageMode;
-      roll.options.plotDie = raiseStakes;
-      roll.evaluate();
-    },
-  };
-}
-
 function card(roll: Roll, extra = {}) {
   const html = document.createElement('div');
   html.innerHTML =
     '<div class="chat-card"><section class="chat-card-section skill"></section></div>';
   stances.onRenderCard({ rolls: [roll], ...extra } as never, html);
-  return [...html.querySelectorAll('.cac-stance-card')].map((line) => line.textContent);
+  return [...html.querySelectorAll('.cac-roll-source')].map((line) => line.textContent);
 }
 
 const d20 = (roll: Roll) => [roll.terms[0]!.number, roll.terms[0]!.modifiers];
@@ -219,7 +113,7 @@ describe('avantage sans fenêtre', () => {
     expect(d20(roll)).toEqual([2, ['kh']]);
     expect(roll.terms[1]).toMatchObject({ number: 1, modifiers: [] });
     expect(card(roll)).toEqual([
-      format('cosmere-advanced-cards.stances.card.elsewhere', {
+      format('cosmere-advanced-cards.rolls.advantage.card.elsewhere', {
         name: 'Talent windstance',
       }),
     ]);
@@ -237,7 +131,7 @@ describe('avantage sans fenêtre', () => {
     const { roll } = skillRoll('flamestance', 'med', { advantageMode: 'none' });
     roll.evaluate();
     expect(d20(roll)).toEqual([1, []]);
-    expect(roll.options.cacStance).toBeUndefined();
+    expect(roll.options.cacSources).toBeUndefined();
   });
 });
 
@@ -300,7 +194,7 @@ describe('avantage dans la fenêtre de jet', () => {
     window.left(window.d20);
     hooks.get('renderApplicationV2')!(window.app, window.element);
     expect(window.app.data.skillTest.advantageMode).toBe('none');
-    expect(window.element.querySelectorAll('.cac-stance-note')).toHaveLength(1);
+    expect(window.element.querySelectorAll('.cac-roll-note')).toHaveLength(1);
   });
 
   it('une autre fenêtre n’est pas touchée', () => {
@@ -321,7 +215,7 @@ describe('fenêtre d’attaque', () => {
       // Le système reprend la fenêtre dans `options.skillTest`, puis jette le test sans fenêtre.
       const roll = fakeRoll({
         advantageMode: window.app.data.skillTest.advantageMode,
-        cacStance: options.skillTest.cacStance,
+        cacSources: options.skillTest.cacSources,
         opportunity,
       });
       const config = {
@@ -422,7 +316,7 @@ describe('aucun effet', () => {
     const window = dialog(data);
     window.submit(roll);
     expect(window.note()).toBe('');
-    expect(roll.options).not.toHaveProperty('cacStance');
+    expect(roll.options).not.toHaveProperty('cacSources');
     expect(roll.options.opportunity).toBeUndefined();
     expect(d20(roll)).toEqual([1, []]);
   });

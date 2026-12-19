@@ -82,7 +82,7 @@ const rollOf = (page: Page, id: string) =>
 
 async function cardLines(page: Page, id: string): Promise<Locator> {
   await openChat(page);
-  return page.locator(`#chat [data-message-id="${id}"] .cac-stance-card`);
+  return page.locator(`#chat [data-message-id="${id}"] .cac-roll-source`);
 }
 
 test('compétence avec la fenêtre : avantage prérempli, expliqué, retirable', async ({
@@ -99,7 +99,7 @@ test('compétence avec la fenêtre : avantage prérempli, expliqué, retirable',
       const before = await messageCount(player.page);
       await clickSkill(sheet, 'inm');
       await expect(die).toHaveClass(/(^| )advantage( |$)/);
-      await expect(dialog.locator('.cac-stance-note')).toContainText('flamestance');
+      await expect(dialog.locator('.cac-roll-note')).toContainText('flamestance');
       if (removed) {
         await die.click();
         await expect(die).toHaveClass(/(^| )none( |$)/);
