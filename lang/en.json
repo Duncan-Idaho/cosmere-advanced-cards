@@ -44,5 +44,18 @@
   "cosmere-advanced-cards.settings.stances.name": "Stances",
   "cosmere-advanced-cards.settings.stances.hint": "Shows the icon of the active stance's effect on the token. Off: system behaviour.",
   "cosmere-advanced-cards.settings.stancesEndWithCombat.name": "End stances with combat",
-  "cosmere-advanced-cards.settings.stancesEndWithCombat.hint": "When a combat is deleted, ends the stance of its combatants, like \"End Stance\". No effect if stances are turned off."
+  "cosmere-advanced-cards.settings.stancesEndWithCombat.hint": "When a combat is deleted, ends the stance of its combatants, like \"End Stance\". No effect if stances are turned off.",
+  "cosmere-advanced-cards.settings.stancesRolls.name": "Stances: rolls",
+  "cosmere-advanced-cards.settings.stancesRolls.hint": "Applies by default what the active stance changes on a roll (advantage of Flame, Iron and Wind, wider opportunity range of Blood) and says so in the roll window and on the card. No effect if stances are turned off.",
+  "cosmere-advanced-cards.stances.dialog.on.d20": "{name}: advantage on the d20. Click a die to move or remove it.",
+  "cosmere-advanced-cards.stances.dialog.on.plot": "{name}: advantage on the plot die.",
+  "cosmere-advanced-cards.stances.dialog.on.damage": "{name}: advantage on a damage die.",
+  "cosmere-advanced-cards.stances.dialog.elsewhere": "{name} grants an advantage, but the d20 already has one: pick another die.",
+  "cosmere-advanced-cards.stances.dialog.removed": "{name}: advantage removed.",
+  "cosmere-advanced-cards.stances.card.on.d20": "{name}: advantage on the d20.",
+  "cosmere-advanced-cards.stances.card.on.plot": "{name}: advantage on the plot die.",
+  "cosmere-advanced-cards.stances.card.on.damage": "{name}: advantage on a damage die.",
+  "cosmere-advanced-cards.stances.card.elsewhere": "{name} grants an advantage, not placed: the d20 already had one. Pick another die.",
+  "cosmere-advanced-cards.stances.cancelled": "{name}: its advantage cancels a disadvantage.",
+  "cosmere-advanced-cards.stances.opportunity": "{name}: opportunity on {value} or more on the d20."
 }
