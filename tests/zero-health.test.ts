@@ -248,6 +248,15 @@ describe('boutons', () => {
     expect(button(render(1), 'injury')!.disabled).toBe(false);
   });
 
+  it('ne fait rien au clic d’un affichage devenu ancien', async () => {
+    const stale = render();
+    await actor.setHealth(3);
+    await click(stale, 'unconscious');
+    await click(stale, 'injury');
+    expect(actor.toggleStatusEffect).not.toHaveBeenCalled();
+    expect(actor.rollInjury).not.toHaveBeenCalled();
+  });
+
   it('n’ajoute aucun bouton pour qui ne possède pas le personnage', () => {
     actor.isOwner = false;
     expect(render().querySelector('button')).toBeNull();

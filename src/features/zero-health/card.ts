@@ -120,7 +120,9 @@ export function drawCard(message: FallMessage, html: HTMLElement): void {
         message,
         { name: 'unconscious', icon: 'fa-bed', label: text('unconscious') },
         active && missing(actor).length > 0,
-        () => knockOut(actor),
+        async () => {
+          if (fallen(actor, card)) await knockOut(actor);
+        },
       ),
     );
   }
@@ -130,7 +132,10 @@ export function drawCard(message: FallMessage, html: HTMLElement): void {
       message,
       { name: 'injury', icon: 'fa-user-injured', label: text(rolled ? 'injuryRolled' : 'injury') },
       active && !rolled,
-      () => rollInjury(message, actor),
+      // Le bouton dessiné peut dater (carte ancienne, non redessinée) : la chute est revérifiée au clic.
+      async () => {
+        if (fallen(actor, card)) await rollInjury(message, actor);
+      },
     ),
   );
 }
