@@ -6,6 +6,7 @@
 import { MODULE_ID } from '../../constants';
 import { addCostRule } from '../../focus-cost';
 import { addRollProvider, showSources, type SourcesMessage } from '../../roll-sources';
+import { showDetermined } from './determined';
 import { focusedCost } from './focused';
 import { conditionSources } from './rolls';
 
@@ -37,4 +38,5 @@ export function isActive(): boolean {
 
 export function onRenderCard(message: ChatMessage, html: HTMLElement): void {
   showSources(SETTING, message as unknown as SourcesMessage, html);
+  showDetermined(message, html);
 }

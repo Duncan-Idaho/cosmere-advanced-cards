@@ -19,6 +19,7 @@ export interface RollingActor {
   items: Iterable<{ name: string; system: { id?: string; modality?: string | null } }>;
   statuses: Set<string>;
   appliedEffects: Iterable<{ statuses: Set<string>; system: { stacks?: number | null } }>;
+  uuid?: string;
 }
 
 export interface RollContext {
@@ -47,6 +48,7 @@ export interface RollSource {
   message?: string | undefined;
   /** Retranché du résultat du test, qui ne descend pas sous 0. */
   penalty?: number | undefined;
+  determined?: string | undefined;
 }
 
 export type RollProvider = (context: RollContext) => RollSource[];
@@ -111,7 +113,10 @@ function collect(
   const sources: SourceState[] = [];
   for (const [from, provider] of providers) {
     try {
-      for (const { name, mode, opportunity, message, penalty } of provider({ ...context, actor })) {
+      for (const { name, mode, opportunity, message, penalty, determined } of provider({
+        ...context,
+        actor,
+      })) {
         sources.push({
           from,
           name,
@@ -120,6 +125,7 @@ function collect(
           opportunity: opportunity === undefined ? undefined : { value: opportunity },
           message,
           penalty: penalty === undefined ? undefined : { value: penalty },
+          determined,
         });
       }
     } catch (error) {

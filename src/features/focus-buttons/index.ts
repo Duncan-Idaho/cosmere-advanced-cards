@@ -3,6 +3,7 @@
  * des cibles (résister à l'influence ; −2 et −4 selon un réglage). Rien ne s'applique sans clic.
  */
 import { MODULE_ID } from '../../constants';
+import { determinedUsed } from '../conditions/determined';
 import { logFeatureError } from '../log';
 import { applyFocus } from './focus';
 import { rolledOutcomes } from './rolls';
@@ -47,7 +48,7 @@ function amounts(message: ChatMessage, html: HTMLElement): number[] {
   const systemLoss = html.querySelector('[data-action="reduce-focus"]') !== null;
 
   const result: number[] = [];
-  if (opportunity) result.push(1);
+  if (opportunity || determinedUsed(message)) result.push(1);
   if ((complication || targeted) && !systemLoss) result.push(-1);
   if (targeted && game.settings!.get(MODULE_ID, RESISTANCE)) result.push(-2, -4);
   return result;

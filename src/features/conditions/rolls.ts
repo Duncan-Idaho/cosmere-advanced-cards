@@ -1,6 +1,7 @@
 /** Ce que les états apportent à un jet (#66, #67) : ceux de l'acteur qui le lance et *Prone* sur ses cibles. */
 import { MODULE_ID } from '../../constants';
 import type { RollContext, RollItem, RollProvider, RollSource } from '../../roll-sources';
+import { determinedSources } from './determined';
 import { exhaustedLevel, hasCondition } from './state';
 
 type Status = 'exhausted' | 'restrained' | 'empowered' | 'disoriented' | 'prone' | 'focused';
@@ -72,5 +73,6 @@ export const conditionSources: RollProvider = (context) => {
   if (prone) sources.push(prone);
   const level = exhaustedLevel(actor);
   if (level > 0) sources.push({ name: nameOf('exhausted'), penalty: level });
+  sources.push(...determinedSources(context));
   return sources;
 };
