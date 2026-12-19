@@ -1,0 +1,136 @@
+/** La carte d'une chute à 0 : son envoi, et ses boutons, dessinés d'après l'état du moment. */
+import { MODULE_ID } from '../../constants';
+import { logFeatureError } from '../log';
+import {
+  actorFromUuid,
+  FALL_STATUSES,
+  SYSTEM_ID,
+  type FallActor,
+  type FallCard,
+  type FallMessage,
+  type FallStatus,
+} from './system';
+
+export const CARD_FLAG = 'zeroHealth';
+
+const key = (name: string) => `${MODULE_ID}.zeroHealth.${name}`;
+const text = (name: string, data?: Record<string, string>) =>
+  data ? game.i18n!.format(key(name), data) : game.i18n!.localize(key(name));
+
+/** La carte, pour les seuls propriétaires du personnage (le MJ possède tout). */
+export async function postCard(actor: FallActor, card: FallCard): Promise<void> {
+  const content = document.createElement('div');
+  content.className = 'chat-card cac-zero-health';
+  const title = document.createElement('p');
+  title.textContent = text(card.injuryOnly ? 'hit' : 'fallen', { name: actor.name });
+  content.append(title);
+
+  const users = (game as unknown as { users: Iterable<{ id: string }> }).users;
+  await ChatMessage.create({
+    content: content.outerHTML,
+    speaker: ChatMessage.getSpeaker({ actor: actor as unknown as Actor }),
+    whisper: [...users].filter((u) => actor.testUserPermission(u, 'OWNER')).map((u) => u.id),
+    flags: { [MODULE_ID]: { [CARD_FLAG]: card } },
+  } as never);
+}
+
+const fallen = (actor: FallActor, card: FallCard) =>
+  actor.system.resources.hea.value <= 0 &&
+  ((actor.getFlag(MODULE_ID, 'fall') as string | undefined) ?? null) === card.fall;
+
+const immune = (actor: FallActor, status: FallStatus) =>
+  !!actor.system.immunities?.condition?.[status];
+
+const missing = (actor: FallActor) =>
+  FALL_STATUSES.filter((status) => !actor.statuses.has(status) && !immune(actor, status));
+
+/** Les jets déjà faits sont notés sur le personnage : son propriétaire ne peut pas modifier la carte d'un autre. */
+const rolledKey = (message: FallMessage) => `injuryRolls.${message.id}`;
+
+async function knockOut(actor: FallActor): Promise<void> {
+  for (const status of missing(actor)) {
+    await actor.toggleStatusEffect(status, { active: true });
+  }
+}
+
+async function rollInjury(message: FallMessage, actor: FallActor): Promise<void> {
+  if (actor.getFlag(MODULE_ID, rolledKey(message))) return;
+  // Noté avant le jet : l'autre personne qui voit la carte trouve son bouton désactivé.
+  await actor.setFlag(MODULE_ID, rolledKey(message), true);
+  try {
+    await actor.rollInjury();
+  } catch (error) {
+    await actor.unsetFlag(MODULE_ID, rolledKey(message));
+    throw error;
+  }
+}
+
+function button(
+  message: FallMessage,
+  { name, icon, label }: { name: string; icon: string; label: string },
+  enabled: boolean,
+  onClick: () => Promise<void>,
+): HTMLButtonElement {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.className = `cac-${name}`;
+  element.disabled = !enabled;
+  const glyph = document.createElement('i');
+  glyph.className = `fa-solid ${icon}`;
+  element.append(glyph, ` ${label}`);
+  element.addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    // Même veto que les boutons du système (`rpg:src/system/documents/chat-message.ts:1162-1169`).
+    const hooks = Hooks as unknown as { call(name: string, ...args: unknown[]): boolean };
+    if (hooks.call(`${SYSTEM_ID}.chatMessageInteract`, message, event) === false) return;
+    element.disabled = true;
+    onClick().catch((error: unknown) => {
+      element.disabled = false;
+      logFeatureError('zeroHealth', error);
+    });
+  });
+  return element;
+}
+
+/** Ce qui est déjà vrai du personnage, posé par la carte ou à la main. */
+function statusLines(actor: FallActor): HTMLElement[] {
+  return FALL_STATUSES.flatMap((status) => {
+    const state = actor.statuses.has(status) ? 'present' : immune(actor, status) ? 'immune' : null;
+    if (!state) return [];
+    const line = document.createElement('p');
+    line.className = 'cac-zero-health-status';
+    line.textContent = text(`${state}.${status}`);
+    return [line];
+  });
+}
+
+export function drawCard(message: FallMessage, html: HTMLElement): void {
+  const card = message.getFlag(MODULE_ID, CARD_FLAG) as FallCard | undefined;
+  const section = card && message.isContentVisible && html.querySelector('.cac-zero-health');
+  if (!card || !section) return;
+  const actor = actorFromUuid(card.actor);
+  if (!actor?.isOwner) return;
+
+  const active = fallen(actor, card);
+  if (!card.injuryOnly) {
+    section.append(
+      ...statusLines(actor),
+      button(
+        message,
+        { name: 'unconscious', icon: 'fa-bed', label: text('unconscious') },
+        active && missing(actor).length > 0,
+        () => knockOut(actor),
+      ),
+    );
+  }
+  const rolled = !!actor.getFlag(MODULE_ID, rolledKey(message));
+  section.append(
+    button(
+      message,
+      { name: 'injury', icon: 'fa-user-injured', label: text(rolled ? 'injuryRolled' : 'injury') },
+      active && !rolled,
+      () => rollInjury(message, actor),
+    ),
+  );
+}
