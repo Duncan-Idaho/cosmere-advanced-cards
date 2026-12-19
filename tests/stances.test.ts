@@ -98,6 +98,8 @@ describe('postures', () => {
     expect([...registered.keys()]).toEqual([
       'cosmere-advanced-cards.stances',
       'cosmere-advanced-cards.stancesEndWithCombat',
+      'cosmere-advanced-cards.stancesRolls',
+      'cosmere-advanced-cards.stancesVigilant',
       'cosmere-advanced-cards.stancesPositions',
     ]);
     for (const [key, data] of registered) {
@@ -115,6 +117,48 @@ describe('postures', () => {
     for (const stance of stances.STANCES) expect(read(stance)).toBe(stance);
     expect(read('end-stance')).toBeNull();
     expect(read(undefined)).toBeNull();
+  });
+
+  describe('prise de posture avec le Handbook', () => {
+    const use = (
+      { id = 'flame-stance', modality = '' as string | null } = {},
+      talent: object | null = { type: 'talent', system: { id: 'flamestance', modality: 'stance' } },
+    ) => {
+      const { actor } = combatant();
+      on.get('cosmere-rpg.useItem')!({
+        type: 'action',
+        system: { id, modality },
+        parent: talent,
+        actor,
+      });
+      return actor.setMode.mock.calls;
+    };
+
+    it.each(['', null])('prend la posture du talent si l’action n’a pas de modalité (%o)', (m) => {
+      expect(use({ modality: m })).toEqual([['stance', 'flamestance']]);
+    });
+
+    it('même identifiant que le talent', () => {
+      const talent = { type: 'talent', system: { id: 'vigilant-stance', modality: 'stance' } };
+      expect(use({ id: 'vigilant-stance' }, talent)).toEqual([['stance', 'vigilant-stance']]);
+    });
+
+    it('laisse faire le système quand l’action porte la modalité', () => {
+      expect(use({ modality: 'stance' })).toEqual([]);
+    });
+
+    it('ignore une autre action du talent, un autre talent, une action seule', () => {
+      expect(use({ id: 'some-reaction' })).toEqual([]);
+      expect(use({}, { type: 'talent', system: { id: 'flamestance', modality: null } })).toEqual(
+        [],
+      );
+      expect(use({}, null)).toEqual([]);
+    });
+
+    it('ne fait rien si le réglage est coupé', () => {
+      values.set('stances', false);
+      expect(use()).toEqual([]);
+    });
   });
 
   describe('icône', () => {

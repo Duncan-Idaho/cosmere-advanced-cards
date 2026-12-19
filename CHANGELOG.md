@@ -6,6 +6,12 @@
 
 - Stances: the icon of the active stance's effect is shown on the token (Foundry 13), and stances end when the combat is
   deleted. Both can be turned off in the module settings.
+- Vigilant Stance: Dodge and Reactive Strike cost 1 less focus, shown in the consumption window, and a message says
+  that switching to another stance is free. Can be turned off in the module settings.
+- Stances of the Stormlight Handbook: using the action now enters the stance and enables its effect.
+- Stances change rolls: advantage for Flame (Intimidation), Iron (Insight) and Wind (Agility), placed on the d20 by
+  default and movable or removable in the roll window, and a wider opportunity range for Blood (attacks and physical
+  skill tests). The card says why. Can be turned off in the module settings.
 - Stances: Flamestance and Windstance remind of their free action when token positions seem to allow it (once per
   round), and Stonestance tells the GM and the attacker about the surcharge. Nothing is blocked or counted.
 
@@ -13,6 +19,12 @@
 
 - Postures : l'icône de l'effet de la posture active est montrée sur le jeton (Foundry 13), et les postures prennent fin
   quand le combat est supprimé. Les deux se désactivent dans les réglages du module.
+- Posture Vigilant : *Dodge* et *Reactive Strike* coûtent 1 focus de moins, ce que montre la fenêtre de consommation,
+  et un message signale que le passage à une autre posture est gratuit. Se désactive dans les réglages du module.
+- Postures du Stormlight Handbook : utiliser l'action fait maintenant prendre la posture et active son effet.
+- Les postures changent les jets : avantage pour Flame (Intimidation), Iron (`Insight`) et Wind (Agilité), posé sur le
+  d20 par défaut, déplaçable ou retirable dans la fenêtre de jet, et plage d'opportunité élargie pour Blood (attaques et
+  tests des compétences physiques). La carte dit pourquoi. Se désactive dans les réglages du module.
 - Postures : Flamestance et Windstance rappellent leur action gratuite quand la position des jetons semble le permettre
   (une fois par round), et Stonestance signale le surcoût au MJ et à l'attaquant. Rien n'est interdit ni décompté.
 
