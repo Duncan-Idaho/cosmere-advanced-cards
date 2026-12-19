@@ -23,6 +23,8 @@
   skill tests). The card says why. Can be turned off in the module settings.
 - Stances: Flamestance and Windstance remind of their free action when token positions seem to allow it (once per
   round), and Stonestance tells the GM and the attacker about the surcharge. Nothing is blocked or counted.
+- With the Advanced Encounters fork (1.3.1.6 or later): the Flamestance and Windstance reminders reserve their free
+  action with a button, and leaving Vigilant Stance for another stance uses no action.
 - Stance reactions: a button on attack cards lets an Iron target answer a miss with *Reactive Strike*, and a Vine target
   test Athletics after a melee attack, then remove focus from the attacker. Can be turned off in the module settings.
 
@@ -48,6 +50,8 @@
   tests des compétences physiques). La carte dit pourquoi. Se désactive dans les réglages du module.
 - Postures : Flamestance et Windstance rappellent leur action gratuite quand la position des jetons semble le permettre
   (une fois par round), et Stonestance signale le surcoût au MJ et à l'attaquant. Rien n'est interdit ni décompté.
+- Avec le fork d'Advanced Encounters (1.3.1.6 ou plus) : les rappels de Flamestance et Windstance réservent leur action
+  gratuite par un bouton, et passer de Vigilant à une autre posture n'utilise aucune action.
 - Réactions de posture : un bouton sur les cartes d'attaque permet à une cible en Iron de répondre à un raté par
   *Reactive Strike*, et à une cible en Vine de tester l'Athlétisme après une attaque au corps à corps, puis de retirer
   du focus à l'attaquant. Se désactive dans les réglages du module.

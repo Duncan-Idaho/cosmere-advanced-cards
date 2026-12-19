@@ -38,6 +38,10 @@ A personal module, shared publicly in case it helps someone else. It is written 
   player and the GM of the free action when token positions seem to allow it, once per round. When an enemy in reach of a
   character in Stonestance attacks one of their allies, the GM and the attacker are told about the surcharge. Reach is
   read from token distances (one square, two with a *reach* weapon); nothing is blocked or counted.
+- **With the Advanced Encounters fork** (1.3.1.6 or later, optional): the Flamestance or Windstance reminder has a button
+  that reserves one action until the character's next turn, for *Gain Advantage* (Flame), *Disengage* (Wind) or an attack
+  against an enemy named by the reminder (targeting nobody is accepted). Leaving Vigilant Stance for another stance uses
+  no action in the tracker.
 - **Off-hand Strike** (on by default): a *Strike* with the weapon held in the off hand costs 2 focus, 1 with its
   *Offhand* trait when active. The cost is added by default to the system's consumption window, with the reason; you
   can change the amount or uncheck it. Only the weapon's *Strike* is concerned: if you use it as a *Reactive Strike*,

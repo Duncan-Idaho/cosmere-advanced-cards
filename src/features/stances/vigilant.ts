@@ -1,6 +1,6 @@
 /**
  * Vigilant (#38) : *Dodge* et *Reactive Strike* coûtent 1 focus de moins, et quitter Vigilant pour une autre posture est
- * signalé comme gratuit. Le décompte de l'action dans Advanced Encounters n'est pas ici.
+ * signalé comme gratuit. Son décompte à 0 dans Advanced Encounters : `encounters.ts`.
  */
 import { MODULE_ID } from '../../constants';
 import type { Consumption, ConsumingItem, CostActor, CostChange } from '../../focus-cost';

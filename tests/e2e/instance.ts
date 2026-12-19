@@ -62,7 +62,12 @@ export function startInstance(moduleDir: string): Instance {
     // La licence signée de l'atelier suffit ; le fichier de secrets ne sert qu'à la première activation.
     const secretsFile = process.env.FOUNDRY_SECRETS_FILE;
     const secrets = secretsFile ? ` -Secrets ${quote(path.resolve(secretsFile))}` : '';
-    const launch = `lancer ${name} -Module ${quote(path.resolve(moduleDir))}${secrets}`;
+    // Le fork d'Advanced Encounters (dossier extrait de sa release) prend la place de l'amont, qui n'a pas son API.
+    const extra = process.env.E2E_ENCOUNTERS_MODULE;
+    const modules = [moduleDir, ...(extra ? [extra] : [])]
+      .map((dir) => quote(path.resolve(dir)))
+      .join(',');
+    const launch = `lancer ${name} -Module ${modules}${secrets}`;
     // Le script choisit un port libre avant de démarrer : une autre instance qui démarre en même temps peut le
     // prendre entre-temps. On réessaie.
     for (let attempt = 1; ; attempt += 1) {
