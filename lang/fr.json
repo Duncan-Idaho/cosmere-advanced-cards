@@ -57,5 +57,9 @@
   "cosmere-advanced-cards.stances.card.on.damage": "{name} : avantage sur un dé de dégâts.",
   "cosmere-advanced-cards.stances.card.elsewhere": "{name} donne un avantage, pas posé : le d20 en avait déjà un. Choisissez un autre dé.",
   "cosmere-advanced-cards.stances.cancelled": "{name} : son avantage annule un désavantage.",
-  "cosmere-advanced-cards.stances.opportunity": "{name} : opportunité dès {value} sur le d20."
+  "cosmere-advanced-cards.stances.opportunity": "{name} : opportunité dès {value} sur le d20.",
+  "cosmere-advanced-cards.settings.stancesVigilant.name": "Postures : Vigilant",
+  "cosmere-advanced-cards.settings.stancesVigilant.hint": "En posture Vigilant, Dodge et Reactive Strike coûtent 1 focus de moins, et un message signale que le passage à une autre posture est gratuit. Sans effet si les postures sont désactivées.",
+  "cosmere-advanced-cards.stances.vigilant.reason": "{name} est en posture Vigilant : cette action coûte 1 focus de moins.",
+  "cosmere-advanced-cards.stances.vigilant.freeChange": "{name} quitte la posture Vigilant : ce changement de posture est gratuit."
 }

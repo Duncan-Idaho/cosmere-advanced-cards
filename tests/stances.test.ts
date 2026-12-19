@@ -93,12 +93,13 @@ const deleteCombat = async (combatants: unknown[]) => {
 };
 
 describe('postures', () => {
-  it('inscrit trois réglages de monde, activés par défaut, traduits', () => {
+  it('inscrit ses réglages de monde, activés par défaut, traduits', () => {
     expect(features.stances).toBe(stances);
     expect([...registered.keys()]).toEqual([
       'cosmere-advanced-cards.stances',
       'cosmere-advanced-cards.stancesEndWithCombat',
       'cosmere-advanced-cards.stancesRolls',
+      'cosmere-advanced-cards.stancesVigilant',
     ]);
     for (const [key, data] of registered) {
       expect(data.default).toBe(true);

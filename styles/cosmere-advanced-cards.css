@@ -30,3 +30,9 @@ button.cac-heal.cac-failed {
   font-style: italic;
   font-size: var(--font-size-12);
 }
+
+/* Raison du coût réduit, dans la fenêtre de consommation du système. */
+.cac-vigilant-note {
+  margin: 0 0 0.5rem;
+  font-style: italic;
+}
