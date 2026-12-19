@@ -23,6 +23,9 @@ A personal module, shared publicly in case it helps someone else. It is written 
   buttons sit with the system's: in the damage section of an attack card, under the total of a skill test, under the
   result of a plot die rolled on its own. Nothing is applied without a click. Like the system's apply buttons, they act on the tokens chosen by the *Apply Buttons* setting
   (selected tokens by default), and holding the system's *skip dialog* key (Alt) while clicking asks for a modifier.
+- **Stances** (on by default): the token shows the icon of the active stance's effect (Foundry 13; a stance without an
+  effect has no icon), and deleting a combat ends the stances of its combatants, as *End Stance* does. The second part
+  can be turned off on its own.
 - **Heal with Medicine** (on by default):
   - an action, **Treat (Medicine)**, in the module compendium: 2 focus, a DC 15 Medicine test, and a healing button on
     the card that restores as much health as the healer's ranks in Medicine. Without a rank in Medicine, the actor sheet
