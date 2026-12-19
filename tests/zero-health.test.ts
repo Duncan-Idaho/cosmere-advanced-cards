@@ -421,6 +421,26 @@ describe('PNJ', () => {
     expect(render().querySelector('button')).toBeNull();
   });
 
+  it('rend le message invisible à qui n’est pas MJ : ni journal ni pastille', () => {
+    class Base {
+      flags: Record<string, unknown> = {};
+      getFlag = (_: string, key: string) => this.flags[key];
+      get visible() {
+        return true;
+      }
+    }
+    class Message extends Base {}
+    vi.stubGlobal('CONFIG', { ChatMessage: { documentClass: Message } });
+    fire('setup');
+    const message = new Message();
+    message.flags.gmOnly = true;
+    user.isGM = false;
+    expect(message.visible).toBe(false);
+    expect(new Message().visible).toBe(true);
+    user.isGM = true;
+    expect(message.visible).toBe(true);
+  });
+
   it('propose à nouveau le jet pour un dégât reçu à 0, sans « Vaincu »', async () => {
     await actor.damage(3);
     expect(created[1]!.whisper).toEqual(['gm']);
