@@ -26,6 +26,10 @@ A personal module, shared publicly in case it helps someone else. It is written 
 - **Stances** (on by default): the token shows the icon of the active stance's effect (Foundry 13; a stance without an
   effect has no icon), and deleting a combat ends the stances of its combatants, as *End Stance* does. The second part
   can be turned off on its own.
+- **Stance position reminders** (on by default, part of *Stances*): in combat, Flamestance and Windstance remind the
+  player and the GM of the free action when token positions seem to allow it, once per round. When an enemy in reach of a
+  character in Stonestance attacks one of their allies, the GM and the attacker are told about the surcharge. Reach is
+  read from token distances (one square, two with a *reach* weapon); nothing is blocked or counted.
 - **Heal with Medicine** (on by default):
   - an action, **Treat (Medicine)**, in the module compendium: 2 focus, a DC 15 Medicine test, and a healing button on
     the card that restores as much health as the healer's ranks in Medicine. Without a rank in Medicine, the actor sheet

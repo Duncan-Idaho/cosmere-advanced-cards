@@ -44,5 +44,10 @@
   "cosmere-advanced-cards.settings.stances.name": "Stances",
   "cosmere-advanced-cards.settings.stances.hint": "Shows the icon of the active stance's effect on the token. Off: system behaviour.",
   "cosmere-advanced-cards.settings.stancesEndWithCombat.name": "End stances with combat",
-  "cosmere-advanced-cards.settings.stancesEndWithCombat.hint": "When a combat is deleted, ends the stance of its combatants, like \"End Stance\". No effect if stances are turned off."
+  "cosmere-advanced-cards.settings.stancesEndWithCombat.hint": "When a combat is deleted, ends the stance of its combatants, like \"End Stance\". No effect if stances are turned off.",
+  "cosmere-advanced-cards.settings.stancesPositions.name": "Stance position reminders",
+  "cosmere-advanced-cards.settings.stancesPositions.hint": "Flamestance and Windstance: once per round, reminds of the free action when token positions seem to allow it. Stonestance: tells the GM and the attacker about the surcharge. Nothing is blocked or counted. No effect if stances are turned off.",
+  "cosmere-advanced-cards.stances.positions.flamestance": "{name}: the free action of Flamestance seems to be available (a single enemy in reach, no ally nearby).",
+  "cosmere-advanced-cards.stances.positions.windstance": "{name}: the free action of Windstance seems to be available (at least two enemies in reach).",
+  "cosmere-advanced-cards.stances.positions.stonestance": "Stonestance of {guard}: the attack of {attacker} against {allies} seems to cost extra. Nothing is counted automatically."
 }

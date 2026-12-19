@@ -1,11 +1,12 @@
 /**
  * Postures : socle des automatisations (#34). La posture courante (`stance.ts`), son icône sur le jeton et sa fin avec
- * le combat. Rien à ajouter aux cartes pour l'instant.
+ * le combat ; rappels et messages de position (`positions.ts`). Rien à ajouter aux cartes pour l'instant.
  */
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
 import { endStances, type EndedCombat } from './combat';
 import { showStanceIcon } from './icon';
+import { registerPositions } from './positions';
 
 export { currentStance, STANCES, type Stance } from './stance';
 
@@ -50,6 +51,7 @@ function registerToggle(
 export function register(): void {
   registerToggle(SETTING, redrawIcons);
   registerToggle(END_WITH_COMBAT);
+  registerPositions(isActive);
 
   const hooks = Hooks as unknown as {
     on(name: string, callback: (...args: never[]) => void): void;

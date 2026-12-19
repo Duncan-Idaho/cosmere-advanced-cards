@@ -6,11 +6,15 @@
 
 - Stances: the icon of the active stance's effect is shown on the token (Foundry 13), and stances end when the combat is
   deleted. Both can be turned off in the module settings.
+- Stances: Flamestance and Windstance remind of their free action when token positions seem to allow it (once per
+  round), and Stonestance tells the GM and the attacker about the surcharge. Nothing is blocked or counted.
 
 ### Français
 
 - Postures : l'icône de l'effet de la posture active est montrée sur le jeton (Foundry 13), et les postures prennent fin
   quand le combat est supprimé. Les deux se désactivent dans les réglages du module.
+- Postures : Flamestance et Windstance rappellent leur action gratuite quand la position des jetons semble le permettre
+  (une fois par round), et Stonestance signale le surcoût au MJ et à l'attaquant. Rien n'est interdit ni décompté.
 
 ## 0.2.0
 
