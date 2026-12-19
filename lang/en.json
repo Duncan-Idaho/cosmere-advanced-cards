@@ -61,5 +61,9 @@
   "cosmere-advanced-cards.settings.stancesVigilant.name": "Stances: Vigilant",
   "cosmere-advanced-cards.settings.stancesVigilant.hint": "In Vigilant Stance, Dodge and Reactive Strike cost 1 less focus, and a message says that switching to another stance is free. No effect if stances are turned off.",
   "cosmere-advanced-cards.stances.vigilant.reason": "{name} is in Vigilant Stance: this action costs 1 less focus.",
-  "cosmere-advanced-cards.stances.vigilant.freeChange": "{name} leaves Vigilant Stance: this stance change is free."
+  "cosmere-advanced-cards.stances.vigilant.freeChange": "{name} leaves Vigilant Stance: this stance change is free.",
+  "cosmere-advanced-cards.settings.offhandStrike.name": "Off-hand Strike: focus cost",
+  "cosmere-advanced-cards.settings.offhandStrike.hint": "A Strike with the weapon held in the off hand costs 2 focus, 1 with the active Offhand trait: the cost is added by default to the system's consumption window, where it can be changed or unchecked.",
+  "cosmere-advanced-cards.offhandStrike.reason": "{name} strikes with the off hand: {amount} focus.",
+  "cosmere-advanced-cards.offhandStrike.reasonTrait": "{name} strikes with the off hand: {amount} focus instead of 2, thanks to the Offhand trait."
 }

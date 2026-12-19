@@ -61,5 +61,9 @@
   "cosmere-advanced-cards.settings.stancesVigilant.name": "Postures : Vigilant",
   "cosmere-advanced-cards.settings.stancesVigilant.hint": "En posture Vigilant, Dodge et Reactive Strike coûtent 1 focus de moins, et un message signale que le passage à une autre posture est gratuit. Sans effet si les postures sont désactivées.",
   "cosmere-advanced-cards.stances.vigilant.reason": "{name} est en posture Vigilant : cette action coûte 1 focus de moins.",
-  "cosmere-advanced-cards.stances.vigilant.freeChange": "{name} quitte la posture Vigilant : ce changement de posture est gratuit."
+  "cosmere-advanced-cards.stances.vigilant.freeChange": "{name} quitte la posture Vigilant : ce changement de posture est gratuit.",
+  "cosmere-advanced-cards.settings.offhandStrike.name": "Strike en main secondaire : coût en focus",
+  "cosmere-advanced-cards.settings.offhandStrike.hint": "Une Strike avec l'arme tenue en main secondaire coûte 2 focus, 1 avec le trait Offhand actif : le coût est ajouté par défaut à la fenêtre de consommation du système, où il peut être changé ou décoché.",
+  "cosmere-advanced-cards.offhandStrike.reason": "{name} frappe de la main secondaire : {amount} focus.",
+  "cosmere-advanced-cards.offhandStrike.reasonTrait": "{name} frappe de la main secondaire : {amount} focus au lieu de 2, grâce au trait Offhand."
 }

@@ -100,7 +100,7 @@ test('Vigilant : Dodge à 0 focus, coût expliqué, puis changement de posture g
 }) => {
   const page = player.page;
   const consume = page.locator('.item-consume');
-  const note = consume.locator('.cac-vigilant-note');
+  const note = consume.locator('.cac-cost-note');
   const free = async () =>
     (await messages(page)).filter((content: string) => /free|gratuit/.test(content)).length;
   try {
