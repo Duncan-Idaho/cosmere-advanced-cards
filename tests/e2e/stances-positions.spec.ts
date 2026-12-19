@@ -9,7 +9,6 @@ import { MODULE_ID, WORLD } from './world';
 
 /** Une case de la scène d'essai, en pixels. */
 const SQUARE = 100;
-const EXTRA = 'Second adversaire d’essai';
 const CLAW = 'Griffe d’essai';
 
 interface Spot {
@@ -78,8 +77,11 @@ const messages = (page: Page) =>
 const setPause = (gm: Page, paused: boolean) =>
   gm.evaluate((paused) => game.togglePause(paused, { broadcast: true }), paused);
 
-/** Le joueur sélectionne son jeton et le pousse d'une case avec une flèche. */
-async function step(player: Page, key: 'ArrowLeft' | 'ArrowRight'): Promise<void> {
+/**
+ * Le joueur sélectionne son jeton et le pousse d'une case avec une flèche (le glissement à la souris ne se rejoue pas
+ * en navigateur piloté, note `methode-essais.md` de l'atelier).
+ */
+async function step(player: Page, direction: 1 | -1): Promise<void> {
   const before = await player.evaluate(
     (name) => canvas.scene.tokens.getName(name).x as number,
     WORLD.character,
@@ -87,15 +89,18 @@ async function step(player: Page, key: 'ArrowLeft' | 'ArrowRight'): Promise<void
   const { x, y } = await tokenPoint(player, WORLD.character);
   await player.mouse.move(x, y, { steps: 5 });
   await player.mouse.click(x, y);
-  await player.keyboard.press(key);
-  const delta = key === 'ArrowRight' ? SQUARE : -SQUARE;
+  // Foundry lit les touches enfoncées 50 ms après l'appui : la flèche doit rester tenue.
+  const key = direction === 1 ? 'ArrowRight' : 'ArrowLeft';
+  await player.keyboard.down(key);
+  await player.waitForTimeout(150);
+  await player.keyboard.up(key);
   await expect
     .poll(() =>
       player.evaluate((name) => canvas.scene.tokens.getName(name).x as number, WORLD.character),
     )
-    .toBe(before + delta);
-  // Le temps du rappel, que le MJ groupe avec les mouvements voisins.
-  await player.waitForTimeout(1000);
+    .toBe(before + direction * SQUARE);
+  // Le temps de l'animation, et du rappel que le MJ groupe avec les mouvements voisins.
+  await player.waitForTimeout(1500);
 }
 
 async function restore(
@@ -114,10 +119,9 @@ async function restore(
   });
   await expect.poll(() => targetNames(player)).toEqual([]);
   await gm.evaluate(
-    async ({ initial, extra, character, ally }) => {
+    async ({ initial, character, ally }) => {
       for (const combat of [...game.combats]) await combat.delete();
       const scene = game.scenes.active;
-      await scene.tokens.getName(extra)?.delete();
       await scene.updateEmbeddedDocuments('Token', initial, { animate: false });
       for (const name of [character, ally]) {
         const actor = game.actors.getName(name);
@@ -129,7 +133,7 @@ async function restore(
       }
       await ChatMessage.deleteDocuments([], { deleteAll: true });
     },
-    { initial, extra: EXTRA, character: WORLD.character, ally: WORLD.ally },
+    { initial, character: WORLD.character, ally: WORLD.ally },
   );
 }
 
@@ -157,14 +161,14 @@ test('Flame : rappel à l’arrivée au contact d’un ennemi seul, une fois par
     await player.page.waitForTimeout(1000);
     expect(await messages(gm.page)).toEqual([]);
 
-    await step(player.page, 'ArrowRight');
+    await step(player.page, 1);
     await expect.poll(() => messages(gm.page)).toHaveLength(1);
     await expect.poll(() => messages(player.page)).toHaveLength(1);
     expect((await messages(player.page))[0]).toContain('Flamestance');
 
     // S'éloigner et revenir : pas de second rappel avant le round suivant.
-    await step(player.page, 'ArrowLeft');
-    await step(player.page, 'ArrowRight');
+    await step(player.page, -1);
+    await step(player.page, 1);
     expect(await messages(gm.page)).toHaveLength(1);
     await gm.page.evaluate(() => game.combats.contents[0].nextRound());
     await expect.poll(() => messages(gm.page)).toHaveLength(2);
@@ -190,21 +194,11 @@ test('Wind : rappel au contact de deux ennemis, pas d’un seul', async ({ gm, p
     });
     await fight(gm.page);
     await setStance(player.page, 'windstance');
-    await step(player.page, 'ArrowRight');
+    await step(player.page, 1);
     expect(await messages(gm.page)).toEqual([]);
 
     // Un second ennemi arrive de l'autre côté.
-    await gm.page.evaluate(
-      async ({ name, extra, square }) => {
-        const scene = game.scenes.active;
-        const data = scene.tokens.getName(name).toObject();
-        delete data._id;
-        await scene.createEmbeddedDocuments('Token', [
-          { ...data, name: extra, x: 7 * square, y: 5 * square },
-        ]);
-      },
-      { name: WORLD.adversary, extra: EXTRA, square: SQUARE },
-    );
+    await place(gm.page, { [WORLD.ally]: { x: 7, y: 5, disposition: -1 } });
     await expect.poll(() => messages(player.page)).toHaveLength(1);
     expect((await messages(player.page))[0]).toContain('Windstance');
     noErrors(gm, player);
