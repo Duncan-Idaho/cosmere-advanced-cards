@@ -44,3 +44,19 @@ button.cac-heal.cac-failed {
   gap: 0.25rem;
   margin-block: 0.25rem;
 }
+
+/* Carte d'une chute à 0 santé. */
+.cac-zero-health {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.cac-zero-health p {
+  margin: 0;
+}
+
+.cac-zero-health-status {
+  font-style: italic;
+  font-size: var(--font-size-12);
+}

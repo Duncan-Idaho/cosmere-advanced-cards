@@ -93,5 +93,16 @@
   "cosmere-advanced-cards.injuryEffect.noTable": "La table des effets de blessure du système est introuvable.",
   "cosmere-advanced-cards.injuryEffect.failed": "L'effet de la blessure n'a pas pu être lancé ou posé.",
   "cosmere-advanced-cards.settings.injuryEffect.name": "Jet d'effet des blessures",
-  "cosmere-advanced-cards.settings.injuryEffect.hint": "Ajoute aux cartes de blessure un jet d'effet, puis un bouton qui pose l'état correspondant."
+  "cosmere-advanced-cards.settings.injuryEffect.hint": "Ajoute aux cartes de blessure un jet d'effet, puis un bouton qui pose l'état correspondant.",
+  "cosmere-advanced-cards.settings.zeroHealth.name": "Santé à 0",
+  "cosmere-advanced-cards.settings.zeroHealth.hint": "Quand un personnage joueur tombe à 0 santé, une carte propose Unconscious (avec Prone) et le jet de blessure ; un dégât reçu à 0 santé propose à nouveau le jet de blessure. Visible du propriétaire et du MJ. Rien ne s'applique sans clic.",
+  "cosmere-advanced-cards.zeroHealth.fallen": "{name} tombe à 0 santé.",
+  "cosmere-advanced-cards.zeroHealth.hit": "{name} reçoit des dégâts à 0 santé.",
+  "cosmere-advanced-cards.zeroHealth.unconscious": "Unconscious",
+  "cosmere-advanced-cards.zeroHealth.injury": "Jet de blessure",
+  "cosmere-advanced-cards.zeroHealth.injuryRolled": "Blessure lancée",
+  "cosmere-advanced-cards.zeroHealth.present.unconscious": "Déjà Unconscious.",
+  "cosmere-advanced-cards.zeroHealth.present.prone": "Déjà Prone.",
+  "cosmere-advanced-cards.zeroHealth.immune.unconscious": "Immunisé à Unconscious.",
+  "cosmere-advanced-cards.zeroHealth.immune.prone": "Immunisé à Prone."
 }

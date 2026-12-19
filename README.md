@@ -64,9 +64,14 @@ A personal module, shared publicly in case it helps someone else. It is written 
   Like the system's own buttons, the healing button applies to the tokens chosen by the system setting (by default the
   selected ones): the player who clicks must own the character healed, otherwise the GM clicks.
 
+- **Health at 0** (on by default): when a player character drops to 0 health (damage, sheet or token bar), a card
+  seen by the owner and the GM offers **Unconscious**, which also sets Prone, and the **injury roll**, made once per
+  card. Damage taken at 0 health brings the card back with the injury roll only. The card shows the conditions already
+  set or ignored by immunity, and its buttons are disabled once health is above 0 again. Nothing applies without a
+  click.
+
 Requires Foundry VTT 13 and the Cosmere RPG system 3.0.0 or later. The manifest also accepts Foundry 14, but the module
 has not been tested there with the Cosmere RPG system, which has no Foundry 14 release yet.
-
 ## Installation
 
 In Foundry, open *Add-on Modules* → *Install Module* and paste the manifest URL:
