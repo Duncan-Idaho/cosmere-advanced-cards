@@ -1,4 +1,4 @@
-// Santé à 0 (#53), par les gestes : la santé saisie sur la fiche, les boutons de la carte. Le MJ puis le joueur.
+// Santé à 0 (#53, #54), par les gestes : la santé saisie sur la fiche, les boutons de la carte. Le MJ et le joueur.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { moduleErrors } from './foundry';
@@ -53,7 +53,7 @@ const cards = (page: Page) =>
     };
   }, MODULE_ID);
 
-const cardButton = (page: Page, id: string, name: 'unconscious' | 'injury') =>
+const cardButton = (page: Page, id: string, name: 'unconscious' | 'injury' | 'defeated') =>
   page.locator(`#chat [data-message-id="${id}"] button.cac-${name}`);
 
 async function prepare(gm: Page): Promise<void> {
@@ -152,5 +152,127 @@ test('le joueur : chute à 0 depuis la fiche, Unconscious, blessure', async ({ g
     expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
   } finally {
     await restore(gm.page, player.page);
+  }
+});
+
+/** Deux jetons non liés du même adversaire, à 5 de santé, le premier dans un combat. Rend leurs identifiants. */
+const prepareTwins = (gm: Page) =>
+  gm.evaluate(
+    async ({ name, health }) => {
+      await ChatMessage.deleteDocuments([], { deleteAll: true });
+      const actor = game.actors.getName(name);
+      const scene = game.scenes.active;
+      const tokens = await scene.createEmbeddedDocuments(
+        'Token',
+        [1, 2].map((n) => ({
+          name: `Jumeau ${n}`,
+          actorId: actor.id,
+          actorLink: false,
+          x: 1300 + n * 100,
+          y: 800,
+        })),
+      );
+      for (const token of tokens) {
+        // Un adversaire neuf n'a pas de santé : le maximum est saisi à la main.
+        await token.actor.update({
+          'system.resources.hea.max': { override: health, useOverride: true },
+          'system.resources.hea.value': health,
+        });
+      }
+      const combat = await Combat.create({ scene: scene.id, active: true });
+      await combat.createEmbeddedDocuments('Combatant', [
+        { tokenId: tokens[0].id, sceneId: scene.id, actorId: actor.id },
+      ]);
+      return tokens.map((token: any) => token.id as string);
+    },
+    { name: WORLD.adversary, health: HEALTH },
+  );
+
+const twins = (gm: Page, ids: string[]) =>
+  gm.evaluate((ids) => {
+    const combatants = [...game.combats].flatMap((c: any) => [...c.combatants]) as any[];
+    return ids.map((id) => ({
+      statuses: [...game.scenes.active.tokens.get(id).actor.statuses].sort() as string[],
+      defeated: combatants.filter((c) => c.tokenId === id).map((c) => c.defeated as boolean),
+    }));
+  }, ids);
+
+test('les PNJ : cartes et blessure pour le MJ seul, chaque bouton sur son jeton', async ({
+  gm,
+  player,
+}) => {
+  let ids: string[] = [];
+  try {
+    ids = await prepareTwins(gm.page);
+    await openChat(player.page);
+    await gm.page.evaluate(async (ids) => {
+      for (const id of ids) {
+        await game.scenes.active.tokens.get(id).actor.applyDamage([{ amount: 40, type: 'keen' }]);
+      }
+    }, ids);
+    await expect.poll(() => cards(gm.page).then((c) => c.falls.length)).toBe(2);
+    const [first, second] = await gm.page.evaluate(
+      ({ ids, module }) =>
+        ids.map(
+          (id) =>
+            (game.messages.contents as any[]).find((m) =>
+              m.flags[module]?.zeroHealth?.actor.includes(`.Token.${id}.`),
+            ).id as string,
+        ),
+      { ids, module: MODULE_ID },
+    );
+
+    await openChat(gm.page);
+    await cardButton(gm.page, first!, 'defeated').click();
+    await expect
+      .poll(() => twins(gm.page, ids))
+      .toEqual([
+        { statuses: ['dead'], defeated: [true] },
+        { statuses: [], defeated: [] },
+      ]);
+    await expect(cardButton(gm.page, first!, 'defeated')).toBeDisabled();
+    await expect(cardButton(gm.page, second!, 'defeated')).toBeEnabled();
+
+    await cardButton(gm.page, second!, 'unconscious').click();
+    await expect.poll(() => twins(gm.page, ids).then((t) => t[1]!.statuses)).toContain('prone');
+    expect((await twins(gm.page, ids))[0]!.statuses).toEqual(['dead']);
+
+    await cardButton(gm.page, second!, 'injury').click();
+    await expect.poll(() => cards(gm.page).then((c) => c.injuries)).toBe(1);
+    const injury = await gm.page.evaluate(() => {
+      const message = (game.messages.contents as any[]).find(
+        (m) => m.flags['cosmere-rpg']?.message?.type === 'injury',
+      );
+      return { id: message.id as string, token: message.speaker.token as string };
+    });
+    expect(injury.token).toBe(ids[1]);
+    const line = (page: Page, id: string) => page.locator(`#chat [data-message-id="${id}"]`);
+    await expect(line(gm.page, injury.id)).toBeVisible();
+    await gm.page.screenshot({ path: 'test-results/zero-health-pnj-mj.png' });
+
+    // Chez le joueur, ni carte ni jet : seuls les messages de dégâts du système s'affichent.
+    for (const id of [first!, second!, injury.id]) {
+      await expect.poll(() => player.page.evaluate((id) => !!game.messages.get(id), id)).toBe(true);
+      await expect(player.page.locator(`[data-message-id="${id}"]:visible`)).toHaveCount(0);
+    }
+    const shown = await player.page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-message-id]')]
+        .filter((element) => element.offsetParent !== null)
+        .map(
+          (element) =>
+            game.messages.get(element.dataset.messageId).flags['cosmere-rpg']?.message?.type,
+        ),
+    );
+    expect(shown.filter((type) => type !== 'taken')).toEqual([]);
+    await player.page.screenshot({ path: 'test-results/zero-health-pnj-joueur.png' });
+    expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
+    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
+  } finally {
+    await gm.page.evaluate(async (ids) => {
+      await Combat.deleteDocuments([], { deleteAll: true });
+      // Sans canvas, Foundry 13 lève une erreur après la suppression (presse-papiers du calque des jetons).
+      await game.scenes.active.deleteEmbeddedDocuments('Token', ids).catch(() => {});
+      await ChatMessage.deleteDocuments([], { deleteAll: true });
+    }, ids);
   }
 });

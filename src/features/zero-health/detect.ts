@@ -4,7 +4,7 @@
  */
 import { MODULE_ID } from '../../constants';
 import { postCard } from './card';
-import type { FallActor } from './system';
+import { canFall, type FallActor } from './system';
 
 interface Options {
   /** La santé d'avant, par acteur : un même lot d'options peut en modifier plusieurs. */
@@ -14,7 +14,7 @@ interface Options {
 const health = (actor: FallActor) => actor.system.resources.hea.value;
 
 export function rememberHealth(actor: FallActor, options: Options): void {
-  if (actor.type !== 'character') return;
+  if (!canFall(actor)) return;
   (options.cacZeroHealth ??= {})[actor.uuid] = health(actor);
 }
 
@@ -40,7 +40,7 @@ export async function detectHit(
   actor: FallActor,
   damage: { calculated: number; dealt?: number },
 ): Promise<void> {
-  if (actor.type !== 'character' || health(actor) > 0) return;
+  if (!canFall(actor) || health(actor) > 0) return;
   if (damage.dealt !== 0 || damage.calculated <= 0) return;
 
   const fall = (actor.getFlag(MODULE_ID, 'fall') as string | undefined) ?? null;

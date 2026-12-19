@@ -65,6 +65,9 @@ A personal module, shared publicly in case it helps someone else. It is written 
   card. Damage taken at 0 health brings the card back with the injury roll only. The card shows the conditions already
   set or ignored by immunity, and its buttons are disabled once health is above 0 again. Nothing applies without a
   click.
+  Every NPC gets the same card, seen by the GM only, as is the injury roll made from it. It also offers **Defeated**,
+  which does what the skull of the combat tracker does: the combatant is marked and the icon covers the token (the icon
+  alone outside combat). Each unlinked token has its own card. The system's damage messages are unchanged.
 
 Requires Foundry VTT 13 and the Cosmere RPG system 3.0.0 or later. The manifest also accepts Foundry 14, but the module
 has not been tested there with the Cosmere RPG system, which has no Foundry 14 release yet.

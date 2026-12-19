@@ -7,6 +7,9 @@ import * as zeroHealth from '../src/features/zero-health';
 const MODULE = 'cosmere-advanced-cards';
 
 class ActorStub {
+  id = 'pj';
+  isToken = false;
+  token: { id: string } | null = null;
   uuid = 'Actor.pj';
   name = 'Kal <b>';
   type = 'character';
@@ -25,7 +28,7 @@ class ActorStub {
   unsetFlag = vi.fn(async (_: string, key: string) => {
     delete this.flags[key];
   });
-  toggleStatusEffect = vi.fn(async (id: string) => {
+  toggleStatusEffect = vi.fn(async (...[id]: [string, object?]) => {
     this.statuses.add(id);
   });
   rollInjury = vi.fn(async () => {});
@@ -62,6 +65,26 @@ let created: Created[];
 let messages: ReturnType<typeof toMessage>[];
 let updateMessage: ReturnType<typeof vi.fn>;
 let veto: boolean;
+let user: { id: string; isGM: boolean };
+let combats: { combatants: CombatantStub[] }[];
+
+interface CombatantStub {
+  actor: { uuid: string };
+  defeated: boolean;
+  update: ReturnType<typeof vi.fn>;
+}
+
+/** Deux combattants liés, comme le boss d'Advanced Encounters : marquer l'un marque l'autre. */
+function linkedCombatants(uuid: string): CombatantStub[] {
+  const pair: CombatantStub[] = [0, 1].map(() => ({
+    actor: { uuid },
+    defeated: false,
+    update: vi.fn(async () => {
+      for (const combatant of pair) combatant.defeated = true;
+    }),
+  }));
+  return pair;
+}
 
 const fire = (name: string, ...args: unknown[]) => hooks[name]?.forEach((h) => h(...args));
 const settle = () => new Promise((resolve) => setTimeout(resolve));
@@ -80,6 +103,8 @@ beforeEach(() => {
   enabled = true;
   veto = false;
   actor = new ActorStub();
+  user = { id: 'me', isGM: false };
+  combats = [];
   created = [];
   messages = [];
   updateMessage = vi.fn();
@@ -97,11 +122,13 @@ beforeEach(() => {
   vi.stubGlobal('game', {
     settings: { register: vi.fn(), get: () => enabled },
     i18n: { localize: translate, format: translate },
-    user: { id: 'me' },
-    users: [{ id: 'me' }, { id: 'gm' }, { id: 'other' }],
-    messages: { contents: messages },
+    user,
+    users: [{ id: 'me' }, { id: 'gm', isGM: true }, { id: 'other' }],
+    messages: { contents: messages, get: (id: string) => messages.find((m) => m.id === id) },
+    combats,
   });
   vi.stubGlobal('ui', { chat: { updateMessage } });
+  vi.stubGlobal('CONFIG', { specialStatusEffects: { DEFEATED: 'dead' } });
   vi.stubGlobal('foundry', { utils: { randomID: () => `id${++ids}` } });
   vi.stubGlobal('fromUuidSync', () => actor);
   vi.stubGlobal('ChatMessage', {
@@ -142,10 +169,10 @@ describe('chute à 0', () => {
     expect(render().querySelector('b')).toBeNull();
   });
 
-  it('ne fait rien chez les autres clients, pour un PNJ ou au-dessus de 0', async () => {
+  it('ne fait rien chez les autres clients, pour un autre type d’acteur ou au-dessus de 0', async () => {
     await actor.setHealth(0, 'other');
     actor.system.resources.hea.value = 5;
-    actor.type = 'adversary';
+    actor.type = 'vehicle';
     await actor.setHealth(0);
     actor.type = 'character';
     actor.system.resources.hea.value = 5;
@@ -283,5 +310,103 @@ describe('boutons', () => {
     const html = await new Message().renderHTML();
     expect(html.querySelectorAll(`button`)).toHaveLength(2);
     expect(created[0]!.flags[MODULE]).toBeDefined();
+  });
+});
+
+describe('PNJ', () => {
+  /** Le message tel que le système le crée, passé au hook de préparation. */
+  function preCreate(speaker: object, flags: object) {
+    const message = { speaker, flags, updateSource: vi.fn() };
+    fire('preCreateChatMessage', message);
+    return message.updateSource;
+  }
+  const injury = { 'cosmere-rpg': { message: { type: 'injury' } } };
+  const restricted = {
+    whisper: ['gm'],
+    blind: false,
+    sound: null,
+    [`flags.${MODULE}.gmOnly`]: true,
+  };
+
+  beforeEach(async () => {
+    user.isGM = true;
+    actor.type = 'adversary';
+    await actor.setHealth(0);
+  });
+
+  it('poste une carte pour le MJ seul, masquée aux autres, auteur compris', () => {
+    expect(created[0]!.whisper).toEqual(['gm']);
+    expect(created[0]!.flags[MODULE]!.gmOnly).toBe(true);
+    expect(render().style.display).toBe('');
+    expect(render().querySelectorAll('button')).toHaveLength(3);
+    user.isGM = false;
+    expect(render().style.display).toBe('none');
+    expect(render().querySelector('button')).toBeNull();
+  });
+
+  it('propose à nouveau le jet pour un dégât reçu à 0, sans « Vaincu »', async () => {
+    await actor.damage(3);
+    expect(created[1]!.whisper).toEqual(['gm']);
+    expect(button(render(1), 'defeated')).toBeNull();
+    expect(button(render(1), 'injury')).not.toBeNull();
+  });
+
+  it('ne pose que l’icône hors combat', async () => {
+    await click(render(), 'defeated');
+    expect(actor.toggleStatusEffect.mock.calls).toEqual([
+      ['dead', { active: true, overlay: true }],
+    ]);
+    expect(button(render(), 'defeated')!.disabled).toBe(true);
+    expect(render().textContent).toContain('Already Defeated.');
+  });
+
+  it('marque ses combattants, liés compris, et eux seuls', async () => {
+    const pair = linkedCombatants(actor.uuid);
+    const other = linkedCombatants('Actor.autre');
+    combats.push({ combatants: [...pair, ...other] });
+    await click(render(), 'defeated');
+    expect(pair.map((c) => c.defeated)).toEqual([true, true]);
+    expect(pair[0]!.update).toHaveBeenCalledWith({ defeated: true });
+    expect(pair[1]!.update).not.toHaveBeenCalled();
+    expect(other[0]!.update).not.toHaveBeenCalled();
+  });
+
+  it('reste proposé tant que le combattant n’est pas marqué', () => {
+    actor.statuses.add('dead');
+    combats.push({ combatants: linkedCombatants(actor.uuid) });
+    expect(button(render(), 'defeated')!.disabled).toBe(false);
+  });
+
+  it('restreint au MJ le jet de blessure lancé depuis la carte, et lui seul', async () => {
+    let fromCard!: ReturnType<typeof preCreate>;
+    let fromOther!: ReturnType<typeof preCreate>;
+    actor.rollInjury.mockImplementationOnce(async () => {
+      fromOther = preCreate({ actor: 'autre' }, injury);
+      fromCard = preCreate({ actor: 'pj' }, injury);
+    });
+    await click(render(), 'injury');
+    expect(fromCard).toHaveBeenCalledWith(restricted);
+    expect(fromOther).not.toHaveBeenCalled();
+    // Lancé depuis la fiche, le jet reste comme le système le fait.
+    expect(preCreate({ actor: 'pj' }, injury)).not.toHaveBeenCalled();
+  });
+
+  it('distingue deux jetons non liés du même modèle', async () => {
+    actor.isToken = true;
+    actor.token = { id: 'jeton1' };
+    let twin!: ReturnType<typeof preCreate>;
+    let own!: ReturnType<typeof preCreate>;
+    actor.rollInjury.mockImplementationOnce(async () => {
+      twin = preCreate({ actor: 'pj', token: 'jeton2' }, injury);
+      own = preCreate({ actor: 'pj', token: 'jeton1' }, injury);
+    });
+    await click(render(), 'injury');
+    expect(twin).not.toHaveBeenCalled();
+    expect(own).toHaveBeenCalledWith(restricted);
+  });
+
+  it('garde au MJ le jet d’effet d’une blessure restreinte', () => {
+    const update = preCreate({}, { [MODULE]: { injuryEffect: { source: 'msg0' } } });
+    expect(update).toHaveBeenCalledWith(restricted);
   });
 });

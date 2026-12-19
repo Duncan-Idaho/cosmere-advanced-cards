@@ -6,6 +6,8 @@
 
 - Health at 0: when a player character drops to 0 health, a card offers Unconscious (with Prone) and the injury roll,
   and damage taken at 0 offers the injury roll again. Can be turned off in the module settings.
+- Every NPC gets the same card, seen by the GM only along with its injury roll, with a *Defeated* button that does what
+  the skull of the combat tracker does.
 - A Strike with the weapon held in the off hand costs 2 focus (1 with the Offhand trait), added by default to the
   consumption window, where it can be changed or unchecked. Can be turned off in the module settings.
 - Stances: the icon of the active stance's effect is shown on the token (Foundry 13), and stances end when the combat is
@@ -25,6 +27,8 @@
 
 - Santé à 0 : quand un personnage joueur tombe à 0 santé, une carte propose Unconscious (avec Prone) et le jet de
   blessure, et un dégât reçu à 0 propose à nouveau ce jet. Se désactive dans les réglages du module.
+- Tout PNJ a la même carte, visible du MJ seul comme son jet de blessure, avec un bouton « Vaincu » qui fait ce que fait
+  le crâne du suivi de combat.
 - Une Strike avec l'arme tenue en main secondaire coûte 2 focus (1 avec le trait Offhand), ajoutés par défaut à la
   fenêtre de consommation, où le montant peut être changé ou décoché. Se désactive dans les réglages du module.
 - Postures : l'icône de l'effet de la posture active est montrée sur le jeton (Foundry 13), et les postures prennent fin
