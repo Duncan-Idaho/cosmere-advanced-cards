@@ -114,3 +114,13 @@ button.cac-reroll-plot:focus-visible {
   font-style: italic;
   font-size: var(--font-size-12);
 }
+
+/* *Determined* : sous le total du test, sur toute la largeur, le libellé pouvant passer à la ligne. */
+button.cac-determined {
+  width: 100%;
+  height: auto;
+  min-height: var(--button-size, 2rem);
+  margin-top: 0.25rem;
+  line-height: 1.2;
+  white-space: normal;
+}

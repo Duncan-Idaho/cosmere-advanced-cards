@@ -12,6 +12,8 @@ export interface SourceState {
   opportunity?: { value: number; off?: boolean } | undefined;
   /** Clé de traduction d'un message, qui reçoit `{name}`. */
   message?: string | undefined;
+  /** *Determined* au moment du jet : l'acteur (uuid) à qui la carte offre une opportunité. */
+  determined?: string | undefined;
 }
 
 export interface RollState extends Combination {

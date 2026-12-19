@@ -18,6 +18,7 @@ export interface RollingActor {
   items: Iterable<{ name: string; system: { id?: string; modality?: string | null } }>;
   statuses: Set<string>;
   appliedEffects: Iterable<{ statuses: Set<string>; system: { stacks?: number | null } }>;
+  uuid?: string;
 }
 
 export interface RollContext {
@@ -36,6 +37,7 @@ export interface RollSource {
   opportunity?: number | undefined;
   /** Clé de traduction d'un message à montrer, qui reçoit `{name}`. */
   message?: string | undefined;
+  determined?: string | undefined;
 }
 
 export type RollProvider = (context: RollContext) => RollSource[];
@@ -99,7 +101,10 @@ function collect(
   const sources: SourceState[] = [];
   for (const [from, provider] of providers) {
     try {
-      for (const { name, mode, opportunity, message } of provider({ ...context, actor })) {
+      for (const { name, mode, opportunity, message, determined } of provider({
+        ...context,
+        actor,
+      })) {
         sources.push({
           from,
           name,
@@ -107,6 +112,7 @@ function collect(
           effect: mode && { mode, outcome: 'applied' },
           opportunity: opportunity === undefined ? undefined : { value: opportunity },
           message,
+          determined,
         });
       }
     } catch (error) {

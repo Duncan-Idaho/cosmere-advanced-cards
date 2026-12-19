@@ -4,6 +4,7 @@
  */
 import { MODULE_ID } from '../../constants';
 import { addRollProvider, showSources, type SourcesMessage } from '../../roll-sources';
+import { showDetermined } from './determined';
 import { conditionSources } from './rolls';
 
 const SETTING = 'conditions';
@@ -33,4 +34,5 @@ export function isActive(): boolean {
 
 export function onRenderCard(message: ChatMessage, html: HTMLElement): void {
   showSources(SETTING, message as unknown as SourcesMessage, html);
+  showDetermined(message, html);
 }
