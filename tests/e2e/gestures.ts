@@ -59,9 +59,13 @@ export const openChat = (page: Page): Promise<void> => openSidebarTab(page, 'cha
 export async function useFromSheet(
   page: Page,
   actionName: string,
-  { temporaryMod }: { temporaryMod?: number } = {},
+  {
+    temporaryMod,
+    actorName = WORLD.character,
+    extraMessages = 0,
+  }: { temporaryMod?: number; actorName?: string; extraMessages?: number } = {},
 ): Promise<string> {
-  const { x, y } = await tokenPoint(page, WORLD.character);
+  const { x, y } = await tokenPoint(page, actorName);
   // Foundry ne voit le jeton survolé qu'après un mouvement de la souris.
   await page.mouse.move(x, y, { steps: 5 });
   await page.mouse.dblclick(x, y);
@@ -89,8 +93,10 @@ export async function useFromSheet(
   await dialog.locator('[data-action="submit"]').click();
   await expect(dialog).toHaveCount(0);
 
-  await expect.poll(() => page.evaluate(() => game.messages.size as number)).toBe(before + 1);
-  const id = await page.evaluate(() => game.messages.contents.at(-1).id as string);
+  await expect
+    .poll(() => page.evaluate(() => game.messages.size as number))
+    .toBe(before + 1 + extraMessages);
+  const id = await page.evaluate((index) => game.messages.contents[index].id as string, before);
   await sheet.locator('[data-action="close"]').click();
   await expect(sheet).toHaveCount(0);
   return id;

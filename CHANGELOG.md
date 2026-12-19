@@ -14,6 +14,8 @@
 - Stances change rolls: advantage for Flame (Intimidation), Iron (Insight) and Wind (Agility), placed on the d20 by
   default and movable or removable in the roll window, and a wider opportunity range for Blood (attacks and physical
   skill tests). The card says why. Can be turned off in the module settings.
+- Stances: Flamestance and Windstance remind of their free action when token positions seem to allow it (once per
+  round), and Stonestance tells the GM and the attacker about the surcharge. Nothing is blocked or counted.
 
 ### Français
 
@@ -27,6 +29,8 @@
 - Les postures changent les jets : avantage pour Flame (Intimidation), Iron (`Insight`) et Wind (Agilité), posé sur le
   d20 par défaut, déplaçable ou retirable dans la fenêtre de jet, et plage d'opportunité élargie pour Blood (attaques et
   tests des compétences physiques). La carte dit pourquoi. Se désactive dans les réglages du module.
+- Postures : Flamestance et Windstance rappellent leur action gratuite quand la position des jetons semble le permettre
+  (une fois par round), et Stonestance signale le surcoût au MJ et à l'attaquant. Rien n'est interdit ni décompté.
 
 ## 0.2.0
 
