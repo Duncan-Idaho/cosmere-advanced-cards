@@ -1,5 +1,17 @@
 # Release notes / Notes de version
 
+## À venir
+
+### English
+
+- An icon next to the total of a card with a plot die, shown on hover, rerolls that die alone; the d20 and damage stay, the old result remains visible as
+  rerolled. Shown to the author of the roll and to the GM. Can be turned off in the module settings.
+
+### Français
+
+- Une icône à côté du total d'une carte à dé d'intrigue, au survol, relance ce seul dé ; le d20 et les dégâts restent, l'ancien résultat
+  reste visible comme relancé. Visible de l'auteur du jet et du MJ. Se désactive dans les réglages du module.
+
 ## 0.2.0
 
 ### English

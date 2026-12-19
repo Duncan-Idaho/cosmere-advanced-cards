@@ -47,6 +47,7 @@ describe('module construit', () => {
     expect(register.mock.calls).toEqual([
       ['cosmere-advanced-cards', 'expandTargets', expect.objectContaining({ default: 'gm' })],
       ['cosmere-advanced-cards', 'recoverySplit', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'plotReroll', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'focusButtons', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'focusResistance', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'healActions', expect.objectContaining({ default: true })],
