@@ -36,6 +36,9 @@ beforeEach(() => {
   settings = new Map();
   const localize = (key: string) =>
     key === 'COSMERE.Status.Exhausted' ? 'Exhausted' : ((en as Record<string, string>)[key] ?? key);
+  vi.stubGlobal('CONFIG', {
+    COSMERE: { statuses: { exhausted: { label: 'COSMERE.Status.Exhausted' } } },
+  });
   const format = (key: string, data: Record<string, string> = {}) =>
     localize(key).replace(/\{(\w+)\}/g, (_, name: string) => data[name]!);
   vi.stubGlobal('game', {
@@ -78,7 +81,7 @@ function preRoll(kind: Kind, extra = {}) {
   const roll = fakeRoll();
   const data = { skill: { id: 'inm' }, context: kind };
   const config = { data, messageData: { speaker: {} }, ...extra };
-  hooks.get(`cosmere-rpg.pre${kind}Roll`)!(roll, { actor }, config);
+  hooks.get(`cosmere-rpg.pre${kind}Roll`)!(roll, { actor, system: {} }, config);
   return { roll, data };
 }
 
@@ -120,7 +123,7 @@ describe('fenêtre de jet et d’attaque', () => {
       return { window, submit: () => (window.submit(roll), roll) };
     }
     const attack = { skillTest: { skill: 'inm' } as Record<string, unknown> };
-    hooks.get('cosmere-rpg.preAttackRollConfiguration')!(attack, { actor });
+    hooks.get('cosmere-rpg.preAttackRollConfiguration')!(attack, { actor, system: {} });
     const window = openDialog(hooks, {}, { test: attack.skillTest });
     const submit = () => {
       const { roll } = preRoll('Attack', { cacSources: attack.skillTest.cacSources });
