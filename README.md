@@ -25,7 +25,12 @@ A personal module, shared publicly in case it helps someone else. It is written 
   (selected tokens by default), and holding the system's *skip dialog* key (Alt) while clicking asks for a modifier.
 - **Stances** (on by default): the token shows the icon of the active stance's effect (Foundry 13; a stance without an
   effect has no icon), and deleting a combat ends the stances of its combatants, as *End Stance* does. The second part
-  can be turned off on its own.
+  can be turned off on its own. Stances also change rolls (can be turned off on its own):
+  - **advantage** for Flame (Intimidation tests), Iron (Insight) and Wind (Agility). It is placed on the d20 in the roll
+    window, where a click on the dice moves or removes it; without a window it is applied to the roll. It cancels a
+    disadvantage; if the d20 already has an advantage, you are invited to pick another die;
+  - **Blood**: the opportunity threshold of the d20 is lowered by 2 for attacks and tests of physical skills. A box in
+    the roll window turns it off for one roll.
 - **Stance reactions** (on by default): when an attack card targets a character in a stance, a button reminds its owner
   and the GM of the reaction and launches it, never on its own. Ironstance: after a miss, *Reactive Strike* against the
   attacker. Vinestance: after a melee attack, an Athletics test against the attacker's Cognitive defense; on a success,

@@ -6,6 +6,10 @@
 
 - Stances: the icon of the active stance's effect is shown on the token (Foundry 13), and stances end when the combat is
   deleted. Both can be turned off in the module settings.
+- Stances of the Stormlight Handbook: using the action now enters the stance and enables its effect.
+- Stances change rolls: advantage for Flame (Intimidation), Iron (Insight) and Wind (Agility), placed on the d20 by
+  default and movable or removable in the roll window, and a wider opportunity range for Blood (attacks and physical
+  skill tests). The card says why. Can be turned off in the module settings.
 - Stance reactions: a button on attack cards lets an Iron target answer a miss with *Reactive Strike*, and a Vine target
   test Athletics after a melee attack, then remove focus from the attacker. Can be turned off in the module settings.
 
@@ -13,6 +17,10 @@
 
 - Postures : l'icône de l'effet de la posture active est montrée sur le jeton (Foundry 13), et les postures prennent fin
   quand le combat est supprimé. Les deux se désactivent dans les réglages du module.
+- Postures du Stormlight Handbook : utiliser l'action fait maintenant prendre la posture et active son effet.
+- Les postures changent les jets : avantage pour Flame (Intimidation), Iron (`Insight`) et Wind (Agilité), posé sur le
+  d20 par défaut, déplaçable ou retirable dans la fenêtre de jet, et plage d'opportunité élargie pour Blood (attaques et
+  tests des compétences physiques). La carte dit pourquoi. Se désactive dans les réglages du module.
 - Réactions de posture : un bouton sur les cartes d'attaque permet à une cible en Iron de répondre à un raté par
   *Reactive Strike*, et à une cible en Vine de tester l'Athlétisme après une attaque au corps à corps, puis de retirer
   du focus à l'attaquant. Se désactive dans les réglages du module.
