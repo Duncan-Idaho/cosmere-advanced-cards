@@ -3,6 +3,7 @@
  * signalé comme gratuit. Le décompte de l'action dans Advanced Encounters n'est pas ici.
  */
 import { MODULE_ID } from '../../constants';
+import type { Consumption, ConsumingItem, CostActor, CostChange } from '../../focus-cost';
 import { logFeatureError } from '../log';
 import { currentStance, MODALITY, STANCES, type StanceActor } from './stance';
 
@@ -10,70 +11,30 @@ const VIGILANT = 'vigilant-stance';
 const REDUCED = ['dodge', 'reactive_strike'];
 const LEFT_VIGILANT = 'cacLeftVigilant';
 
-export interface Consumption {
-  type: string;
-  resource?: string;
-  value: { min: number; max: number };
-  clone(data: { value: { min: number; max: number } }): Consumption;
-}
-
-export interface ConsumingItem {
-  actor?: Pick<StanceActor, 'getMode'> | null;
-  system: { id?: string; activation?: { consumption?: Consumption[] } };
-}
-
-/**
- * Au `preUseItem`, juste avant que le système n'ouvre sa fenêtre de consommation (`item.ts:1303` du système 3.1.2).
- * La fenêtre copie les coûts dès sa construction (`item-consume.ts`), dans la suite synchrone de ce hook : la liste
- * réduite ne reste sur l'objet que jusqu'à la microtâche suivante. Rien n'est enregistré, et aucune fiche ne peut la
- * lire entre-temps.
- */
-export function reduceFocusCost(
+/** Règle de coût (`focus-cost.ts`) : la première dépense de focus de l'action, d'un point de moins. */
+export function vigilantCost(
   item: ConsumingItem,
-  actor: Pick<StanceActor, 'getMode'> | null | undefined = item.actor,
-): void {
-  const { activation, id } = item.system;
-  const consumption = activation?.consumption;
-  if (!consumption || !id || !REDUCED.includes(id)) return;
-  if (!actor || currentStance(actor) !== VIGILANT) return;
+  actor: CostActor,
+  consumption: Consumption[],
+): CostChange | null {
+  const { id } = item.system;
+  if (!id || !REDUCED.includes(id)) return null;
+  if (currentStance(actor as CostActor & Pick<StanceActor, 'getMode'>) !== VIGILANT) return null;
 
   const index = consumption.findIndex(
     (entry) => entry.type === 'resource' && entry.resource === 'foc' && entry.value.min > 0,
   );
-  if (index < 0) return;
+  if (index < 0) return null;
 
   const reduced = [...consumption];
   const entry = consumption[index]!;
   const { min, max } = entry.value;
   // Un maximum de -1 veut dire « sans limite ».
   reduced[index] = entry.clone({ value: { min: min - 1, max: max < 0 ? max : max - 1 } });
-  activation.consumption = reduced;
-  queueMicrotask(() => {
-    activation.consumption = consumption;
-  });
-}
-
-/** La fenêtre de consommation du système : ses coûts copiés et l'objet d'origine. */
-export interface ConsumeDialog {
-  item: ConsumingItem & { actor?: { name: string | null } | null };
-  consumeData: Consumption[];
-}
-
-/** Dit la raison dans la fenêtre quand elle montre moins que le coût de l'objet. */
-export function explainReducedCost(dialog: ConsumeDialog, element: HTMLElement): void {
-  const consumption = dialog.item.system.activation?.consumption ?? [];
-  const reduced = dialog.consumeData.some(
-    (entry, index) => entry.value.min < (consumption[index]?.value.min ?? 0),
-  );
-  const form = element.querySelector('form');
-  if (!reduced || !form || form.querySelector('.cac-vigilant-note')) return;
-
-  const note = element.ownerDocument.createElement('p');
-  note.className = 'cac-vigilant-note';
-  note.textContent = game.i18n!.format(`${MODULE_ID}.stances.vigilant.reason`, {
-    name: dialog.item.actor?.name ?? '',
-  });
-  form.prepend(note);
+  return {
+    consumption: reduced,
+    reason: game.i18n!.format(`${MODULE_ID}.stances.vigilant.reason`, { name: actor.name ?? '' }),
+  };
 }
 
 interface ModeChanges {

@@ -3,6 +3,7 @@
  * le combat, et ce qu'elle change aux jets (`rolls.ts`), dit sur la carte.
  */
 import { MODULE_ID } from '../../constants';
+import { addCostRule } from '../../focus-cost';
 import { logFeatureError } from '../log';
 import { takeTalentStance, type UsedItem } from './activate';
 import { showOnCard, type StanceMessage } from './card';
@@ -97,10 +98,11 @@ function registerVigilant(hooks: {
       }
     });
   };
-  on('cosmere-rpg.preUseItem', (item: vigilant.ConsumingItem, options: { actor?: StanceActor }) =>
-    vigilant.reduceFocusCost(item, options.actor),
+  addCostRule(VIGILANT, (item, actor, consumption) =>
+    isActive() && game.settings!.get(MODULE_ID, VIGILANT)
+      ? vigilant.vigilantCost(item, actor, consumption)
+      : null,
   );
-  on('renderItemConsumeDialog', vigilant.explainReducedCost);
   on('preUpdateActor', (actor: StanceActor, changes: object, options: Record<string, unknown>) =>
     vigilant.markLeavingVigilant(actor, changes, options),
   );

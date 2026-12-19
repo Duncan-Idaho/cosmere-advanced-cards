@@ -34,6 +34,10 @@ A personal module, shared publicly in case it helps someone else. It is written 
   In **Vigilant Stance** (can be turned off on its own), *Dodge* and *Reactive Strike* cost 1 less focus: the system's
   consumption window shows the reduced cost and why, and you can still uncheck it. The item keeps its normal cost. A
   chat message says that switching from Vigilant to another stance is free.
+- **Off-hand Strike** (on by default): a *Strike* with the weapon held in the off hand costs 2 focus, 1 with its
+  *Offhand* trait when active. The cost is added by default to the system's consumption window, with the reason; you
+  can change the amount or uncheck it. Only the weapon's *Strike* is concerned: if you use it as a *Reactive Strike*,
+  uncheck the cost. *Unarmed Attack* has no hand in the system, so it costs nothing.
 - **Heal with Medicine** (on by default):
   - an action, **Treat (Medicine)**, in the module compendium: 2 focus, a DC 15 Medicine test, and a healing button on
     the card that restores as much health as the healer's ranks in Medicine. Without a rank in Medicine, the actor sheet
