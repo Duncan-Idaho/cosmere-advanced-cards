@@ -85,5 +85,16 @@
   "cosmere-advanced-cards.stanceReactions.focusLost": "{name} loses focus",
   "cosmere-advanced-cards.stanceReactions.warnings.noReactiveStrike": "{name} has no Reactive Strike action on their sheet.",
   "cosmere-advanced-cards.stanceReactions.warnings.noReaction": "{name} has no reaction left.",
-  "cosmere-advanced-cards.stanceReactions.warnings.notOwner": "You cannot change {name}. Ask the GM to click the button."
+  "cosmere-advanced-cards.stanceReactions.warnings.notOwner": "You cannot change {name}. Ask the GM to click the button.",
+  "cosmere-advanced-cards.settings.zeroHealth.name": "Health at 0",
+  "cosmere-advanced-cards.settings.zeroHealth.hint": "When a player character drops to 0 health, a card offers Unconscious (with Prone) and the injury roll; damage taken at 0 health offers the injury roll again. Seen by the owner and the GM. Nothing applies without a click.",
+  "cosmere-advanced-cards.zeroHealth.fallen": "{name} drops to 0 health.",
+  "cosmere-advanced-cards.zeroHealth.hit": "{name} takes damage at 0 health.",
+  "cosmere-advanced-cards.zeroHealth.unconscious": "Unconscious",
+  "cosmere-advanced-cards.zeroHealth.injury": "Injury roll",
+  "cosmere-advanced-cards.zeroHealth.injuryRolled": "Injury rolled",
+  "cosmere-advanced-cards.zeroHealth.present.unconscious": "Already Unconscious.",
+  "cosmere-advanced-cards.zeroHealth.present.prone": "Already Prone.",
+  "cosmere-advanced-cards.zeroHealth.immune.unconscious": "Immune to Unconscious.",
+  "cosmere-advanced-cards.zeroHealth.immune.prone": "Immune to Prone."
 }
