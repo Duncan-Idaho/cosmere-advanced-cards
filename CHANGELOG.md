@@ -4,6 +4,8 @@
 
 ### English
 
+- An icon next to the total of a card with a plot die, shown on hover, rerolls that die alone; the d20 and damage stay, the old result remains visible as
+  rerolled. Shown to the author of the roll and to the GM. Can be turned off in the module settings.
 - Injury cards (except death) have an *Effect roll* button for the owner and the GM, once per card; the result offers to
   apply the matching condition, adding levels of *Exhausted* to those present. Can be turned off in the module settings.
 - Health at 0: when a player character drops to 0 health, a card offers Unconscious (with Prone) and the injury roll,
@@ -33,6 +35,8 @@
 
 ### Français
 
+- Une icône à côté du total d'une carte à dé d'intrigue, au survol, relance ce seul dé ; le d20 et les dégâts restent, l'ancien résultat
+  reste visible comme relancé. Visible de l'auteur du jet et du MJ. Se désactive dans les réglages du module.
 - Les cartes de blessure (sauf la mort) ont un bouton « Jet d'effet » pour le propriétaire et le MJ, une fois par carte ;
   le résultat propose de poser l'état, en ajoutant les niveaux d'*Exhausted* à ceux présents. Se désactive dans les
   réglages du module.

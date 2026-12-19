@@ -5,6 +5,7 @@ import * as heal from './heal';
 import * as injuryEffect from './injury-effect';
 import { logFeatureError } from './log';
 import * as offhandStrike from './offhand-strike';
+import * as plotReroll from './plot-reroll';
 import * as recoverySplit from './recovery-split';
 import * as stanceReactions from './stance-reactions';
 import * as stances from './stances';
@@ -29,6 +30,7 @@ export type FeatureRegistry = Readonly<Record<string, CardFeature>>;
 export const features: FeatureRegistry = {
   expandTargets,
   recoverySplit,
+  plotReroll,
   focusButtons,
   heal,
   injuryEffect,
