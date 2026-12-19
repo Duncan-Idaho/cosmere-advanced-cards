@@ -4,6 +4,8 @@
 
 ### English
 
+- A Strike with the weapon held in the off hand costs 2 focus (1 with the Offhand trait), added by default to the
+  consumption window, where it can be changed or unchecked. Can be turned off in the module settings.
 - Stances: the icon of the active stance's effect is shown on the token (Foundry 13), and stances end when the combat is
   deleted. Both can be turned off in the module settings.
 - Vigilant Stance: Dodge and Reactive Strike cost 1 less focus, shown in the consumption window, and a message says
@@ -12,11 +14,15 @@
 - Stances change rolls: advantage for Flame (Intimidation), Iron (Insight) and Wind (Agility), placed on the d20 by
   default and movable or removable in the roll window, and a wider opportunity range for Blood (attacks and physical
   skill tests). The card says why. Can be turned off in the module settings.
+- Stances: Flamestance and Windstance remind of their free action when token positions seem to allow it (once per
+  round), and Stonestance tells the GM and the attacker about the surcharge. Nothing is blocked or counted.
 - Stance reactions: a button on attack cards lets an Iron target answer a miss with *Reactive Strike*, and a Vine target
   test Athletics after a melee attack, then remove focus from the attacker. Can be turned off in the module settings.
 
 ### Français
 
+- Une Strike avec l'arme tenue en main secondaire coûte 2 focus (1 avec le trait Offhand), ajoutés par défaut à la
+  fenêtre de consommation, où le montant peut être changé ou décoché. Se désactive dans les réglages du module.
 - Postures : l'icône de l'effet de la posture active est montrée sur le jeton (Foundry 13), et les postures prennent fin
   quand le combat est supprimé. Les deux se désactivent dans les réglages du module.
 - Posture Vigilant : *Dodge* et *Reactive Strike* coûtent 1 focus de moins, ce que montre la fenêtre de consommation,
@@ -25,6 +31,8 @@
 - Les postures changent les jets : avantage pour Flame (Intimidation), Iron (`Insight`) et Wind (Agilité), posé sur le
   d20 par défaut, déplaçable ou retirable dans la fenêtre de jet, et plage d'opportunité élargie pour Blood (attaques et
   tests des compétences physiques). La carte dit pourquoi. Se désactive dans les réglages du module.
+- Postures : Flamestance et Windstance rappellent leur action gratuite quand la position des jetons semble le permettre
+  (une fois par round), et Stonestance signale le surcoût au MJ et à l'attaquant. Rien n'est interdit ni décompté.
 - Réactions de posture : un bouton sur les cartes d'attaque permet à une cible en Iron de répondre à un raté par
   *Reactive Strike*, et à une cible en Vine de tester l'Athlétisme après une attaque au corps à corps, puis de retirer
   du focus à l'attaquant. Se désactive dans les réglages du module.

@@ -34,6 +34,14 @@ A personal module, shared publicly in case it helps someone else. It is written 
   In **Vigilant Stance** (can be turned off on its own), *Dodge* and *Reactive Strike* cost 1 less focus: the system's
   consumption window shows the reduced cost and why, and you can still uncheck it. The item keeps its normal cost. A
   chat message says that switching from Vigilant to another stance is free.
+- **Stance position reminders** (on by default, part of *Stances*): in combat, Flamestance and Windstance remind the
+  player and the GM of the free action when token positions seem to allow it, once per round. When an enemy in reach of a
+  character in Stonestance attacks one of their allies, the GM and the attacker are told about the surcharge. Reach is
+  read from token distances (one square, two with a *reach* weapon); nothing is blocked or counted.
+- **Off-hand Strike** (on by default): a *Strike* with the weapon held in the off hand costs 2 focus, 1 with its
+  *Offhand* trait when active. The cost is added by default to the system's consumption window, with the reason; you
+  can change the amount or uncheck it. Only the weapon's *Strike* is concerned: if you use it as a *Reactive Strike*,
+  uncheck the cost. *Unarmed Attack* has no hand in the system, so it costs nothing.
 - **Stance reactions** (on by default): when an attack card targets a character in a stance, a button reminds its owner
   and the GM of the reaction and launches it, never on its own. Ironstance: after a miss, *Reactive Strike* against the
   attacker. Vinestance: after a melee attack, an Athletics test against the attacker's Cognitive defense; on a success,

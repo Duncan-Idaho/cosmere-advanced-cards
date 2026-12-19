@@ -1,13 +1,16 @@
 /**
  * Postures : socle des automatisations (#34). La posture courante (`stance.ts`), son icône sur le jeton, sa fin avec
- * le combat, et ce qu'elle change aux jets (`rolls.ts`), dit sur la carte.
+ * le combat, ce qu'elle change aux jets (`rolls.ts`), dit sur la carte, et les rappels et messages de position
+ * (`positions.ts`).
  */
 import { MODULE_ID } from '../../constants';
+import { addCostRule } from '../../focus-cost';
 import { logFeatureError } from '../log';
 import { takeTalentStance, type UsedItem } from './activate';
 import { showOnCard, type StanceMessage } from './card';
 import { endStances, type EndedCombat } from './combat';
 import { showStanceIcon } from './icon';
+import { registerPositions } from './positions';
 import { registerRollHooks } from './roll-hooks';
 import type { StanceActor } from './stance';
 import * as vigilant from './vigilant';
@@ -62,6 +65,7 @@ export function register(): void {
   registerToggle(ROLLS);
   registerRollHooks(rollsActive);
   registerToggle(VIGILANT);
+  registerPositions(isActive);
 
   const hooks = Hooks as unknown as {
     on(name: string, callback: (...args: never[]) => void): void;
@@ -97,10 +101,11 @@ function registerVigilant(hooks: {
       }
     });
   };
-  on('cosmere-rpg.preUseItem', (item: vigilant.ConsumingItem, options: { actor?: StanceActor }) =>
-    vigilant.reduceFocusCost(item, options.actor),
+  addCostRule(VIGILANT, (item, actor, consumption) =>
+    isActive() && game.settings!.get(MODULE_ID, VIGILANT)
+      ? vigilant.vigilantCost(item, actor, consumption)
+      : null,
   );
-  on('renderItemConsumeDialog', vigilant.explainReducedCost);
   on('preUpdateActor', (actor: StanceActor, changes: object, options: Record<string, unknown>) =>
     vigilant.markLeavingVigilant(actor, changes, options),
   );

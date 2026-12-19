@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../lang/en.json';
 import fr from '../lang/fr.json';
 import * as stances from '../src/features/stances';
+import { registerFocusCost } from '../src/focus-cost';
 
 type Callback = (...args: unknown[]) => unknown;
 
@@ -31,6 +32,7 @@ beforeEach(() => {
   vi.stubGlobal('foundry', { utils: { escapeHTML: (text: string) => text } });
   vi.stubGlobal('ChatMessage', { create, getSpeaker: () => ({ alias: 'Kal' }) });
   stances.register();
+  registerFocusCost();
 });
 
 afterEach(() => {
@@ -115,24 +117,27 @@ describe('Vigilant : coût en focus', () => {
     expect(costs(item)).toEqual([[1, 1]]);
   });
 
-  it('la fenêtre dit la raison, une seule fois, quand elle montre un coût réduit', () => {
+  it('la fenêtre dit la raison, une seule fois, quand le coût est réduit', () => {
     const element = document.createElement('dialog');
     element.innerHTML = '<form></form>';
-    const { system } = action('dodge');
-    const dialog = { item: { system, actor: actor() }, consumeData: [consumption(0)] };
+    const item = action('dodge');
+    use(item);
+    const dialog = { item, consumeData: [consumption(0)] };
     on.get('renderItemConsumeDialog')!(dialog, element);
     on.get('renderItemConsumeDialog')!(dialog, element);
-    const notes = element.querySelectorAll('form .cac-vigilant-note');
+    const notes = element.querySelectorAll('form .cac-cost-note');
     expect(notes).toHaveLength(1);
     expect(notes[0]!.textContent).toBe('cosmere-advanced-cards.stances.vigilant.reason Kal');
   });
 
-  it('la fenêtre au coût normal ne dit rien', () => {
+  it('la fenêtre au coût normal ne dit rien, même après un usage réduit', () => {
     const element = document.createElement('dialog');
     element.innerHTML = '<form></form>';
     const item = action('dodge');
+    use(item);
+    use(item, { actor: actor('flamestance') });
     on.get('renderItemConsumeDialog')!({ item, consumeData: [consumption()] }, element);
-    expect(element.querySelector('.cac-vigilant-note')).toBeNull();
+    expect(element.querySelector('.cac-cost-note')).toBeNull();
   });
 });
 
