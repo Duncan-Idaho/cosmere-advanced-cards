@@ -31,6 +31,9 @@ A personal module, shared publicly in case it helps someone else. It is written 
     disadvantage; if the d20 already has an advantage, you are invited to pick another die;
   - **Blood**: the opportunity threshold of the d20 is lowered by 2 for attacks and tests of physical skills. A box in
     the roll window turns it off for one roll.
+  In **Vigilant Stance** (can be turned off on its own), *Dodge* and *Reactive Strike* cost 1 less focus: the system's
+  consumption window shows the reduced cost and why, and you can still uncheck it. The item keeps its normal cost. A
+  chat message says that switching from Vigilant to another stance is free.
 - **Stance reactions** (on by default): when an attack card targets a character in a stance, a button reminds its owner
   and the GM of the reaction and launches it, never on its own. Ironstance: after a miss, *Reactive Strike* against the
   attacker. Vinestance: after a melee attack, an Athletics test against the attacker's Cognitive defense; on a success,

@@ -9,18 +9,22 @@ import { showOnCard, type StanceMessage } from './card';
 import { endStances, type EndedCombat } from './combat';
 import { showStanceIcon } from './icon';
 import { registerRollHooks } from './roll-hooks';
+import type { StanceActor } from './stance';
+import * as vigilant from './vigilant';
 
 export { currentStance, STANCES, type Stance } from './stance';
 
 const SETTING = 'stances';
 const END_WITH_COMBAT = 'stancesEndWithCombat';
 const ROLLS = 'stancesRolls';
+const VIGILANT = 'stancesVigilant';
 
 declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   interface SettingConfig {
     'cosmere-advanced-cards.stances': boolean;
     'cosmere-advanced-cards.stancesEndWithCombat': boolean;
     'cosmere-advanced-cards.stancesRolls': boolean;
+    'cosmere-advanced-cards.stancesVigilant': boolean;
   }
 }
 
@@ -37,7 +41,7 @@ function redrawIcons(): void {
 }
 
 function registerToggle(
-  setting: typeof SETTING | typeof END_WITH_COMBAT | typeof ROLLS,
+  setting: typeof SETTING | typeof END_WITH_COMBAT | typeof ROLLS | typeof VIGILANT,
   onChange?: () => void,
 ): void {
   const key = `${MODULE_ID}.settings.${setting}`;
@@ -57,6 +61,7 @@ export function register(): void {
   registerToggle(END_WITH_COMBAT);
   registerToggle(ROLLS);
   registerRollHooks(rollsActive);
+  registerToggle(VIGILANT);
 
   const hooks = Hooks as unknown as {
     on(name: string, callback: (...args: never[]) => void): void;
@@ -75,6 +80,35 @@ export function register(): void {
     if (!game.users!.activeGM?.isSelf) return;
     endStances(combat).catch((error: unknown) => logFeatureError(SETTING, error));
   });
+  registerVigilant(hooks);
+}
+
+/** Une erreur est journalisée : l'action et la modification de l'acteur se poursuivent. */
+function registerVigilant(hooks: {
+  on(name: string, callback: (...args: never[]) => void): void;
+}): void {
+  const on = <Args extends unknown[]>(name: string, run: (...args: Args) => void): void => {
+    hooks.on(name, (...args: never[]) => {
+      try {
+        if (isActive() && game.settings!.get(MODULE_ID, VIGILANT))
+          run(...(args as unknown as Args));
+      } catch (error) {
+        logFeatureError(SETTING, error);
+      }
+    });
+  };
+  on('cosmere-rpg.preUseItem', (item: vigilant.ConsumingItem, options: { actor?: StanceActor }) =>
+    vigilant.reduceFocusCost(item, options.actor),
+  );
+  on('renderItemConsumeDialog', vigilant.explainReducedCost);
+  on('preUpdateActor', (actor: StanceActor, changes: object, options: Record<string, unknown>) =>
+    vigilant.markLeavingVigilant(actor, changes, options),
+  );
+  on(
+    'updateActor',
+    (actor: { name: string | null }, _: object, options: Record<string, unknown>, userId: string) =>
+      vigilant.announceFreeChange(actor, options, userId),
+  );
 }
 
 export function isActive(): boolean {
