@@ -6,7 +6,7 @@ export interface SourcesMessage {
   rolls?: { options?: RollOptions }[];
 }
 
-function lines({ name, effect, opportunity, message }: SourceState): string[] {
+function lines({ name, effect, opportunity, message, penalty }: SourceState): string[] {
   const found: string[] = [];
   if (effect) {
     const { mode, outcome, die } = effect;
@@ -14,6 +14,7 @@ function lines({ name, effect, opportunity, message }: SourceState): string[] {
     else found.push(text(`${mode}.card.${die ? `on.${die}` : 'elsewhere'}`, { name }));
   }
   if (opportunity) found.push(text('opportunity', { name, value: String(opportunity.value) }));
+  if (penalty) found.push(text('penalty.card', { name, value: String(penalty.value) }));
   if (message) found.push(game.i18n!.format(message, { name }));
   return found;
 }

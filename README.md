@@ -51,6 +51,9 @@ A personal module, shared publicly in case it helps someone else. It is written 
   attacker. Vinestance: after a melee attack, an Athletics test against the attacker's Cognitive defense; on a success,
   the card offers the focus loss (pushing is done by hand). The attack is compared with the Physical defense. With
   Advanced Encounters, only while a reaction is left.
+- **Conditions on rolls** (on by default): the *Exhausted* penalty, added up over the character's effects, is taken off
+  the result of skill, item and attack tests, which never goes below 0. It shows in the roll formula and on the card; a
+  box in the roll window, checked by default, turns it off for one roll. Damage and injury rolls are not concerned.
 - **Injury effect roll** (on by default): an injury card, unless the result is death, gets an *Effect roll* button for
   the owner of the character and the GM, once per card. It rolls the system's injury effects table with the visibility
   of the injury card, and the result offers a button that applies the condition (*Exhausted* levels add up). The result

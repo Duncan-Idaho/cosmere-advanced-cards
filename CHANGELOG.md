@@ -4,6 +4,8 @@
 
 ### English
 
+- *Exhausted*: the penalty is taken off the result of tests (never below 0), shown in the formula and on the card, and
+  can be unchecked in the roll window. Can be turned off with the conditions setting.
 - Injury cards (except death) have an *Effect roll* button for the owner and the GM, once per card; the result offers to
   apply the matching condition, adding levels of *Exhausted* to those present. Can be turned off in the module settings.
 - Health at 0: when a player character drops to 0 health, a card offers Unconscious (with Prone) and the injury roll,
@@ -30,6 +32,8 @@
 
 ### Français
 
+- *Exhausted* : la pénalité est retirée du résultat des tests (jamais sous 0), visible dans la formule et sur la carte,
+  et décochable dans la fenêtre de jet. Se désactive avec le réglage des états.
 - Les cartes de blessure (sauf la mort) ont un bouton « Jet d'effet » pour le propriétaire et le MJ, une fois par carte ;
   le résultat propose de poser l'état, en ajoutant les niveaux d'*Exhausted* à ceux présents. Se désactive dans les
   réglages du module.

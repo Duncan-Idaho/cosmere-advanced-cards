@@ -71,6 +71,8 @@
   "cosmere-advanced-cards.rolls.disadvantage.card.on.damage": "{name}: disadvantage on a damage die.",
   "cosmere-advanced-cards.rolls.disadvantage.card.elsewhere": "{name} gives a disadvantage, not placed: the d20 already had one. Pick another die.",
   "cosmere-advanced-cards.rolls.disadvantage.cancelled": "{name}: its disadvantage cancels an advantage.",
+  "cosmere-advanced-cards.rolls.penalty.dialog": "{name}: −{value} to the test result.",
+  "cosmere-advanced-cards.rolls.penalty.card": "{name}: −{value} to the test result.",
   "cosmere-advanced-cards.rolls.opportunity": "{name}: opportunity on {value} or more on the d20.",
   "cosmere-advanced-cards.settings.stancesVigilant.name": "Stances: Vigilant",
   "cosmere-advanced-cards.settings.stancesVigilant.hint": "In Vigilant Stance, Dodge and Reactive Strike cost 1 less focus, and a message says that switching to another stance is free. No effect if stances are turned off.",
