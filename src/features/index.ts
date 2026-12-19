@@ -1,3 +1,4 @@
+import * as conditions from './conditions';
 import * as expandTargets from './expand-targets';
 import * as focusButtons from './focus-buttons';
 import * as heal from './heal';
@@ -34,6 +35,7 @@ export const features: FeatureRegistry = {
   heal,
   injuryEffect,
   stances,
+  conditions,
   offhandStrike,
   stanceReactions,
   zeroHealth,
