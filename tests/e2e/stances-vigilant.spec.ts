@@ -102,7 +102,7 @@ test('Vigilant : Dodge à 0 focus, coût expliqué, puis changement de posture g
   const consume = page.locator('.item-consume');
   const note = consume.locator('.cac-vigilant-note');
   const free = async () =>
-    (await messages(page)).filter((content) => /free|gratuit/.test(content)).length;
+    (await messages(page)).filter((content: string) => /free|gratuit/.test(content)).length;
   try {
     await prepare(gm.page);
     await takeStance(page, 'Vigilant Stance', 'vigilant-stance');
