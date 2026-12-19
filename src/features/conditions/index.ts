@@ -1,10 +1,13 @@
 /**
- * États : ce qu'ils changent aux jets (#45). Un seul réglage pour tous (décision de l'humain). Socle : la lecture des
- * états est dans `state.ts`, et leurs effets s'ajoutent dans `rolls.ts`.
+ * États : ce qu'ils changent aux jets et aux coûts en focus (#45). Un seul réglage pour tous (décision de l'humain). Socle : la lecture des
+ * états est dans `state.ts`, et leurs effets s'ajoutent dans `rolls.ts`
+ * et `focused.ts`.
  */
 import { MODULE_ID } from '../../constants';
+import { addCostRule } from '../../focus-cost';
 import { addRollProvider, showSources, type SourcesMessage } from '../../roll-sources';
 import { showDetermined } from './determined';
+import { focusedCost } from './focused';
 import { conditionSources } from './rolls';
 
 const SETTING = 'conditions';
@@ -26,6 +29,7 @@ export function register(): void {
     default: true,
   });
   addRollProvider(SETTING, (context) => (isActive() ? conditionSources(context) : []));
+  addCostRule(SETTING, (...args) => (isActive() ? focusedCost(...args) : null), { last: true });
 }
 
 export function isActive(): boolean {

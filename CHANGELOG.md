@@ -4,6 +4,8 @@
 
 ### English
 
+- *Exhausted*: the penalty is taken off the result of tests (never below 0), shown in the formula and on the card, and
+  can be unchecked in the roll window. Can be turned off with the conditions setting.
 - *Determined*: the card of a test rolled with the condition has a button, for the author of the roll and the GM, that
   adds an opportunity to the test and removes the condition; the +1 focus button follows. Governed by the
   *Conditions: rolls* setting.
@@ -26,6 +28,11 @@
 - Stances change rolls: advantage for Flame (Intimidation), Iron (Insight) and Wind (Agility), placed on the d20 by
   default and movable or removable in the roll window, and a wider opportunity range for Blood (attacks and physical
   skill tests). The card says why. Can be turned off in the module settings.
+- Conditions change rolls: disadvantage for Restrained (all tests) and Disoriented (Perception; a note on other
+  tests), advantage for Empowered, and advantage on a melee attack when every target is Prone. Placed by default,
+  explained and changeable. One module setting.
+- Focused: an action that costs focus costs 1 less, shown in the consumption window, also with Vigilant Stance and
+  off-hand Strikes. Same setting as the other conditions.
 - Stances: Flamestance and Windstance remind of their free action when token positions seem to allow it (once per
   round), and Stonestance tells the GM and the attacker about the surcharge. Nothing is blocked or counted.
 - With the Advanced Encounters fork (1.3.1.6 or later): the Flamestance and Windstance reminders reserve their free
@@ -35,6 +42,8 @@
 
 ### Français
 
+- *Exhausted* : la pénalité est retirée du résultat des tests (jamais sous 0), visible dans la formule et sur la carte,
+  et décochable dans la fenêtre de jet. Se désactive avec le réglage des états.
 - *Determined* : la carte d'un test lancé avec l'état a un bouton, pour l'auteur du jet et le MJ, qui ajoute une
   opportunité au test et retire l'état ; le bouton +1 focus suit. Dépend du réglage « États : jets ».
 - Une icône à côté du total d'une carte à dé d'intrigue, au survol, relance ce seul dé ; le d20 et les dégâts restent, l'ancien résultat
@@ -57,6 +66,11 @@
 - Les postures changent les jets : avantage pour Flame (Intimidation), Iron (`Insight`) et Wind (Agilité), posé sur le
   d20 par défaut, déplaçable ou retirable dans la fenêtre de jet, et plage d'opportunité élargie pour Blood (attaques et
   tests des compétences physiques). La carte dit pourquoi. Se désactive dans les réglages du module.
+- Les états changent les jets : désavantage pour Restrained (tous les tests) et Disoriented (Perception ; simple message
+  ailleurs), avantage pour Empowered, et avantage sur une attaque de mêlée quand toutes les cibles sont Prone. Posés par
+  défaut, expliqués et modifiables. Un seul réglage du module.
+- Focused : une action qui coûte du focus en coûte 1 de moins, ce que montre la fenêtre de consommation, aussi avec la
+  posture Vigilant et la Strike en main secondaire. Même réglage que les autres états.
 - Postures : Flamestance et Windstance rappellent leur action gratuite quand la position des jetons semble le permettre
   (une fois par round), et Stonestance signale le surcoût au MJ et à l'attaquant. Rien n'est interdit ni décompté.
 - Avec le fork d'Advanced Encounters (1.3.1.6 ou plus) : les rappels de Flamestance et Windstance réservent leur action

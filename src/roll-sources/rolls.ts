@@ -9,6 +9,7 @@
  */
 import { logFeatureError } from '../features/log';
 import { readModes, showInDialog, type ConfigurationDialog } from './dialog';
+import { applyPenalties } from './penalty';
 import { addDisadvantage, combine, keepPlaced, type Mode, type Modes, type Sense } from './rules';
 import type { RollOptions, RollState, SourceState } from './state';
 
@@ -27,6 +28,14 @@ export interface RollContext {
   isAttack: boolean;
   /** Le seuil d'opportunité de l'action, si elle en a un. */
   opportunity: number | null | undefined;
+  /** L'action jetée ; absente d'un jet de compétence. */
+  item?: RollItem | null | undefined;
+}
+
+/** Ce que les fonctions lisent d'une action du système : la frappe d'une arme est contenue dans l'arme. */
+export interface RollItem {
+  system: { id?: string; attack?: { type?: string }; damage?: { type?: string | null } };
+  parent?: { system?: { attack?: { type?: string } } } | null;
 }
 
 /** Une source d'un jet : son nom et son effet. */
@@ -37,6 +46,8 @@ export interface RollSource {
   opportunity?: number | undefined;
   /** Clé de traduction d'un message à montrer, qui reçoit `{name}`. */
   message?: string | undefined;
+  /** Retranché du résultat du test, qui ne descend pas sous 0. */
+  penalty?: number | undefined;
   determined?: string | undefined;
 }
 
@@ -45,6 +56,7 @@ export type RollProvider = (context: RollContext) => RollSource[];
 interface ItemSource {
   actor?: RollingActor | null;
   system?: { skillTest?: { resolvedSkill?: string | null; opportunity?: number | null } };
+  parent?: RollItem['parent'];
 }
 
 interface DieTerm {
@@ -101,7 +113,7 @@ function collect(
   const sources: SourceState[] = [];
   for (const [from, provider] of providers) {
     try {
-      for (const { name, mode, opportunity, message, determined } of provider({
+      for (const { name, mode, opportunity, message, penalty, determined } of provider({
         ...context,
         actor,
       })) {
@@ -112,6 +124,7 @@ function collect(
           effect: mode && { mode, outcome: 'applied' },
           opportunity: opportunity === undefined ? undefined : { value: opportunity },
           message,
+          penalty: penalty === undefined ? undefined : { value: penalty },
           determined,
         });
       }
@@ -155,6 +168,7 @@ function finalize(roll: D20, state: RollState): void {
     if (source.opportunity) thresholds.push(source.opportunity.value);
   }
   if (thresholds.length) roll.options.opportunity = Math.min(...thresholds);
+  applyPenalties(roll, state.sources);
 
   if (!state.sources.some(({ effect }) => effect)) return;
   const modes = modesOf(roll);
@@ -163,7 +177,12 @@ function finalize(roll: D20, state: RollState): void {
 }
 
 /** `preSkillRoll`, `preItemRoll`, `preAttackRoll`. */
-export function onPreRoll(roll: D20, actor: RollingActor | null, config: RollConfig): void {
+export function onPreRoll(
+  roll: D20,
+  actor: RollingActor | null,
+  config: RollConfig,
+  item?: RollItem,
+): void {
   // La fenêtre d'attaque a déjà préparé son test.
   const state =
     config.cacSources !== undefined
@@ -172,6 +191,7 @@ export function onPreRoll(roll: D20, actor: RollingActor | null, config: RollCon
           skill: config.data.skill?.id,
           isAttack: config.data.context === 'Attack',
           opportunity: roll.options.opportunity,
+          item,
         });
   if (!state) return;
 
@@ -197,7 +217,12 @@ export function onPreAttackDialog(
   const test = (options.skillTest ??= {});
   const { resolvedSkill, opportunity } = item.system?.skillTest ?? {};
   const skill = test.skill ?? resolvedSkill;
-  const state = collect(actor, { skill, isAttack: true, opportunity });
+  const state = collect(actor, {
+    skill,
+    isAttack: true,
+    opportunity,
+    item: item as unknown as RollItem,
+  });
   test.cacSources = state;
   if (!state) return;
 

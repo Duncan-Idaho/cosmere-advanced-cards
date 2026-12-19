@@ -10,6 +10,8 @@ export interface SourceState {
   effect?: Effect | undefined;
   /** Seuil d'opportunité sur le d20 ; `off` : décoché par le joueur. */
   opportunity?: { value: number; off?: boolean } | undefined;
+  /** Retranché du résultat du test ; `off` : décoché par le joueur. */
+  penalty?: { value: number; off?: boolean } | undefined;
   /** Clé de traduction d'un message, qui reçoit `{name}`. */
   message?: string | undefined;
   /** *Determined* au moment du jet : l'acteur (uuid) à qui la carte offre une opportunité. */

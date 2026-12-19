@@ -39,6 +39,15 @@ A personal module, shared publicly in case it helps someone else. It is written 
   In **Vigilant Stance** (can be turned off on its own), *Dodge* and *Reactive Strike* cost 1 less focus: the system's
   consumption window shows the reduced cost and why, and you can still uncheck it. The item keeps its normal cost. A
   chat message says that switching from Vigilant to another stance is free.
+- **Conditions** (on by default, one setting): some conditions change tests by default, and the roll window and the
+  card say why; a click on the dice changes it.
+  - *Restrained*: disadvantage on all tests (remove it for a test to escape);
+  - *Empowered*: advantage on all tests;
+  - *Disoriented*: disadvantage on Perception tests; on other tests, a note that the GM decides;
+  - *Prone* targets: advantage on a melee or unarmed attack when every target is prone; a note when only some are, or
+    when the attack type is unknown. Hidden tokens never count;
+  - *Focused*: an action that costs focus costs 1 less, never below 0, on top of *Vigilant Stance* and the off-hand
+    cost. The consumption window says why; when you choose the amount, enter the reduced one.
 - **Stance position reminders** (on by default, part of *Stances*): in combat, Flamestance and Windstance remind the
   player and the GM of the free action when token positions seem to allow it, once per round. When an enemy in reach of a
   character in Stonestance attacks one of their allies, the GM and the attacker are told about the surcharge. Reach is
@@ -60,6 +69,9 @@ A personal module, shared publicly in case it helps someone else. It is written 
   attacker. Vinestance: after a melee attack, an Athletics test against the attacker's Cognitive defense; on a success,
   the card offers the focus loss (pushing is done by hand). The attack is compared with the Physical defense. With
   Advanced Encounters, only while a reaction is left.
+- **Conditions on rolls** (on by default): the *Exhausted* penalty, added up over the character's effects, is taken off
+  the result of skill, item and attack tests, which never goes below 0. It shows in the roll formula and on the card; a
+  box in the roll window, checked by default, turns it off for one roll. Damage and injury rolls are not concerned.
 - **Injury effect roll** (on by default): an injury card, unless the result is death, gets an *Effect roll* button for
   the owner of the character and the GM, once per card. It rolls the system's injury effects table with the visibility
   of the injury card, and the result offers a button that applies the condition (*Exhausted* levels add up). The result

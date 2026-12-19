@@ -1,7 +1,7 @@
 import { wrapCardRendering } from './card-rendering';
-import { features, registerFeatures } from './features';
+import { features, logFeatureError, registerFeatures } from './features';
 import { registerFocusCost } from './focus-cost';
-import { registerRollSources } from './roll-sources';
+import { installPenaltyFloor, registerRollSources } from './roll-sources';
 
 Hooks.once('init', () => {
   registerFeatures(features);
@@ -12,4 +12,9 @@ Hooks.once('init', () => {
 // Au `setup`, la classe des messages du système est en place dans CONFIG.
 Hooks.once('setup', () => {
   wrapCardRendering(CONFIG.ChatMessage.documentClass, features);
+  try {
+    installPenaltyFloor(CONFIG.Dice.rolls);
+  } catch (error) {
+    logFeatureError('rollSources', error);
+  }
 });

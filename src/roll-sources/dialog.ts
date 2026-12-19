@@ -1,6 +1,6 @@
 /** Les sources dans la fenêtre de jet ou d'attaque du système : dés, explications, seuil d'opportunité. */
 import { followClick, type Effect, type Mode, type Modes } from './rules';
-import { text, type RollState, type SourceState } from './state';
+import { text, type RollState } from './state';
 
 export interface ConfigurationDialog {
   data?: {
@@ -58,27 +58,35 @@ function paragraph(content: string): HTMLElement {
   return line;
 }
 
-function opportunityBox(name: string, opportunity: NonNullable<SourceState['opportunity']>) {
-  const label = document.createElement('label');
+/** Une case cochée d'avance ; décochée, sa source ne fait plus rien au jet. */
+function toggle(className: string, label: string, choice: { off?: boolean }) {
+  const line = document.createElement('label');
   const box = document.createElement('input');
   box.type = 'checkbox';
   // Sans nom : le formulaire du système ne la lit pas.
-  box.className = 'cac-opportunity';
-  box.checked = !opportunity.off;
+  box.className = className;
+  box.checked = !choice.off;
   box.addEventListener('change', (event) => {
     event.stopPropagation();
-    opportunity.off = !box.checked;
+    choice.off = !box.checked;
   });
-  label.append(box, ` ${text('opportunity', { name, value: String(opportunity.value) })}`);
-  return label;
+  line.append(box, ` ${label}`);
+  return line;
 }
 
 function showNote(element: HTMLElement, state: RollState, modes: Modes): void {
   const note = document.createElement('div');
   note.className = 'cac-roll-note';
-  for (const { name, effect, opportunity, message } of state.sources) {
+  for (const { name, effect, opportunity, message, penalty } of state.sources) {
     if (effect) note.append(paragraph(effectLine(name, effect, modes.d20)));
-    if (opportunity) note.append(opportunityBox(name, opportunity));
+    if (opportunity) {
+      const value = String(opportunity.value);
+      note.append(toggle('cac-opportunity', text('opportunity', { name, value }), opportunity));
+    }
+    if (penalty) {
+      const value = String(penalty.value);
+      note.append(toggle('cac-penalty', text('penalty.dialog', { name, value }), penalty));
+    }
     if (message) note.append(paragraph(game.i18n!.format(message, { name })));
   }
   element.querySelector('.cac-roll-note')?.remove();

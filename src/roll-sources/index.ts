@@ -8,14 +8,17 @@ import {
   type D20,
   type RollConfig,
   type RollingActor,
+  type RollItem,
 } from './rolls';
 
+export { installPenaltyFloor } from './penalty';
 export { showSources, type SourcesMessage } from './card';
 export {
   addRollProvider,
   imposeDisadvantage,
   type D20,
   type RollContext,
+  type RollItem,
   type RollProvider,
   type RollSource,
 } from './rolls';
@@ -53,7 +56,8 @@ export function registerRollSources(): void {
     hooks.on(
       hook,
       guarded((roll: D20, source: Source, config: RollConfig) => {
-        onPreRoll(roll, config.actor ?? source.actor ?? null, config);
+        const actor = config.actor ?? source.actor ?? null;
+        onPreRoll(roll, actor, config, source as unknown as RollItem);
       }),
     );
   }
