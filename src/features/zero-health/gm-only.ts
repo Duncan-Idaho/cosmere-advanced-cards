@@ -1,9 +1,10 @@
 /**
  * Ce qui concerne la chute d'un PNJ reste au MJ. Le chuchotement ne suffit pas : Foundry montre aux joueurs un jet
- * chuchoté (« a lancé des dés en privé »), et son auteur voit son message. Le message est donc aussi marqué, et son
- * affichage masqué à qui n'est pas MJ.
+ * chuchoté (« a lancé des dés en privé »), et son auteur voit son message. Le message est donc aussi marqué, rendu
+ * invisible et masqué à qui n'est pas MJ.
  */
 import { MODULE_ID } from '../../constants';
+import { logFeatureError } from '../log';
 import { SYSTEM_ID, type FallActor } from './system';
 
 export const GM_ONLY_FLAG = 'gmOnly';
@@ -57,8 +58,32 @@ function followsGmOnly({ flags }: NewMessage): boolean {
   return !!messages.get(source)?.getFlag(MODULE_ID, GM_ONLY_FLAG);
 }
 
+/**
+ * Foundry tient un jet chuchoté pour visible de tous : le masquer à l'affichage ne suffit pas, la pastille du journal
+ * s'allumait chez les joueurs. La marque rend le message invisible à qui n'est pas MJ.
+ */
+function hideVisibility(): void {
+  const { documentClass } = (
+    CONFIG as unknown as { ChatMessage: { documentClass: { prototype: object } } }
+  ).ChatMessage;
+  let owner: object | null = documentClass.prototype;
+  while (owner && !Object.hasOwn(owner, 'visible')) owner = Object.getPrototypeOf(owner);
+  const inherited = owner && Object.getOwnPropertyDescriptor(owner, 'visible')?.get;
+  if (!inherited)
+    return logFeatureError('zeroHealth', new Error('ChatMessage#visible introuvable'));
+  Object.defineProperty(documentClass.prototype, 'visible', {
+    configurable: true,
+    get(this: { getFlag(scope: string, key: string): unknown }) {
+      if (!game.user!.isGM && this.getFlag(MODULE_ID, GM_ONLY_FLAG)) return false;
+      return inherited.call(this) as boolean;
+    },
+  });
+}
+
 export function restrictMessages(): void {
   const hooks = Hooks as unknown as { on(name: string, callback: (m: NewMessage) => void): void };
+  // Au `setup`, la classe des messages du système est en place dans CONFIG.
+  hooks.on('setup', hideVisibility);
   hooks.on('preCreateChatMessage', (message) => {
     if (!isRolledInjury(message) && !followsGmOnly(message)) return;
     message.updateSource({
