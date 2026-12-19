@@ -8,6 +8,7 @@
   deleted. Both can be turned off in the module settings.
 - Vigilant Stance: Dodge and Reactive Strike cost 1 less focus, shown in the consumption window, and a message says
   that switching to another stance is free. Can be turned off in the module settings.
+- Stances of the Stormlight Handbook: using the action now enters the stance and enables its effect.
 
 ### Français
 
@@ -15,6 +16,7 @@
   quand le combat est supprimé. Les deux se désactivent dans les réglages du module.
 - Posture Vigilant : *Dodge* et *Reactive Strike* coûtent 1 focus de moins, ce que montre la fenêtre de consommation,
   et un message signale que le passage à une autre posture est gratuit. Se désactive dans les réglages du module.
+- Postures du Stormlight Handbook : utiliser l'action fait maintenant prendre la posture et active son effet.
 
 ## 0.2.0
 
