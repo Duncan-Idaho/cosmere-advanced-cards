@@ -28,8 +28,9 @@ class ActorStub {
   unsetFlag = vi.fn(async (_: string, key: string) => {
     delete this.flags[key];
   });
-  toggleStatusEffect = vi.fn(async (...[id]: [string, object?]) => {
-    this.statuses.add(id);
+  toggleStatusEffect = vi.fn(async (id: string, options?: { active?: boolean }) => {
+    if (options?.active === false) this.statuses.delete(id);
+    else this.statuses.add(id);
   });
   rollInjury = vi.fn(async () => {});
 
@@ -310,6 +311,82 @@ describe('boutons', () => {
     const html = await new Message().renderHTML();
     expect(html.querySelectorAll(`button`)).toHaveLength(2);
     expect(created[0]!.flags[MODULE]).toBeDefined();
+  });
+});
+
+describe('retour au-dessus de 0', () => {
+  beforeEach(async () => {
+    await actor.setHealth(0);
+    actor.statuses.add('unconscious').add('prone');
+  });
+
+  it('propose de retirer Unconscious, et lui seul, aux propriétaires', async () => {
+    await actor.setHealth(3);
+    await actor.setHealth(5);
+    expect(created).toHaveLength(2);
+    expect(created[1]!.whisper).toEqual(['me', 'gm']);
+    expect(render(1).textContent).toContain('Kal <b> is back above 0 health.');
+    await click(render(1), 'wake');
+    expect([...actor.statuses]).toEqual(['prone']);
+  });
+
+  it('ne propose rien sans Unconscious, chez un autre client ou réglage désactivé', async () => {
+    await actor.setHealth(3, 'other');
+    actor.system.resources.hea.value = 0;
+    enabled = false;
+    await actor.setHealth(3);
+    enabled = true;
+    actor.system.resources.hea.value = 0;
+    actor.statuses.delete('unconscious');
+    await actor.setHealth(3);
+    expect(created).toHaveLength(1);
+  });
+
+  it('ne sert qu’une fois, même si l’état est reposé', async () => {
+    await actor.setHealth(3);
+    const stale = render(1);
+    await click(render(1), 'wake');
+    actor.statuses.add('unconscious');
+    expect(button(render(1), 'wake')!.disabled).toBe(true);
+    expect(button(render(1), 'wake')!.textContent).toContain('Unconscious removed');
+    await click(stale, 'wake');
+    expect(actor.toggleStatusEffect).toHaveBeenCalledTimes(1);
+  });
+
+  it('reste possible si le retrait échoue', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await actor.setHealth(3);
+    actor.toggleStatusEffect.mockRejectedValueOnce(new Error('refus'));
+    await click(render(1), 'wake');
+    expect(button(render(1), 'wake')!.disabled).toBe(false);
+    log.mockRestore();
+  });
+
+  it('est désactivée à 0 et après une chute plus récente', async () => {
+    await actor.setHealth(3);
+    await actor.setHealth(0);
+    expect(button(render(1), 'wake')!.disabled).toBe(true);
+    await actor.setHealth(3);
+    expect(button(render(1), 'wake')!.disabled).toBe(true);
+    expect(button(render(3), 'wake')!.disabled).toBe(false);
+  });
+
+  it('est redessinée avec les autres', async () => {
+    await actor.setHealth(3);
+    updateMessage.mockClear();
+    fire('deleteActiveEffect', {});
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(updateMessage).toHaveBeenCalledWith(messages[1]);
+  });
+
+  it('reste au MJ pour un PNJ, même soigné par un joueur', async () => {
+    actor.type = 'adversary';
+    await actor.setHealth(3);
+    expect(created[1]!.whisper).toEqual(['gm']);
+    expect(created[1]!.flags[MODULE]!.gmOnly).toBe(true);
+    expect(render(1).style.display).toBe('none');
+    user.isGM = true;
+    expect(button(render(1), 'wake')).not.toBeNull();
   });
 });
 

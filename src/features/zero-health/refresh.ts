@@ -3,7 +3,7 @@
  * changent.
  */
 import { MODULE_ID } from '../../constants';
-import { CARD_FLAG } from './card';
+import { CARD_FLAG, RECOVERY_FLAG } from './card';
 
 const RECENT = 30;
 
@@ -16,7 +16,8 @@ function redraw(): void {
   };
   const { chat } = ui as unknown as { chat?: { updateMessage(message: unknown): unknown } };
   for (const message of messages.contents.slice(-RECENT)) {
-    if (message.getFlag(MODULE_ID, CARD_FLAG)) void chat?.updateMessage(message);
+    const ours = [CARD_FLAG, RECOVERY_FLAG].some((flag) => message.getFlag(MODULE_ID, flag));
+    if (ours) void chat?.updateMessage(message);
   }
 }
 

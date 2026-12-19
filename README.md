@@ -69,6 +69,8 @@ A personal module, shared publicly in case it helps someone else. It is written 
   card. Damage taken at 0 health brings the card back with the injury roll only. The card shows the conditions already
   set or ignored by immunity, and its buttons are disabled once health is above 0 again. Nothing applies without a
   click.
+  Back above 0 (healing, undone damage, sheet), if Unconscious is still set, a small card with the same visibility
+  offers **Remove Unconscious**, usable once. Prone stays.
   Every NPC gets the same card, seen by the GM only, as are the injury roll made from it and its effect roll. It also offers **Defeated**,
   which does what the skull of the combat tracker does: the combatant is marked and the icon covers the token (the icon
   alone outside combat). Each unlinked token has its own card. The system's damage messages are unchanged.

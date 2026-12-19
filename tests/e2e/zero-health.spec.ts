@@ -1,4 +1,4 @@
-// Santé à 0 (#53, #54), par les gestes : la santé saisie sur la fiche, les boutons de la carte. Le MJ et le joueur.
+// Santé à 0 (#53, #54, #55), par les gestes : la santé saisie sur la fiche, les boutons de la carte. Le MJ et le joueur.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { moduleErrors } from './foundry';
@@ -53,7 +53,17 @@ const cards = (page: Page) =>
     };
   }, MODULE_ID);
 
-const cardButton = (page: Page, id: string, name: 'unconscious' | 'injury' | 'defeated') =>
+/** Les petites cartes du retour au-dessus de 0. */
+const recoveries = (page: Page) =>
+  page.evaluate(
+    (id) =>
+      (game.messages.contents as any[])
+        .filter((m) => m.flags[id]?.recovery)
+        .map((m) => m.id as string),
+    MODULE_ID,
+  );
+
+const cardButton = (page: Page, id: string, name: 'unconscious' | 'injury' | 'defeated' | 'wake') =>
   page.locator(`#chat [data-message-id="${id}"] button.cac-${name}`);
 
 async function prepare(gm: Page): Promise<void> {
@@ -148,6 +158,38 @@ test('le joueur : chute à 0 depuis la fiche, Unconscious, blessure', async ({ g
     await prepare(gm.page);
     await playFall(player.page, openSheetAsPlayer);
     expect((await cards(gm.page)).falls).toHaveLength(1);
+    expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
+    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
+  } finally {
+    await restore(gm.page, player.page);
+  }
+});
+
+test('dégâts annulés : la petite carte retire Unconscious, pas Prone', async ({ gm, player }) => {
+  try {
+    await prepare(gm.page);
+    await openChat(gm.page);
+    await gm.page.evaluate(async (name) => {
+      await game.actors.getName(name).applyDamage([{ amount: 40, type: 'keen' }]);
+    }, WORLD.character);
+    await expect.poll(() => cards(gm.page).then((c) => c.falls.length)).toBe(1);
+    const [fall] = (await cards(gm.page)).falls;
+    await cardButton(gm.page, fall!, 'unconscious').click();
+    await expect.poll(() => character(gm.page).then((c) => c.statuses)).toContain('prone');
+
+    // L'annulation depuis la carte de dégâts du système.
+    await gm.page.locator('#chat [data-action="undo"]:visible').click();
+    await expect.poll(() => character(gm.page).then((c) => c.health)).toBe(HEALTH);
+    await expect.poll(() => recoveries(gm.page).then((r) => r.length)).toBe(1);
+    const [recovery] = await recoveries(gm.page);
+    await expect(cardButton(gm.page, fall!, 'unconscious')).toBeDisabled();
+    await expect(cardButton(gm.page, fall!, 'injury')).toBeDisabled();
+
+    await openChat(player.page);
+    await cardButton(player.page, recovery!, 'wake').click();
+    await expect.poll(() => character(gm.page).then((c) => c.statuses)).toEqual(['prone']);
+    await expect(cardButton(gm.page, recovery!, 'wake')).toBeDisabled();
+    await gm.page.screenshot({ path: 'test-results/zero-health-retour.png' });
     expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
     expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
   } finally {
@@ -277,6 +319,37 @@ test('les PNJ : cartes et blessure pour le MJ seul, chaque bouton sur son jeton'
     );
     expect(shown.filter((type) => type !== 'taken')).toEqual([]);
     await player.page.screenshot({ path: 'test-results/zero-health-pnj-joueur.png' });
+
+    // Le joueur, à qui le PNJ est confié, le soigne : il est l'auteur de la petite carte et ne la voit pas.
+    const playerId = await player.page.evaluate(() => game.user.id as string);
+    const own = (level: number) =>
+      gm.page.evaluate(
+        async ({ name, user, level }) => {
+          await game.actors.getName(name).update({ [`ownership.${user}`]: level });
+        },
+        { name: WORLD.adversary, user: playerId, level },
+      );
+    await own(3);
+    try {
+      await expect
+        .poll(() =>
+          player.page.evaluate((id) => game.scenes.active.tokens.get(id).actor.isOwner, ids[1]!),
+        )
+        .toBe(true);
+      await player.page.evaluate(async (id) => {
+        await game.scenes.active.tokens.get(id).actor.update({ 'system.resources.hea.value': 2 });
+      }, ids[1]!);
+      await expect.poll(() => recoveries(gm.page).then((r) => r.length)).toBe(1);
+      const [recovery] = await recoveries(gm.page);
+      await expect
+        .poll(() => player.page.evaluate((id) => !!game.messages.get(id), recovery!))
+        .toBe(true);
+      await expect(player.page.locator(`[data-message-id="${recovery}"]:visible`)).toHaveCount(0);
+      await cardButton(gm.page, recovery!, 'wake').click();
+      await expect.poll(() => twins(gm.page, ids).then((t) => t[1]!.statuses)).toEqual(['prone']);
+    } finally {
+      await own(0);
+    }
     expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
     expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
   } finally {

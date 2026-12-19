@@ -40,6 +40,13 @@ export interface FallCard {
   injuryOnly: boolean;
 }
 
+/** Ce que retient la carte du retour au-dessus de 0 (flag `recovery` du message). */
+export interface RecoveryCard {
+  actor: string;
+  /** La chute dont le personnage se relève : une chute plus récente désactive la carte. */
+  fall: string | null;
+}
+
 export interface FallMessage {
   id: string;
   isContentVisible: boolean;

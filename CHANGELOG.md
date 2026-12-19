@@ -8,6 +8,7 @@
   apply the matching condition, adding levels of *Exhausted* to those present. Can be turned off in the module settings.
 - Health at 0: when a player character drops to 0 health, a card offers Unconscious (with Prone) and the injury roll,
   and damage taken at 0 offers the injury roll again. Can be turned off in the module settings.
+- Back above 0 health, a card offers to remove Unconscious (Prone stays).
 - Every NPC gets the same card, seen by the GM only along with its injury roll, with a *Defeated* button that does what
   the skull of the combat tracker does.
 - A Strike with the weapon held in the off hand costs 2 focus (1 with the Offhand trait), added by default to the
@@ -32,6 +33,7 @@
   réglages du module.
 - Santé à 0 : quand un personnage joueur tombe à 0 santé, une carte propose Unconscious (avec Prone) et le jet de
   blessure, et un dégât reçu à 0 propose à nouveau ce jet. Se désactive dans les réglages du module.
+- Au retour au-dessus de 0 santé, une carte propose de retirer Unconscious (Prone reste).
 - Tout PNJ a la même carte, visible du MJ seul comme son jet de blessure, avec un bouton « Vaincu » qui fait ce que fait
   le crâne du suivi de combat.
 - Une Strike avec l'arme tenue en main secondaire coûte 2 focus (1 avec le trait Offhand), ajoutés par défaut à la
