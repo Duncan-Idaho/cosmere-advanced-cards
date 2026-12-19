@@ -1,5 +1,17 @@
 # Release notes / Notes de version
 
+## À venir
+
+### English
+
+- Stances: the icon of the active stance's effect is shown on the token (Foundry 13), and stances end when the combat is
+  deleted. Both can be turned off in the module settings.
+
+### Français
+
+- Postures : l'icône de l'effet de la posture active est montrée sur le jeton (Foundry 13), et les postures prennent fin
+  quand le combat est supprimé. Les deux se désactivent dans les réglages du module.
+
 ## 0.2.0
 
 ### English

@@ -44,14 +44,16 @@ export async function rollSkillFromSheet(page: Page): Promise<string> {
   return id;
 }
 
-/** Ouvre le journal par son onglet : un clic sur l'onglet déjà actif replierait la barre latérale. */
-export async function openChat(page: Page): Promise<void> {
-  const open = await page.evaluate(() => {
+/** Ouvre un onglet de la barre latérale : un clic sur l'onglet déjà actif la replierait. */
+export async function openSidebarTab(page: Page, tab: string): Promise<void> {
+  const open = await page.evaluate((tab) => {
     const { sidebar } = (window as any).ui;
-    return sidebar.expanded && sidebar.tabGroups.primary === 'chat';
-  });
-  if (!open) await page.locator('#sidebar-tabs [data-tab="chat"]').click();
+    return sidebar.expanded && sidebar.tabGroups.primary === tab;
+  }, tab);
+  if (!open) await page.locator(`#sidebar-tabs [data-tab="${tab}"]`).click();
 }
+
+export const openChat = (page: Page): Promise<void> => openSidebarTab(page, 'chat');
 
 /** Utilise une action depuis la fiche : bouton d'utilisation, consommation, dialogue de jet. Rend la carte. */
 export async function useFromSheet(

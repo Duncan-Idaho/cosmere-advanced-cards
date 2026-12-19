@@ -40,5 +40,9 @@
   "cosmere-advanced-cards.heal.warnings.selfWithoutDisadvantage": "To treat yourself, target your own token before using the action: the test has a disadvantage.",
   "cosmere-advanced-cards.heal.warnings.unconscious": "{name} is unconscious and cannot be treated.",
   "cosmere-advanced-cards.heal.warnings.notOwner": "You cannot change {name}. Ask the GM to click the button.",
-  "cosmere-advanced-cards.heal.warnings.noRecoveryDie": "{name} has no recovery die."
+  "cosmere-advanced-cards.heal.warnings.noRecoveryDie": "{name} has no recovery die.",
+  "cosmere-advanced-cards.settings.stances.name": "Stances",
+  "cosmere-advanced-cards.settings.stances.hint": "Shows the icon of the active stance's effect on the token. Off: system behaviour.",
+  "cosmere-advanced-cards.settings.stancesEndWithCombat.name": "End stances with combat",
+  "cosmere-advanced-cards.settings.stancesEndWithCombat.hint": "When a combat is deleted, ends the stance of its combatants, like \"End Stance\". No effect if stances are turned off."
 }
