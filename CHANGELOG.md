@@ -4,6 +4,8 @@
 
 ### English
 
+- Injury cards (except death) have an *Effect roll* button for the owner and the GM, once per card; the result offers to
+  apply the matching condition, adding levels of *Exhausted* to those present. Can be turned off in the module settings.
 - A Strike with the weapon held in the off hand costs 2 focus (1 with the Offhand trait), added by default to the
   consumption window, where it can be changed or unchecked. Can be turned off in the module settings.
 - Stances: the icon of the active stance's effect is shown on the token (Foundry 13), and stances end when the combat is
@@ -21,6 +23,9 @@
 
 ### Français
 
+- Les cartes de blessure (sauf la mort) ont un bouton « Jet d'effet » pour le propriétaire et le MJ, une fois par carte ;
+  le résultat propose de poser l'état, en ajoutant les niveaux d'*Exhausted* à ceux présents. Se désactive dans les
+  réglages du module.
 - Une Strike avec l'arme tenue en main secondaire coûte 2 focus (1 avec le trait Offhand), ajoutés par défaut à la
   fenêtre de consommation, où le montant peut être changé ou décoché. Se désactive dans les réglages du module.
 - Postures : l'icône de l'effet de la posture active est montrée sur le jeton (Foundry 13), et les postures prennent fin
