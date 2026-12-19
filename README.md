@@ -18,6 +18,11 @@ A personal module, shared publicly in case it helps someone else. It is written 
   the split to the character, up to their maximums. It replaces the apply buttons of the *Recover* card, so the
   character is not healed twice. On by default. The panel is shown to the owner of the character who rolled, and to the
   GM.
+- **Reroll the plot die alone** (on by default): hovering a card with a plot die shows an icon next to the total, which
+  rerolls only that die, for talents such as *Opportunist*. It is independent of the system's advantage and
+  disadvantage icons. The same card is updated: total, opportunities, complications, targets and focus
+  buttons follow; the d20 and damage stay; the old result remains in the roll details, marked as rerolled. Shown to the
+  author of the roll and to the GM. Focus already given or taken by a button is not reverted.
 - **Focus buttons on cards**, enabled by default: +1 when a roll has an opportunity, -1 when it has a complication, and
   -1, -2 or -4 when the card has targets (resisting influence; -2 and -4 can be turned off in the module settings). The
   buttons sit with the system's: in the damage section of an attack card, under the total of a skill test, under the
