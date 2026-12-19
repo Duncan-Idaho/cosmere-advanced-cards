@@ -4,7 +4,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { moduleErrors } from './foundry';
-import { openChat, tokenPoint } from './gestures';
+import { openChat, openSheet } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 async function takeStance(gm: Page, player: Page, stance: string): Promise<void> {
@@ -47,15 +47,6 @@ async function restore(gm: Page, player: Page): Promise<void> {
 }
 
 const messageCount = (page: Page) => page.evaluate(() => game.messages.size as number);
-
-async function openSheet(page: Page): Promise<Locator> {
-  const { x, y } = await tokenPoint(page, WORLD.character);
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.dblclick(x, y);
-  const sheet = page.locator('.application.sheet.actor');
-  await expect(sheet).toBeVisible();
-  return sheet;
-}
 
 /** L'identifiant de la carte arrivée après `before`, la fiche fermée. */
 async function newCard(page: Page, sheet: Locator, before: number): Promise<string> {

@@ -1,5 +1,5 @@
 // Gestes du joueur partagés par les bancs : cibler un jeton, jeter une compétence depuis la fiche.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect } from './fixtures';
 import { waitForReady } from './foundry';
 import { WORLD } from './world';
@@ -11,6 +11,22 @@ export const tokenPoint = (page: Page, name: string) =>
     const { x, y } = canvas.clientCoordinatesFromCanvas(token.center);
     return { x: x as number, y: y as number };
   }, name);
+
+/**
+ * Ouvre la fiche par un double clic sur le jeton. Sur un poste chargé, les deux clics sont trop espacés pour que Foundry
+ * y voie un double clic : on le refait.
+ */
+export async function openSheet(page: Page, name: string = WORLD.character): Promise<Locator> {
+  const { x, y } = await tokenPoint(page, name);
+  const sheet = page.locator('.application.sheet.actor');
+  // Foundry ne voit le jeton survolé qu'après un mouvement de la souris.
+  await page.mouse.move(x, y, { steps: 5 });
+  await expect(async () => {
+    if (!(await sheet.isVisible())) await page.mouse.dblclick(x, y);
+    await expect(sheet).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
+  return sheet;
+}
 
 export const targetNames = (page: Page) =>
   page.evaluate(() => [...game.user.targets].map((token: any) => token.name as string));
