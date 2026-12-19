@@ -36,6 +36,12 @@ const focusAmounts = (page: Page, messageId: string) =>
     .locator('[data-cac-focus]')
     .evaluateAll((all) => all.map((b) => (b as HTMLElement).dataset.cacFocus));
 
+/** L'icône n'est cliquable qu'au survol de la carte, comme au joueur. */
+async function rerollClick(page: Page, messageId: string): Promise<void> {
+  await card(page, messageId).locator('.message-content').hover();
+  await card(page, messageId).locator('button.cac-reroll-plot').click();
+}
+
 async function say(page: Page, command: string): Promise<string> {
   await openChat(page);
   const before = await page.evaluate(() => game.messages.size as number);
@@ -111,7 +117,7 @@ test('test avec dé d’intrigue : seul le dé change, la carte et ses boutons s
     // Opportunité : relancée par le MJ, +1 apparaît, le bonus disparaît, l'ancien reste affiché relancé.
     await openChat(gm.page);
     await fixDice(gm.page, 0.01);
-    await card(gm.page, id).locator('button.cac-reroll-plot').click();
+    await rerollClick(gm.page, id);
     await expect.poll(async () => (await rolled(player.page, id)).plot.length).toBe(3);
     expect((await rolled(player.page, id)).total).toBe(before.total);
     await expect(total).toHaveClass(/opportunity/);
@@ -132,7 +138,7 @@ test('dé d’intrigue seul ; pas de bouton sur le jet d’un autre', async ({ g
     const id = await say(player.page, '/r 1dp');
     expect((await rolled(player.page, id)).total).toBe(2);
     await fixDice(player.page, 0.01);
-    await card(player.page, id).locator('button.cac-reroll-plot').click();
+    await rerollClick(player.page, id);
     await expect.poll(async () => (await rolled(gm.page, id)).total).toBe(0);
     await expect.poll(() => focusAmounts(player.page, id)).toEqual(['1']);
 
