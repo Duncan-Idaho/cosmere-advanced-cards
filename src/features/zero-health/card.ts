@@ -12,20 +12,22 @@ import {
   type FallCard,
   type FallMessage,
   type FallStatus,
+  type RecoveryCard,
 } from './system';
 
 export const CARD_FLAG = 'zeroHealth';
+export const RECOVERY_FLAG = 'recovery';
 
 const key = (name: string) => `${MODULE_ID}.zeroHealth.${name}`;
 const text = (name: string, data?: Record<string, string>) =>
   data ? game.i18n!.format(key(name), data) : game.i18n!.localize(key(name));
 
-/** La carte : pour les propriétaires du personnage (le MJ possède tout), pour le MJ seul si c'est un PNJ. */
-export async function postCard(actor: FallActor, card: FallCard): Promise<void> {
+/** Une carte : pour les propriétaires du personnage (le MJ possède tout), pour le MJ seul si c'est un PNJ. */
+async function post(actor: FallActor, line: string, flags: object): Promise<void> {
   const content = document.createElement('div');
   content.className = 'chat-card cac-zero-health';
   const title = document.createElement('p');
-  title.textContent = text(card.injuryOnly ? 'hit' : 'fallen', { name: actor.name });
+  title.textContent = text(line, { name: actor.name });
   content.append(title);
 
   const users = (game as unknown as { users: Iterable<{ id: string }> }).users;
@@ -36,13 +38,22 @@ export async function postCard(actor: FallActor, card: FallCard): Promise<void> 
     whisper: gmOnly
       ? gmIds()
       : [...users].filter((u) => actor.testUserPermission(u, 'OWNER')).map((u) => u.id),
-    flags: { [MODULE_ID]: { [CARD_FLAG]: card, ...(gmOnly && { [GM_ONLY_FLAG]: true }) } },
+    flags: { [MODULE_ID]: { ...flags, ...(gmOnly && { [GM_ONLY_FLAG]: true }) } },
   } as never);
 }
 
+export const postCard = (actor: FallActor, card: FallCard) =>
+  post(actor, card.injuryOnly ? 'hit' : 'fallen', { [CARD_FLAG]: card });
+
+export const postRecoveryCard = (actor: FallActor, card: RecoveryCard) =>
+  post(actor, 'recovered', { [RECOVERY_FLAG]: card });
+
+/** La chute de la carte est toujours la dernière du personnage. */
+const latest = (actor: FallActor, { fall }: { fall: string | null }) =>
+  ((actor.getFlag(MODULE_ID, 'fall') as string | undefined) ?? null) === fall;
+
 const fallen = (actor: FallActor, card: FallCard) =>
-  actor.system.resources.hea.value <= 0 &&
-  ((actor.getFlag(MODULE_ID, 'fall') as string | undefined) ?? null) === card.fall;
+  actor.system.resources.hea.value <= 0 && latest(actor, card);
 
 const immune = (actor: FallActor, status: FallStatus) =>
   !!actor.system.immunities?.condition?.[status];
@@ -100,6 +111,49 @@ function button(
   return element;
 }
 
+/** Le bouton de la petite carte ne sert qu'une fois : noté sur le personnage, comme les jets. */
+const removedKey = (message: FallMessage) => `recoveries.${message.id}`;
+
+const removable = (actor: FallActor, message: FallMessage, card: RecoveryCard) =>
+  actor.system.resources.hea.value > 0 &&
+  latest(actor, card) &&
+  actor.statuses.has('unconscious') &&
+  !actor.getFlag(MODULE_ID, removedKey(message));
+
+/** *Prone* reste : se relever est un geste du personnage. */
+async function wakeUp(message: FallMessage, actor: FallActor): Promise<void> {
+  await actor.setFlag(MODULE_ID, removedKey(message), true);
+  try {
+    await actor.toggleStatusEffect('unconscious', { active: false });
+  } catch (error) {
+    await actor.unsetFlag(MODULE_ID, removedKey(message));
+    throw error;
+  }
+}
+
+function drawRecovery(
+  message: FallMessage,
+  section: Element,
+  actor: FallActor,
+  card: RecoveryCard,
+) {
+  const used = !!actor.getFlag(MODULE_ID, removedKey(message));
+  section.append(
+    button(
+      message,
+      {
+        name: 'wake',
+        icon: 'fa-bed',
+        label: text(used ? 'unconsciousRemoved' : 'removeUnconscious'),
+      },
+      removable(actor, message, card),
+      async () => {
+        if (removable(actor, message, card)) await wakeUp(message, actor);
+      },
+    ),
+  );
+}
+
 /** Ce qui est déjà vrai du personnage, posé par la carte ou à la main. */
 function statusLines(actor: FallActor): HTMLElement[] {
   const lines = FALL_STATUSES.flatMap((status) => {
@@ -117,11 +171,15 @@ function statusLines(actor: FallActor): HTMLElement[] {
 
 export function drawCard(message: FallMessage, html: HTMLElement): void {
   if (hideFromPlayers(message, html)) return;
-  const card = message.getFlag(MODULE_ID, CARD_FLAG) as FallCard | undefined;
-  const section = card && message.isContentVisible && html.querySelector('.cac-zero-health');
-  if (!card || !section) return;
-  const actor = actorFromUuid(card.actor);
+  const fall = message.getFlag(MODULE_ID, CARD_FLAG) as FallCard | undefined;
+  const recovery = message.getFlag(MODULE_ID, RECOVERY_FLAG) as RecoveryCard | undefined;
+  const flag = fall ?? recovery;
+  const section = flag && message.isContentVisible && html.querySelector('.cac-zero-health');
+  if (!flag || !section) return;
+  const actor = actorFromUuid(flag.actor);
   if (!actor?.isOwner) return;
+  if (recovery) return drawRecovery(message, section, actor, recovery);
+  const card = fall!;
 
   const active = fallen(actor, card);
   if (!card.injuryOnly) {

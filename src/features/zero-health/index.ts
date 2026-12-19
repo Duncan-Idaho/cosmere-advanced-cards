@@ -1,11 +1,11 @@
 /**
  * Santé à 0 (#53, #54) : la carte du personnage joueur, avec « Unconscious » et le jet de blessure ; celle du PNJ, pour
- * le MJ seul, avec « Vaincu » en plus.
+ * le MJ seul, avec « Vaincu » en plus. Au retour au-dessus de 0, une petite carte propose de retirer *Unconscious* (#55).
  */
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
 import { drawCard } from './card';
-import { detectFall, detectHit, rememberHealth } from './detect';
+import { detectChange, detectHit, rememberHealth } from './detect';
 import { restrictMessages } from './gm-only';
 import { watchCards } from './refresh';
 import { SYSTEM_ID, type FallActor, type FallMessage } from './system';
@@ -38,7 +38,7 @@ export function register(): void {
     if (isActive()) rememberHealth(actor, options);
   });
   on('updateActor', (actor: FallActor, _changes: object, options: object, userId: string) => {
-    if (isActive()) void detectFall(actor, options, userId).catch(report);
+    if (isActive()) void detectChange(actor, options, userId).catch(report);
   });
   on(`${SYSTEM_ID}.applyDamage`, (actor: FallActor, damage: never) => {
     if (isActive()) void detectHit(actor, damage).catch(report);
