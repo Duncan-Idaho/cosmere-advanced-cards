@@ -44,10 +44,7 @@ export async function rollSkillFromSheet(
   page: Page,
   { raiseStakes = false }: { raiseStakes?: boolean } = {},
 ): Promise<string> {
-  const { x, y } = await tokenPoint(page, WORLD.character);
-  await page.mouse.dblclick(x, y);
-  const sheet = page.locator('.application.sheet.actor');
-  await expect(sheet).toBeVisible();
+  const sheet = await openSheet(page);
 
   const before = await page.evaluate(() => game.messages.size as number);
   await sheet.locator('[data-action="roll-skill"]:visible').first().click();

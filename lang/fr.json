@@ -75,6 +75,8 @@
   "cosmere-advanced-cards.rolls.disadvantage.card.on.damage": "{name} : désavantage sur un dé de dégâts.",
   "cosmere-advanced-cards.rolls.disadvantage.card.elsewhere": "{name} donne un désavantage, pas posé : le d20 en avait déjà un. Choisissez un autre dé.",
   "cosmere-advanced-cards.rolls.disadvantage.cancelled": "{name} : son désavantage annule un avantage.",
+  "cosmere-advanced-cards.rolls.penalty.dialog": "{name} : −{value} au résultat du test.",
+  "cosmere-advanced-cards.rolls.penalty.card": "{name} : −{value} au résultat du test.",
   "cosmere-advanced-cards.rolls.opportunity": "{name} : opportunité dès {value} sur le d20.",
   "cosmere-advanced-cards.rolls.conditions.restrained": "{name} : le désavantage ne vaut pas pour un test visant à s'échapper ; retirez-le dans ce cas.",
   "cosmere-advanced-cards.rolls.conditions.disoriented": "{name} : au MJ de juger si ce test dépend des sens (désavantage).",

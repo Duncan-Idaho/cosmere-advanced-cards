@@ -1,9 +1,9 @@
-/** Ce que les états apportent à un jet (#67) : ceux de l'acteur qui le lance et *Prone* sur ses cibles. */
+/** Ce que les états apportent à un jet (#66, #67) : ceux de l'acteur qui le lance et *Prone* sur ses cibles. */
 import { MODULE_ID } from '../../constants';
 import type { RollContext, RollItem, RollProvider, RollSource } from '../../roll-sources';
-import { hasCondition } from './state';
+import { exhaustedLevel, hasCondition } from './state';
 
-type Status = 'restrained' | 'empowered' | 'disoriented' | 'prone' | 'focused';
+type Status = 'exhausted' | 'restrained' | 'empowered' | 'disoriented' | 'prone' | 'focused';
 
 interface TargetToken {
   actor?: { statuses: Set<string> } | null;
@@ -70,5 +70,7 @@ export const conditionSources: RollProvider = (context) => {
   }
   const prone = proneSource(context);
   if (prone) sources.push(prone);
+  const level = exhaustedLevel(actor);
+  if (level > 0) sources.push({ name: nameOf('exhausted'), penalty: level });
   return sources;
 };

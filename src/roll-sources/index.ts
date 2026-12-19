@@ -11,6 +11,7 @@ import {
   type RollItem,
 } from './rolls';
 
+export { installPenaltyFloor } from './penalty';
 export { showSources, type SourcesMessage } from './card';
 export {
   addRollProvider,

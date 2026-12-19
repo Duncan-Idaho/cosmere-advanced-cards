@@ -47,6 +47,18 @@ describe('module construit', () => {
     vi.stubGlobal('CONFIG', {
       ChatMessage: { documentClass: ChatMessageStub },
       Actor: { documentClass: class {} },
+      Dice: {
+        rolls: [
+          class {
+            get total() {
+              return 0;
+            }
+            get hasRolledOpportunity() {
+              return false;
+            }
+          },
+        ],
+      },
     });
     await import(pathToFileURL(join(outDir, 'cosmere-advanced-cards.js')).href);
     call('init');

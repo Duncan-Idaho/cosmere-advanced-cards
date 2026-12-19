@@ -9,6 +9,7 @@
  */
 import { logFeatureError } from '../features/log';
 import { readModes, showInDialog, type ConfigurationDialog } from './dialog';
+import { applyPenalties } from './penalty';
 import { addDisadvantage, combine, keepPlaced, type Mode, type Modes, type Sense } from './rules';
 import type { RollOptions, RollState, SourceState } from './state';
 
@@ -44,6 +45,8 @@ export interface RollSource {
   opportunity?: number | undefined;
   /** Clé de traduction d'un message à montrer, qui reçoit `{name}`. */
   message?: string | undefined;
+  /** Retranché du résultat du test, qui ne descend pas sous 0. */
+  penalty?: number | undefined;
 }
 
 export type RollProvider = (context: RollContext) => RollSource[];
@@ -108,7 +111,7 @@ function collect(
   const sources: SourceState[] = [];
   for (const [from, provider] of providers) {
     try {
-      for (const { name, mode, opportunity, message } of provider({ ...context, actor })) {
+      for (const { name, mode, opportunity, message, penalty } of provider({ ...context, actor })) {
         sources.push({
           from,
           name,
@@ -116,6 +119,7 @@ function collect(
           effect: mode && { mode, outcome: 'applied' },
           opportunity: opportunity === undefined ? undefined : { value: opportunity },
           message,
+          penalty: penalty === undefined ? undefined : { value: penalty },
         });
       }
     } catch (error) {
@@ -158,6 +162,7 @@ function finalize(roll: D20, state: RollState): void {
     if (source.opportunity) thresholds.push(source.opportunity.value);
   }
   if (thresholds.length) roll.options.opportunity = Math.min(...thresholds);
+  applyPenalties(roll, state.sources);
 
   if (!state.sources.some(({ effect }) => effect)) return;
   const modes = modesOf(roll);
