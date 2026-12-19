@@ -47,6 +47,10 @@ A personal module, shared publicly in case it helps someone else. It is written 
   attacker. Vinestance: after a melee attack, an Athletics test against the attacker's Cognitive defense; on a success,
   the card offers the focus loss (pushing is done by hand). The attack is compared with the Physical defense. With
   Advanced Encounters, only while a reaction is left.
+- **Injury effect roll** (on by default): an injury card, unless the result is death, gets an *Effect roll* button for
+  the owner of the character and the GM, once per card. It rolls the system's injury effects table with the visibility
+  of the injury card, and the result offers a button that applies the condition (*Exhausted* levels add up). The result
+  that leaves one hand has no condition. The roll is never forced: the effect can still be chosen by hand.
 - **Heal with Medicine** (on by default):
   - an action, **Treat (Medicine)**, in the module compendium: 2 focus, a DC 15 Medicine test, and a healing button on
     the card that restores as much health as the healer's ranks in Medicine. Without a rank in Medicine, the actor sheet
@@ -65,7 +69,7 @@ A personal module, shared publicly in case it helps someone else. It is written 
   card. Damage taken at 0 health brings the card back with the injury roll only. The card shows the conditions already
   set or ignored by immunity, and its buttons are disabled once health is above 0 again. Nothing applies without a
   click.
-  Every NPC gets the same card, seen by the GM only, as is the injury roll made from it. It also offers **Defeated**,
+  Every NPC gets the same card, seen by the GM only, as are the injury roll made from it and its effect roll. It also offers **Defeated**,
   which does what the skull of the combat tracker does: the combatant is marked and the icon covers the token (the icon
   alone outside combat). Each unlinked token has its own card. The system's damage messages are unchanged.
 

@@ -4,6 +4,8 @@
 
 ### English
 
+- Injury cards (except death) have an *Effect roll* button for the owner and the GM, once per card; the result offers to
+  apply the matching condition, adding levels of *Exhausted* to those present. Can be turned off in the module settings.
 - Health at 0: when a player character drops to 0 health, a card offers Unconscious (with Prone) and the injury roll,
   and damage taken at 0 offers the injury roll again. Can be turned off in the module settings.
 - Every NPC gets the same card, seen by the GM only along with its injury roll, with a *Defeated* button that does what
@@ -25,6 +27,9 @@
 
 ### Français
 
+- Les cartes de blessure (sauf la mort) ont un bouton « Jet d'effet » pour le propriétaire et le MJ, une fois par carte ;
+  le résultat propose de poser l'état, en ajoutant les niveaux d'*Exhausted* à ceux présents. Se désactive dans les
+  réglages du module.
 - Santé à 0 : quand un personnage joueur tombe à 0 santé, une carte propose Unconscious (avec Prone) et le jet de
   blessure, et un dégât reçu à 0 propose à nouveau ce jet. Se désactive dans les réglages du module.
 - Tout PNJ a la même carte, visible du MJ seul comme son jet de blessure, avec un bouton « Vaincu » qui fait ce que fait

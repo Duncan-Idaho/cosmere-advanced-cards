@@ -10,3 +10,4 @@ declare const ChatMessage: any;
 declare const foundry: any;
 declare const ui: any;
 declare const Combat: any;
+declare const CONFIG: any;

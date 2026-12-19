@@ -237,6 +237,11 @@ test('les PNJ : cartes et blessure pour le MJ seul, chaque bouton sur son jeton'
     await expect.poll(() => twins(gm.page, ids).then((t) => t[1]!.statuses)).toContain('prone');
     expect((await twins(gm.page, ids))[0]!.statuses).toEqual(['dead']);
 
+    // 20 au d20 : la blessure n'est pas la mort, sa carte propose le jet d'effet.
+    const random = await gm.page.evaluateHandle(() => CONFIG.Dice.randomUniform);
+    await gm.page.evaluate(() => {
+      CONFIG.Dice.randomUniform = () => 0.01;
+    });
     await cardButton(gm.page, second!, 'injury').click();
     await expect.poll(() => cards(gm.page).then((c) => c.injuries)).toBe(1);
     const injury = await gm.page.evaluate(() => {
@@ -248,10 +253,17 @@ test('les PNJ : cartes et blessure pour le MJ seul, chaque bouton sur son jeton'
     expect(injury.token).toBe(ids[1]);
     const line = (page: Page, id: string) => page.locator(`#chat [data-message-id="${id}"]`);
     await expect(line(gm.page, injury.id)).toBeVisible();
+    const count = await gm.page.evaluate(() => game.messages.size as number);
+    await line(gm.page, injury.id).locator('.cac-injury-roll').click();
+    await expect.poll(() => gm.page.evaluate(() => game.messages.size as number)).toBe(count + 1);
+    const effect = await gm.page.evaluate(() => game.messages.contents.at(-1).id as string);
+    await gm.page.evaluate((original) => {
+      CONFIG.Dice.randomUniform = original;
+    }, random);
     await gm.page.screenshot({ path: 'test-results/zero-health-pnj-mj.png' });
 
     // Chez le joueur, ni carte ni jet : seuls les messages de dégâts du système s'affichent.
-    for (const id of [first!, second!, injury.id]) {
+    for (const id of [first!, second!, injury.id, effect]) {
       await expect.poll(() => player.page.evaluate((id) => !!game.messages.get(id), id)).toBe(true);
       await expect(player.page.locator(`[data-message-id="${id}"]:visible`)).toHaveCount(0);
     }
