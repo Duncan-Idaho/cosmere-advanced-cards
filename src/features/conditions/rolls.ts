@@ -3,7 +3,7 @@ import { MODULE_ID } from '../../constants';
 import type { RollContext, RollItem, RollProvider, RollSource } from '../../roll-sources';
 import { hasCondition } from './state';
 
-type Status = 'restrained' | 'empowered' | 'disoriented' | 'prone';
+type Status = 'restrained' | 'empowered' | 'disoriented' | 'prone' | 'focused';
 
 interface TargetToken {
   actor?: { statuses: Set<string> } | null;
@@ -14,7 +14,7 @@ interface TargetToken {
 const UNARMED = ['unarmed-attack', 'strike-unarmed'];
 
 /** Le nom que le système donne à l'état. */
-function nameOf(status: Status): string {
+export function nameOf(status: Status): string {
   const { COSMERE } = CONFIG as unknown as {
     COSMERE?: { statuses?: Record<string, { label?: string }> };
   };
