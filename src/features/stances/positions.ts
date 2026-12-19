@@ -1,13 +1,14 @@
 /**
  * Postures de position (#40) : rappel de l'action gratuite de Flame et de Wind, message de Stone. Le MJ actif lit la
- * scène et écrit les messages ; rien n'est interdit ni décompté.
+ * scène et écrit les messages ; rien n'est interdit ni décompté ici (le bouton du rappel : `encounters.ts`).
  *
  * Un rappel ne part qu'en combat, une fois par personnage et par round (chacun n'y joue qu'un tour, et le système ne
  * désigne pas de tour courant).
  */
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
-import { flurry, stoneGuards, type Piece } from './position-rules';
+import type { Flurry } from './encounters';
+import { enemiesInReach, flurry, stoneGuards, type Piece } from './position-rules';
 import { currentStance, type StanceActor } from './stance';
 
 const SETTING = 'stancesPositions';
@@ -155,10 +156,10 @@ export async function remind(): Promise<void> {
       const entries = board(token.parent);
       const self = entries.get(token.id);
       if (!self) continue;
-      const stance = flurry(
-        self.piece,
-        [...entries.values()].map((entry) => entry.piece).filter((other) => other.id !== token.id),
-      );
+      const others = [...entries.values()]
+        .map((entry) => entry.piece)
+        .filter((other) => other.id !== token.id);
+      const stance = flurry(self.piece, others);
       if (!stance) continue;
       const actor = token.actor;
       const key = `${combat.id}:${combat.round}:${actor.uuid}`;
@@ -167,7 +168,18 @@ export async function remind(): Promise<void> {
       const whisper = users()
         .filter((user) => user.isGM || actor.testUserPermission(user, 'OWNER'))
         .map((user) => user.id);
-      await post(stance, { name: token.name }, token, whisper, { reminder: key });
+      // Gardé pour le bouton de l'action réservée (`encounters.ts`).
+      const data: Flurry = {
+        stance,
+        combat: combat.id,
+        round: combat.round,
+        token: token.id,
+        enemies: enemiesInReach(self.piece, others).map(({ id }) => ({
+          id,
+          name: entries.get(id)!.token.name,
+        })),
+      };
+      await post(stance, { name: token.name }, token, whisper, { reminder: key, flurry: data });
     }
   }
 }

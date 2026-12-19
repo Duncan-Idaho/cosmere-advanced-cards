@@ -36,6 +36,9 @@ const areEnemies = (a: Piece, b: Piece) => a.disposition * b.disposition === -1;
 const areAllies = (a: Piece, b: Piece) =>
   a.id !== b.id && a.disposition === b.disposition && Math.abs(a.disposition) === 1;
 
+export const enemiesInReach = (self: Piece, others: readonly Piece[]): Piece[] =>
+  others.filter((other) => areEnemies(self, other) && inReach(self, other));
+
 export type FlurryStance = 'flamestance' | 'windstance';
 
 /**
@@ -43,7 +46,7 @@ export type FlurryStance = 'flamestance' | 'windstance';
  * allié à portée de cet ennemi ni du personnage. Wind : au moins deux ennemis à portée.
  */
 export function flurry(self: Piece, others: readonly Piece[]): FlurryStance | null {
-  const enemies = others.filter((other) => areEnemies(self, other) && inReach(self, other));
+  const enemies = enemiesInReach(self, others);
   if (self.stance === 'windstance') return enemies.length >= 2 ? 'windstance' : null;
   if (self.stance !== 'flamestance' || enemies.length !== 1) return null;
   const enemy = enemies[0]!;

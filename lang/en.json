@@ -63,7 +63,7 @@
   "cosmere-advanced-cards.stances.vigilant.reason": "{name} is in Vigilant Stance: this action costs 1 less focus.",
   "cosmere-advanced-cards.stances.vigilant.freeChange": "{name} leaves Vigilant Stance: this stance change is free.",
   "cosmere-advanced-cards.settings.stancesPositions.name": "Stance position reminders",
-  "cosmere-advanced-cards.settings.stancesPositions.hint": "Flamestance and Windstance: once per round, reminds of the free action when token positions seem to allow it. Stonestance: tells the GM and the attacker about the surcharge. Nothing is blocked or counted. No effect if stances are turned off.",
+  "cosmere-advanced-cards.settings.stancesPositions.hint": "Flamestance and Windstance: once per round, reminds of the free action when token positions seem to allow it. Stonestance: tells the GM and the attacker about the surcharge. With Advanced Encounters (fork), the reminder has a button that reserves this action. Stonestance counts and blocks nothing. No effect if stances are turned off.",
   "cosmere-advanced-cards.stances.positions.flamestance": "{name}: the free action of Flamestance seems to be available (a single enemy in reach, no ally nearby).",
   "cosmere-advanced-cards.stances.positions.windstance": "{name}: the free action of Windstance seems to be available (at least two enemies in reach).",
   "cosmere-advanced-cards.stances.positions.stonestance": "Stonestance of {guard}: the attack of {attacker} against {allies} seems to cost extra. Nothing is counted automatically.",
@@ -109,5 +109,13 @@
   "cosmere-advanced-cards.zeroHealth.present.unconscious": "Already Unconscious.",
   "cosmere-advanced-cards.zeroHealth.present.prone": "Already Prone.",
   "cosmere-advanced-cards.zeroHealth.immune.unconscious": "Immune to Unconscious.",
-  "cosmere-advanced-cards.zeroHealth.immune.prone": "Immune to Prone."
+  "cosmere-advanced-cards.zeroHealth.immune.prone": "Immune to Prone.",
+  "cosmere-advanced-cards.stances.flurry.flamestance.name": "Flamestance",
+  "cosmere-advanced-cards.stances.flurry.windstance.name": "Windstance",
+  "cosmere-advanced-cards.stances.flurry.flamestance.button": "Reserve the free action",
+  "cosmere-advanced-cards.stances.flurry.windstance.button": "Reserve the free action",
+  "cosmere-advanced-cards.stances.flurry.flamestance.reserved": "Free action reserved",
+  "cosmere-advanced-cards.stances.flurry.windstance.reserved": "Free action reserved",
+  "cosmere-advanced-cards.stances.flurry.flamestance.restriction": "Only for Gain Advantage, or an attack against {enemies}. Lost at the start of your next turn.",
+  "cosmere-advanced-cards.stances.flurry.windstance.restriction": "Only for Disengage, or an attack against at least one of: {enemies}. Lost at the start of your next turn."
 }

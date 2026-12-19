@@ -1,6 +1,7 @@
 // Gestes du joueur partagés par les bancs : cibler un jeton, jeter une compétence depuis la fiche.
 import type { Page } from '@playwright/test';
 import { expect } from './fixtures';
+import { waitForReady } from './foundry';
 import { WORLD } from './world';
 
 /** Le point de l'écran où se trouve le centre d'un jeton. */
@@ -100,4 +101,20 @@ export async function useFromSheet(
   await sheet.locator('[data-action="close"]').click();
   await expect(sheet).toHaveCount(0);
   return id;
+}
+
+export const ENCOUNTERS = 'cosmere-advanced-encounters';
+
+/** Active ou coupe Advanced Encounters et ce qu'il demande, puis recharge la page du MJ. */
+export async function toggleEncounters(gm: Page, active: boolean): Promise<void> {
+  await gm.evaluate(
+    async ({ ids, active }) => {
+      const configuration = { ...game.settings.get('core', 'moduleConfiguration') };
+      for (const id of ids) if (game.modules.get(id)) configuration[id] = active;
+      await game.settings.set('core', 'moduleConfiguration', configuration);
+    },
+    { ids: ['socketlib', 'lib-wrapper', ENCOUNTERS], active },
+  );
+  await gm.reload();
+  await waitForReady(gm);
 }

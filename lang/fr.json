@@ -63,7 +63,7 @@
   "cosmere-advanced-cards.stances.vigilant.reason": "{name} est en posture Vigilant : cette action coûte 1 focus de moins.",
   "cosmere-advanced-cards.stances.vigilant.freeChange": "{name} quitte la posture Vigilant : ce changement de posture est gratuit.",
   "cosmere-advanced-cards.settings.stancesPositions.name": "Rappels de position des postures",
-  "cosmere-advanced-cards.settings.stancesPositions.hint": "Flamestance et Windstance : une fois par round, rappelle l'action gratuite quand la position des jetons semble le permettre. Stonestance : signale le surcoût au MJ et à l'attaquant. Rien n'est interdit ni décompté. Sans effet si les postures sont désactivées.",
+  "cosmere-advanced-cards.settings.stancesPositions.hint": "Flamestance et Windstance : une fois par round, rappelle l'action gratuite quand la position des jetons semble le permettre. Stonestance : signale le surcoût au MJ et à l'attaquant. Avec Advanced Encounters (fork), le rappel a un bouton qui réserve cette action. Stonestance ne décompte ni n'interdit rien. Sans effet si les postures sont désactivées.",
   "cosmere-advanced-cards.stances.positions.flamestance": "{name} : l'action gratuite de Flamestance semble disponible (un seul ennemi à portée, aucun allié autour).",
   "cosmere-advanced-cards.stances.positions.windstance": "{name} : l'action gratuite de Windstance semble disponible (au moins deux ennemis à portée).",
   "cosmere-advanced-cards.stances.positions.stonestance": "Stonestance de {guard} : l'attaque de {attacker} contre {allies} semble coûter un surcoût. Rien n'est décompté.",
@@ -109,5 +109,13 @@
   "cosmere-advanced-cards.zeroHealth.present.unconscious": "Déjà Unconscious.",
   "cosmere-advanced-cards.zeroHealth.present.prone": "Déjà Prone.",
   "cosmere-advanced-cards.zeroHealth.immune.unconscious": "Immunisé à Unconscious.",
-  "cosmere-advanced-cards.zeroHealth.immune.prone": "Immunisé à Prone."
+  "cosmere-advanced-cards.zeroHealth.immune.prone": "Immunisé à Prone.",
+  "cosmere-advanced-cards.stances.flurry.flamestance.name": "Flamestance",
+  "cosmere-advanced-cards.stances.flurry.windstance.name": "Windstance",
+  "cosmere-advanced-cards.stances.flurry.flamestance.button": "Réserver l’action gratuite",
+  "cosmere-advanced-cards.stances.flurry.windstance.button": "Réserver l’action gratuite",
+  "cosmere-advanced-cards.stances.flurry.flamestance.reserved": "Action gratuite réservée",
+  "cosmere-advanced-cards.stances.flurry.windstance.reserved": "Action gratuite réservée",
+  "cosmere-advanced-cards.stances.flurry.flamestance.restriction": "Seulement pour Gain Advantage, ou une attaque contre {enemies}. Perdue au début de votre prochain tour.",
+  "cosmere-advanced-cards.stances.flurry.windstance.restriction": "Seulement pour Disengage, ou une attaque contre au moins l’un de : {enemies}. Perdue au début de votre prochain tour."
 }
