@@ -44,5 +44,20 @@
   "cosmere-advanced-cards.settings.stances.name": "Postures",
   "cosmere-advanced-cards.settings.stances.hint": "Montre sur le jeton l'icône de l'effet de la posture active. Désactivé : comportement du système.",
   "cosmere-advanced-cards.settings.stancesEndWithCombat.name": "Fin des postures avec le combat",
-  "cosmere-advanced-cards.settings.stancesEndWithCombat.hint": "Quand un combat est supprimé, met fin à la posture de ses combattants, comme « End Stance ». Sans effet si les postures sont désactivées."
+  "cosmere-advanced-cards.settings.stancesEndWithCombat.hint": "Quand un combat est supprimé, met fin à la posture de ses combattants, comme « End Stance ». Sans effet si les postures sont désactivées.",
+  "cosmere-advanced-cards.settings.stanceReactions.name": "Réactions de posture",
+  "cosmere-advanced-cards.settings.stanceReactions.hint": "Ajoute aux cartes d'attaque un bouton de réaction pour une cible en Iron ou Vine, visible de son propriétaire et du MJ. Sans effet si les postures sont désactivées. Vaut pour les cartes affichées après le changement ; recharger pour les anciennes.",
+  "cosmere-advanced-cards.stanceReactions.iron": "Iron, {name} : Reactive Strike",
+  "cosmere-advanced-cards.stanceReactions.vine": "Vine, {name} : test d'Athlétisme",
+  "cosmere-advanced-cards.stanceReactions.vineGrazed": "Vine, {name} : test d'Athlétisme (si éraflé)",
+  "cosmere-advanced-cards.stanceReactions.vineName": "Vine",
+  "cosmere-advanced-cards.stanceReactions.tooltip.iron": "L'attaque rate la défense physique : la carte ne dit pas quelle défense est visée.",
+  "cosmere-advanced-cards.stanceReactions.tooltip.vine": "Comparé à la défense physique : la carte ne dit pas quelle défense est visée. La poussée reste à la main.",
+  "cosmere-advanced-cards.stanceReactions.tooltip.melee": "Seulement contre une attaque au corps à corps.",
+  "cosmere-advanced-cards.stanceReactions.focus": "{name} : perdre 1d4 focus",
+  "cosmere-advanced-cards.stanceReactions.focusApplied": "{name} : focus retiré",
+  "cosmere-advanced-cards.stanceReactions.focusLost": "{name} perd du focus",
+  "cosmere-advanced-cards.stanceReactions.warnings.noReactiveStrike": "{name} n'a pas l'action Reactive Strike sur sa fiche.",
+  "cosmere-advanced-cards.stanceReactions.warnings.noReaction": "{name} n'a plus de réaction.",
+  "cosmere-advanced-cards.stanceReactions.warnings.notOwner": "Vous ne pouvez pas modifier {name}. Demandez au MJ de cliquer le bouton."
 }

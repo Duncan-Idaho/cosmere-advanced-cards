@@ -6,11 +6,16 @@
 
 - Stances: the icon of the active stance's effect is shown on the token (Foundry 13), and stances end when the combat is
   deleted. Both can be turned off in the module settings.
+- Stance reactions: a button on attack cards lets an Iron target answer a miss with *Reactive Strike*, and a Vine target
+  test Athletics after a melee attack, then remove focus from the attacker. Can be turned off in the module settings.
 
 ### Français
 
 - Postures : l'icône de l'effet de la posture active est montrée sur le jeton (Foundry 13), et les postures prennent fin
   quand le combat est supprimé. Les deux se désactivent dans les réglages du module.
+- Réactions de posture : un bouton sur les cartes d'attaque permet à une cible en Iron de répondre à un raté par
+  *Reactive Strike*, et à une cible en Vine de tester l'Athlétisme après une attaque au corps à corps, puis de retirer
+  du focus à l'attaquant. Se désactive dans les réglages du module.
 
 ## 0.2.0
 

@@ -44,5 +44,20 @@
   "cosmere-advanced-cards.settings.stances.name": "Stances",
   "cosmere-advanced-cards.settings.stances.hint": "Shows the icon of the active stance's effect on the token. Off: system behaviour.",
   "cosmere-advanced-cards.settings.stancesEndWithCombat.name": "End stances with combat",
-  "cosmere-advanced-cards.settings.stancesEndWithCombat.hint": "When a combat is deleted, ends the stance of its combatants, like \"End Stance\". No effect if stances are turned off."
+  "cosmere-advanced-cards.settings.stancesEndWithCombat.hint": "When a combat is deleted, ends the stance of its combatants, like \"End Stance\". No effect if stances are turned off.",
+  "cosmere-advanced-cards.settings.stanceReactions.name": "Stance reactions",
+  "cosmere-advanced-cards.settings.stanceReactions.hint": "Adds a reaction button to attack cards for a target in Iron or Vine stance, shown to its owner and the GM. No effect if stances are turned off. Applies to cards displayed after the change; reload for older ones.",
+  "cosmere-advanced-cards.stanceReactions.iron": "Iron, {name}: Reactive Strike",
+  "cosmere-advanced-cards.stanceReactions.vine": "Vine, {name}: Athletics test",
+  "cosmere-advanced-cards.stanceReactions.vineGrazed": "Vine, {name}: Athletics test (if grazed)",
+  "cosmere-advanced-cards.stanceReactions.vineName": "Vine",
+  "cosmere-advanced-cards.stanceReactions.tooltip.iron": "The attack misses the Physical defense: the card does not say which defense is targeted.",
+  "cosmere-advanced-cards.stanceReactions.tooltip.vine": "Compared with the Physical defense: the card does not say which defense is targeted. Pushing is done by hand.",
+  "cosmere-advanced-cards.stanceReactions.tooltip.melee": "Only against a melee attack.",
+  "cosmere-advanced-cards.stanceReactions.focus": "{name}: lose 1d4 focus",
+  "cosmere-advanced-cards.stanceReactions.focusApplied": "{name}: focus removed",
+  "cosmere-advanced-cards.stanceReactions.focusLost": "{name} loses focus",
+  "cosmere-advanced-cards.stanceReactions.warnings.noReactiveStrike": "{name} has no Reactive Strike action on their sheet.",
+  "cosmere-advanced-cards.stanceReactions.warnings.noReaction": "{name} has no reaction left.",
+  "cosmere-advanced-cards.stanceReactions.warnings.notOwner": "You cannot change {name}. Ask the GM to click the button."
 }

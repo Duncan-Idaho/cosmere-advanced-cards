@@ -22,3 +22,11 @@ button.cac-heal.cac-failed {
   opacity: 0.5;
   filter: grayscale(1);
 }
+
+/* Réactions de posture : un bouton par cible, l'un sous l'autre. */
+.cac-reactions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-block: 0.25rem;
+}

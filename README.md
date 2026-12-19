@@ -26,6 +26,11 @@ A personal module, shared publicly in case it helps someone else. It is written 
 - **Stances** (on by default): the token shows the icon of the active stance's effect (Foundry 13; a stance without an
   effect has no icon), and deleting a combat ends the stances of its combatants, as *End Stance* does. The second part
   can be turned off on its own.
+- **Stance reactions** (on by default): when an attack card targets a character in a stance, a button reminds its owner
+  and the GM of the reaction and launches it, never on its own. Ironstance: after a miss, *Reactive Strike* against the
+  attacker. Vinestance: after a melee attack, an Athletics test against the attacker's Cognitive defense; on a success,
+  the card offers the focus loss (pushing is done by hand). The attack is compared with the Physical defense. With
+  Advanced Encounters, only while a reaction is left.
 - **Heal with Medicine** (on by default):
   - an action, **Treat (Medicine)**, in the module compendium: 2 focus, a DC 15 Medicine test, and a healing button on
     the card that restores as much health as the healer's ranks in Medicine. Without a rank in Medicine, the actor sheet

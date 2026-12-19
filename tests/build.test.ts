@@ -62,6 +62,7 @@ describe('module construit', () => {
         'stancesEndWithCombat',
         expect.objectContaining({ default: true }),
       ],
+      ['cosmere-advanced-cards', 'stanceReactions', expect.objectContaining({ default: true })],
     ]);
     expect(ChatMessageStub.prototype.renderHTML).toBe(original);
     call('setup');

@@ -3,6 +3,7 @@ import * as focusButtons from './focus-buttons';
 import * as heal from './heal';
 import { logFeatureError } from './log';
 import * as recoverySplit from './recovery-split';
+import * as stanceReactions from './stance-reactions';
 import * as stances from './stances';
 
 export { logFeatureError };
@@ -27,6 +28,7 @@ export const features: FeatureRegistry = {
   focusButtons,
   heal,
   stances,
+  stanceReactions,
 };
 
 /** Enregistre chaque fonction ; l'échec de l'une n'empêche pas les autres. */
