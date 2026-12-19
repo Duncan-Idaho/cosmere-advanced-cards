@@ -6,11 +6,17 @@
 
 - Stances: the icon of the active stance's effect is shown on the token (Foundry 13), and stances end when the combat is
   deleted. Both can be turned off in the module settings.
+- Stances change rolls: advantage for Flame (Intimidation), Iron (Insight) and Wind (Agility), placed on the d20 by
+  default and movable or removable in the roll window, and a wider opportunity range for Blood (attacks and physical
+  skill tests). The card says why. Can be turned off in the module settings.
 
 ### Français
 
 - Postures : l'icône de l'effet de la posture active est montrée sur le jeton (Foundry 13), et les postures prennent fin
   quand le combat est supprimé. Les deux se désactivent dans les réglages du module.
+- Les postures changent les jets : avantage pour Flame (Intimidation), Iron (`Insight`) et Wind (Agilité), posé sur le
+  d20 par défaut, déplaçable ou retirable dans la fenêtre de jet, et plage d'opportunité élargie pour Blood (attaques et
+  tests des compétences physiques). La carte dit pourquoi. Se désactive dans les réglages du module.
 
 ## 0.2.0
 
