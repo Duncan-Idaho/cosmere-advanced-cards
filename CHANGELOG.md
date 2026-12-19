@@ -6,11 +6,13 @@
 
 - Stances: the icon of the active stance's effect is shown on the token (Foundry 13), and stances end when the combat is
   deleted. Both can be turned off in the module settings.
+- Stances of the Stormlight Handbook: using the action now enters the stance and enables its effect.
 
 ### Français
 
 - Postures : l'icône de l'effet de la posture active est montrée sur le jeton (Foundry 13), et les postures prennent fin
   quand le combat est supprimé. Les deux se désactivent dans les réglages du module.
+- Postures du Stormlight Handbook : utiliser l'action fait maintenant prendre la posture et active son effet.
 
 ## 0.2.0
 
