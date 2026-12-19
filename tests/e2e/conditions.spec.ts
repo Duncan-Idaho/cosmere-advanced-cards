@@ -201,3 +201,56 @@ test('attaque de mêlée contre une cible à terre : avantage prérempli', async
     await restore(gm.page, player.page);
   }
 });
+
+test('Focused : Dodge à 1 focus utilisée à 0 focus ; refusée si le réglage est coupé', async ({
+  gm,
+  player,
+}) => {
+  const consume = player.page.locator('.item-consume');
+  try {
+    // Dodge (`actions` du système).
+    await gm.page.evaluate(async (name) => {
+      const dodge = await game.packs.get('cosmere-rpg.actions').getDocument('6Vm9QIbIjDOeSCwq');
+      const actor = game.actors.getName(name);
+      await actor.createEmbeddedDocuments('Item', [dodge.toObject()]);
+      await actor.update({ 'system.resources.foc.value': 0 });
+    }, WORLD.character);
+    await setStatus(gm.page, player.page, WORLD.character, 'focused');
+
+    for (const enabled of [true, false]) {
+      await gm.page.evaluate(({ id, enabled }) => game.settings.set(id, 'conditions', enabled), {
+        id: MODULE_ID,
+        enabled,
+      });
+      await expect
+        .poll(() => player.page.evaluate((id) => game.settings.get(id, 'conditions'), MODULE_ID))
+        .toBe(enabled);
+
+      const sheet = await openSheet(player.page);
+      await sheet.locator('nav [data-tab="actions"]').click();
+      const before = await messageCount(player.page);
+      await sheet
+        .locator('app-actor-actions-list-entry li.item.usable', {
+          has: player.page.locator('.name', { hasText: 'Dodge' }),
+        })
+        .locator('[data-action="use-item"]')
+        .click();
+      await expect(consume).toContainText(enabled ? '0' : '1');
+      await expect(consume.locator('.cac-cost-note')).toHaveCount(enabled ? 1 : 0);
+      if (enabled) await expect(consume.locator('.cac-cost-note')).toContainText('Focused');
+      await consume.locator('[data-action="continue"]').click();
+      await expect(consume).toHaveCount(0);
+      if (enabled) {
+        await expect.poll(() => messageCount(player.page)).toBe(before + 1);
+      } else {
+        await player.page.waitForTimeout(1000);
+        expect(await messageCount(player.page)).toBe(before);
+      }
+      await sheet.locator('[data-action="close"]').click();
+      await expect(sheet).toHaveCount(0);
+    }
+    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
+  } finally {
+    await restore(gm.page, player.page);
+  }
+});

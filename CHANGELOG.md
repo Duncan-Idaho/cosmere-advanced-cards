@@ -26,6 +26,8 @@
 - Conditions change rolls: disadvantage for Restrained (all tests) and Disoriented (Perception; a note on other
   tests), advantage for Empowered, and advantage on a melee attack when every target is Prone. Placed by default,
   explained and changeable. One module setting.
+- Focused: an action that costs focus costs 1 less, shown in the consumption window, also with Vigilant Stance and
+  off-hand Strikes. Same setting as the other conditions.
 - Stances: Flamestance and Windstance remind of their free action when token positions seem to allow it (once per
   round), and Stonestance tells the GM and the attacker about the surcharge. Nothing is blocked or counted.
 - With the Advanced Encounters fork (1.3.1.6 or later): the Flamestance and Windstance reminders reserve their free
@@ -58,6 +60,8 @@
 - Les états changent les jets : désavantage pour Restrained (tous les tests) et Disoriented (Perception ; simple message
   ailleurs), avantage pour Empowered, et avantage sur une attaque de mêlée quand toutes les cibles sont Prone. Posés par
   défaut, expliqués et modifiables. Un seul réglage du module.
+- Focused : une action qui coûte du focus en coûte 1 de moins, ce que montre la fenêtre de consommation, aussi avec la
+  posture Vigilant et la Strike en main secondaire. Même réglage que les autres états.
 - Postures : Flamestance et Windstance rappellent leur action gratuite quand la position des jetons semble le permettre
   (une fois par round), et Stonestance signale le surcoût au MJ et à l'attaquant. Rien n'est interdit ni décompté.
 - Avec le fork d'Advanced Encounters (1.3.1.6 ou plus) : les rappels de Flamestance et Windstance réservent leur action

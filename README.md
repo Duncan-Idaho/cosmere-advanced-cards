@@ -39,13 +39,15 @@ A personal module, shared publicly in case it helps someone else. It is written 
   In **Vigilant Stance** (can be turned off on its own), *Dodge* and *Reactive Strike* cost 1 less focus: the system's
   consumption window shows the reduced cost and why, and you can still uncheck it. The item keeps its normal cost. A
   chat message says that switching from Vigilant to another stance is free.
-- **Conditions on rolls** (on by default, one setting): some conditions change tests by default, and the roll window
-  and the card say why; a click on the dice changes it.
+- **Conditions** (on by default, one setting): some conditions change tests by default, and the roll window and the
+  card say why; a click on the dice changes it.
   - *Restrained*: disadvantage on all tests (remove it for a test to escape);
   - *Empowered*: advantage on all tests;
   - *Disoriented*: disadvantage on Perception tests; on other tests, a note that the GM decides;
   - *Prone* targets: advantage on a melee or unarmed attack when every target is prone; a note when only some are, or
-    when the attack type is unknown. Hidden tokens never count.
+    when the attack type is unknown. Hidden tokens never count;
+  - *Focused*: an action that costs focus costs 1 less, never below 0, on top of *Vigilant Stance* and the off-hand
+    cost. The consumption window says why; when you choose the amount, enter the reduced one.
 - **Stance position reminders** (on by default, part of *Stances*): in combat, Flamestance and Windstance remind the
   player and the GM of the free action when token positions seem to allow it, once per round. When an enemy in reach of a
   character in Stonestance attacks one of their allies, the GM and the attacker are told about the surcharge. Reach is

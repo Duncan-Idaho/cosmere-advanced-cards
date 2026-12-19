@@ -34,6 +34,8 @@ export type CostRule = (
   item: ConsumingItem,
   actor: CostActor,
   consumption: Consumption[],
+  /** Les changements des règles précédentes. */
+  applied: readonly CostChange[],
 ) => CostChange | null;
 
 /** La fenêtre de consommation du système : ses coûts copiés et l'objet d'origine. */
@@ -43,11 +45,13 @@ export interface ConsumeDialog {
 }
 
 const rules = new Map<string, CostRule>();
+/** Les règles qui passent après toutes les autres. */
+const lastRules = new Map<string, CostRule>();
 const changes = new WeakMap<ConsumingItem, CostChange[]>();
 const presented = new WeakSet<ConsumeDialog>();
 
-export function addCostRule(name: string, rule: CostRule): void {
-  rules.set(name, rule);
+export function addCostRule(name: string, rule: CostRule, { last = false } = {}): void {
+  (last ? lastRules : rules).set(name, rule);
 }
 
 /**
@@ -65,9 +69,9 @@ function applyRules(item: ConsumingItem, options: { actor?: CostActor }): void {
   const original = activation.consumption;
   let consumption = original ?? [];
   const applied: CostChange[] = [];
-  for (const [name, rule] of rules) {
+  for (const [name, rule] of [...rules, ...lastRules]) {
     try {
-      const change = rule(item, actor, consumption);
+      const change = rule(item, actor, consumption, applied);
       if (!change) continue;
       consumption = change.consumption;
       applied.push(change);
