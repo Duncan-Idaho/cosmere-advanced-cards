@@ -26,6 +26,9 @@ A personal module, shared publicly in case it helps someone else. It is written 
 - **Stances** (on by default): the token shows the icon of the active stance's effect (Foundry 13; a stance without an
   effect has no icon), and deleting a combat ends the stances of its combatants, as *End Stance* does. The second part
   can be turned off on its own.
+  In **Vigilant Stance** (can be turned off on its own), *Dodge* and *Reactive Strike* cost 1 less focus: the system's
+  consumption window shows the reduced cost and why, and you can still uncheck it. The item keeps its normal cost. A
+  chat message says that switching from Vigilant to another stance is free.
 - **Heal with Medicine** (on by default):
   - an action, **Treat (Medicine)**, in the module compendium: 2 focus, a DC 15 Medicine test, and a healing button on
     the card that restores as much health as the healer's ranks in Medicine. Without a rank in Medicine, the actor sheet

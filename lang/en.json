@@ -44,5 +44,9 @@
   "cosmere-advanced-cards.settings.stances.name": "Stances",
   "cosmere-advanced-cards.settings.stances.hint": "Shows the icon of the active stance's effect on the token. Off: system behaviour.",
   "cosmere-advanced-cards.settings.stancesEndWithCombat.name": "End stances with combat",
-  "cosmere-advanced-cards.settings.stancesEndWithCombat.hint": "When a combat is deleted, ends the stance of its combatants, like \"End Stance\". No effect if stances are turned off."
+  "cosmere-advanced-cards.settings.stancesEndWithCombat.hint": "When a combat is deleted, ends the stance of its combatants, like \"End Stance\". No effect if stances are turned off.",
+  "cosmere-advanced-cards.settings.stancesVigilant.name": "Stances: Vigilant",
+  "cosmere-advanced-cards.settings.stancesVigilant.hint": "In Vigilant Stance, Dodge and Reactive Strike cost 1 less focus, and a message says that switching to another stance is free. No effect if stances are turned off.",
+  "cosmere-advanced-cards.stances.vigilant.reason": "{name} is in Vigilant Stance: this action costs 1 less focus.",
+  "cosmere-advanced-cards.stances.vigilant.freeChange": "{name} leaves Vigilant Stance: this stance change is free."
 }

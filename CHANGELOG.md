@@ -6,11 +6,15 @@
 
 - Stances: the icon of the active stance's effect is shown on the token (Foundry 13), and stances end when the combat is
   deleted. Both can be turned off in the module settings.
+- Vigilant Stance: Dodge and Reactive Strike cost 1 less focus, shown in the consumption window, and a message says
+  that switching to another stance is free. Can be turned off in the module settings.
 
 ### Français
 
 - Postures : l'icône de l'effet de la posture active est montrée sur le jeton (Foundry 13), et les postures prennent fin
   quand le combat est supprimé. Les deux se désactivent dans les réglages du module.
+- Posture Vigilant : *Dodge* et *Reactive Strike* coûtent 1 focus de moins, ce que montre la fenêtre de consommation,
+  et un message signale que le passage à une autre posture est gratuit. Se désactive dans les réglages du module.
 
 ## 0.2.0
 

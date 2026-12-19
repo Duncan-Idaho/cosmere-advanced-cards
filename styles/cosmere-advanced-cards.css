@@ -22,3 +22,9 @@ button.cac-heal.cac-failed {
   opacity: 0.5;
   filter: grayscale(1);
 }
+
+/* Raison du coût réduit, dans la fenêtre de consommation du système. */
+.cac-vigilant-note {
+  margin: 0 0 0.5rem;
+  font-style: italic;
+}
