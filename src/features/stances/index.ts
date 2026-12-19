@@ -4,6 +4,7 @@
  */
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
+import { takeTalentStance, type UsedItem } from './activate';
 import { showOnCard, type StanceMessage } from './card';
 import { endStances, type EndedCombat } from './combat';
 import { showStanceIcon } from './icon';
@@ -64,6 +65,10 @@ export function register(): void {
   // Au `setup`, la classe des acteurs du système est en place dans CONFIG.
   hooks.once('setup', () => {
     showStanceIcon(CONFIG.Actor.documentClass as unknown as { prototype: object }, isActive);
+  });
+  hooks.on('cosmere-rpg.useItem', (item: UsedItem) => {
+    if (!isActive()) return;
+    takeTalentStance(item).catch((error: unknown) => logFeatureError(SETTING, error));
   });
   hooks.on('deleteCombat', (combat: EndedCombat) => {
     if (!isActive() || !game.settings!.get(MODULE_ID, END_WITH_COMBAT)) return;

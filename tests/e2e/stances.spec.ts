@@ -158,6 +158,43 @@ test('icône sur le jeton : posée, remplacée, enlevée ; rien si le réglage e
   }
 });
 
+/** Donne aux actions des talents la forme du Handbook : sans modalité, et « flame-stance » au lieu de « flamestance ». */
+const likeHandbook = (gm: Page) =>
+  gm.evaluate(async (name) => {
+    for (const talent of game.actors.getName(name).items) {
+      if (talent.type !== 'talent') continue;
+      for (const action of talent.items) {
+        const id = talent.system.id.replace(/([^-])stance$/, '$1-stance');
+        await action.update({ system: { id, modality: '' } });
+      }
+    }
+  }, WORLD.character);
+
+test('talents à la forme du Handbook : l’action sans modalité fait prendre la posture', async ({
+  gm,
+  player,
+}) => {
+  try {
+    await prepare(gm.page);
+    await likeHandbook(gm.page);
+
+    await takeStance(player.page, 'Flamestance');
+    await expect.poll(() => mode(gm.page)).toBe('flamestance');
+    await expect.poll(() => enabledEffects(gm.page)).toEqual(['Flamestance']);
+    await expect.poll(() => tokenIcons(player.page)).toEqual([ICONS.Flamestance]);
+
+    await takeStance(player.page, 'Vigilant Stance');
+    await expect.poll(() => mode(gm.page)).toBe('vigilant-stance');
+    await expect.poll(() => enabledEffects(gm.page)).toEqual(['Vigilant Stance']);
+
+    await takeStance(player.page, 'End Stance');
+    await expect.poll(() => enabledEffects(gm.page)).toEqual([]);
+    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
+  } finally {
+    await restore(gm.page);
+  }
+});
+
 test('fin du combat : la posture s’arrête une seule fois avec deux MJ', async ({
   browser,
   baseURL,
