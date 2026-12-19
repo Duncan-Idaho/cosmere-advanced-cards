@@ -56,6 +56,7 @@ describe('module construit', () => {
       ['cosmere-advanced-cards', 'focusButtons', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'focusResistance', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'healActions', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'injuryEffect', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'stances', expect.objectContaining({ default: true })],
       [
         'cosmere-advanced-cards',
