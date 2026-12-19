@@ -23,8 +23,9 @@ button.cac-heal.cac-failed {
   filter: grayscale(1);
 }
 
-/* La posture, dans la fenêtre de jet et sur la carte. */
-.cac-stance-note p,
+/* Ce qui change un jet, dans la fenêtre de jet et sur la carte ; carte d'une action réservée. */
+.cac-roll-note p,
+.cac-roll-source,
 .cac-stance-card {
   margin: 0.25rem 0;
   font-style: italic;

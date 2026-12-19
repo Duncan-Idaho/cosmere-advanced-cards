@@ -4,7 +4,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { moduleErrors } from './foundry';
-import { openChat, tokenPoint } from './gestures';
+import { openChat, openSheet } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 async function takeStance(gm: Page, player: Page, stance: string): Promise<void> {
@@ -48,15 +48,6 @@ async function restore(gm: Page, player: Page): Promise<void> {
 
 const messageCount = (page: Page) => page.evaluate(() => game.messages.size as number);
 
-async function openSheet(page: Page): Promise<Locator> {
-  const { x, y } = await tokenPoint(page, WORLD.character);
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.dblclick(x, y);
-  const sheet = page.locator('.application.sheet.actor');
-  await expect(sheet).toBeVisible();
-  return sheet;
-}
-
 /** L'identifiant de la carte arrivée après `before`, la fiche fermée. */
 async function newCard(page: Page, sheet: Locator, before: number): Promise<string> {
   await expect.poll(() => messageCount(page)).toBe(before + 1);
@@ -82,7 +73,7 @@ const rollOf = (page: Page, id: string) =>
 
 async function cardLines(page: Page, id: string): Promise<Locator> {
   await openChat(page);
-  return page.locator(`#chat [data-message-id="${id}"] .cac-stance-card`);
+  return page.locator(`#chat [data-message-id="${id}"] .cac-roll-source`);
 }
 
 test('compétence avec la fenêtre : avantage prérempli, expliqué, retirable', async ({
@@ -99,7 +90,7 @@ test('compétence avec la fenêtre : avantage prérempli, expliqué, retirable',
       const before = await messageCount(player.page);
       await clickSkill(sheet, 'inm');
       await expect(die).toHaveClass(/(^| )advantage( |$)/);
-      await expect(dialog.locator('.cac-stance-note')).toContainText('flamestance');
+      await expect(dialog.locator('.cac-roll-note')).toContainText('flamestance');
       if (removed) {
         await die.click();
         await expect(die).toHaveClass(/(^| )none( |$)/);
