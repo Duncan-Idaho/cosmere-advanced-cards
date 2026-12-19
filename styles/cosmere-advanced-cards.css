@@ -36,3 +36,11 @@ button.cac-heal.cac-failed {
   margin: 0 0 0.5rem;
   font-style: italic;
 }
+
+/* Réactions de posture : un bouton par cible, l'un sous l'autre. */
+.cac-reactions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-block: 0.25rem;
+}

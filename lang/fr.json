@@ -70,5 +70,20 @@
   "cosmere-advanced-cards.settings.offhandStrike.name": "Strike en main secondaire : coût en focus",
   "cosmere-advanced-cards.settings.offhandStrike.hint": "Une Strike avec l'arme tenue en main secondaire coûte 2 focus, 1 avec le trait Offhand actif : le coût est ajouté par défaut à la fenêtre de consommation du système, où il peut être changé ou décoché.",
   "cosmere-advanced-cards.offhandStrike.reason": "{name} frappe de la main secondaire : {amount} focus.",
-  "cosmere-advanced-cards.offhandStrike.reasonTrait": "{name} frappe de la main secondaire : {amount} focus au lieu de 2, grâce au trait Offhand."
+  "cosmere-advanced-cards.offhandStrike.reasonTrait": "{name} frappe de la main secondaire : {amount} focus au lieu de 2, grâce au trait Offhand.",
+  "cosmere-advanced-cards.settings.stanceReactions.name": "Réactions de posture",
+  "cosmere-advanced-cards.settings.stanceReactions.hint": "Ajoute aux cartes d'attaque un bouton de réaction pour une cible en Iron ou Vine, visible de son propriétaire et du MJ. Sans effet si les postures sont désactivées. Vaut pour les cartes affichées après le changement ; recharger pour les anciennes.",
+  "cosmere-advanced-cards.stanceReactions.iron": "Iron, {name} : Reactive Strike",
+  "cosmere-advanced-cards.stanceReactions.vine": "Vine, {name} : test d'Athlétisme",
+  "cosmere-advanced-cards.stanceReactions.vineGrazed": "Vine, {name} : test d'Athlétisme (si éraflé)",
+  "cosmere-advanced-cards.stanceReactions.vineName": "Vine",
+  "cosmere-advanced-cards.stanceReactions.tooltip.iron": "L'attaque rate la défense physique : la carte ne dit pas quelle défense est visée.",
+  "cosmere-advanced-cards.stanceReactions.tooltip.vine": "Comparé à la défense physique : la carte ne dit pas quelle défense est visée. La poussée reste à la main.",
+  "cosmere-advanced-cards.stanceReactions.tooltip.melee": "Seulement contre une attaque au corps à corps.",
+  "cosmere-advanced-cards.stanceReactions.focus": "{name} : perdre 1d4 focus",
+  "cosmere-advanced-cards.stanceReactions.focusApplied": "{name} : focus retiré",
+  "cosmere-advanced-cards.stanceReactions.focusLost": "{name} perd du focus",
+  "cosmere-advanced-cards.stanceReactions.warnings.noReactiveStrike": "{name} n'a pas l'action Reactive Strike sur sa fiche.",
+  "cosmere-advanced-cards.stanceReactions.warnings.noReaction": "{name} n'a plus de réaction.",
+  "cosmere-advanced-cards.stanceReactions.warnings.notOwner": "Vous ne pouvez pas modifier {name}. Demandez au MJ de cliquer le bouton."
 }
