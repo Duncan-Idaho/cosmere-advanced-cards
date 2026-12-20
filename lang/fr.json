@@ -167,5 +167,10 @@
   "cosmere-advanced-cards.shardbladeInjury.tooltip": "Jet de blessure (Shardblade)",
   "cosmere-advanced-cards.shardbladeInjury.noTable": "La table des blessures de Shardblade du Stormlight Handbook est introuvable.",
   "cosmere-advanced-cards.shardbladeInjury.failed": "Le jet de blessure de Shardblade a échoué (voir la console).",
-  "cosmere-advanced-cards.zeroHealth.injuryShardblade": "Jet de blessure (Shardblade)"
+  "cosmere-advanced-cards.zeroHealth.injuryShardblade": "Jet de blessure (Shardblade)",
+  "cosmere-advanced-cards.brace.name": "Braced (à couvert)",
+  "cosmere-advanced-cards.brace.side": "{name} : désavantage seulement si l'attaque vient de l'autre côté du couvert ; retirez-le sinon.",
+  "cosmere-advanced-cards.brace.some": "{name} : seules certaines cibles sont à couvert ; ajoutez le désavantage selon la cible (et le côté du couvert).",
+  "cosmere-advanced-cards.brace.coverRequired": "{name} se met à couvert (Brace) : un couvert à 5 pieds ou moins est requis. Attaquer ou se déplacer met fin à l'effet.",
+  "cosmere-advanced-cards.brace.pronePermitted": "{name} se met à couvert (Brace) sans couvert (Prone). Attaquer ou se déplacer met fin à l'effet."
 }

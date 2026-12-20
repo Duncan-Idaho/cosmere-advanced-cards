@@ -6,10 +6,19 @@
 import { MODULE_ID } from '../../constants';
 import { addCostRule } from '../../focus-cost';
 import { addRollProvider, showSources, type SourcesMessage } from '../../roll-sources';
+import {
+  onDeleteCombat,
+  onUpdateToken,
+  onUseItem,
+  type BraceItem,
+  type EndedCombat,
+  type MovedToken,
+} from './brace';
 import { showDetermined } from './determined';
 import { focusedCost } from './focused';
 import { watchRests } from './rest';
 import { conditionSources } from './rolls';
+import { logFeatureError } from '../log';
 
 const SETTING = 'conditions';
 
@@ -30,6 +39,21 @@ export function register(): void {
     default: true,
   });
   addRollProvider(SETTING, (context) => (isActive() ? conditionSources(context) : []));
+  const hooks = Hooks as unknown as {
+    on(name: string, callback: (...args: never[]) => void): void;
+  };
+  hooks.on('cosmere-rpg.useItem', (item: BraceItem) => {
+    if (isActive()) onUseItem(item).catch((error: unknown) => logFeatureError(SETTING, error));
+  });
+  hooks.on(
+    'updateToken',
+    (token: MovedToken, changes: Record<string, unknown>, _options: object, userId: string) => {
+      if (isActive()) onUpdateToken(token, changes, userId);
+    },
+  );
+  hooks.on('deleteCombat', (combat: EndedCombat) => {
+    if (isActive()) onDeleteCombat(combat);
+  });
   watchRests(isActive);
   addCostRule(SETTING, (...args) => (isActive() ? focusedCost(...args) : null), { last: true });
 }

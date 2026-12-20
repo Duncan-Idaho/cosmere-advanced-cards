@@ -167,5 +167,10 @@
   "cosmere-advanced-cards.shardbladeInjury.tooltip": "Injury roll (Shardblade)",
   "cosmere-advanced-cards.shardbladeInjury.noTable": "The Shardblade injury table of the Stormlight Handbook was not found.",
   "cosmere-advanced-cards.shardbladeInjury.failed": "The Shardblade injury roll failed (see the console).",
-  "cosmere-advanced-cards.zeroHealth.injuryShardblade": "Injury roll (Shardblade)"
+  "cosmere-advanced-cards.zeroHealth.injuryShardblade": "Injury roll (Shardblade)",
+  "cosmere-advanced-cards.brace.name": "Braced",
+  "cosmere-advanced-cards.brace.side": "{name}: disadvantage only if the attack comes from the other side of the cover; remove it otherwise.",
+  "cosmere-advanced-cards.brace.some": "{name}: only some targets are braced; add the disadvantage depending on the target (and the side of the cover).",
+  "cosmere-advanced-cards.brace.coverRequired": "{name} braces: cover within 5 feet is required. Attacking or moving ends the effect.",
+  "cosmere-advanced-cards.brace.pronePermitted": "{name} braces without cover (Prone). Attacking or moving ends the effect."
 }
