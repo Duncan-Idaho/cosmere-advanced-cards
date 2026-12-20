@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../lang/en.json';
 import fr from '../lang/fr.json';
@@ -34,136 +33,103 @@ describe('table des effets', () => {
   });
 });
 
-interface Effect {
-  isCondition: boolean;
-  stacks: number;
-  statuses: Set<string>;
-  update: ReturnType<typeof vi.fn>;
-}
-
-function effect(status: string, stacks = 1): Effect {
-  const self: Effect = {
-    isCondition: true,
-    stacks,
-    statuses: new Set([status]),
-    update: vi.fn(async (data: Record<string, number>) => {
-      self.stacks = data['system.stacks']!;
-    }),
-  };
-  return self;
-}
-
-function actor({ owner = true, effects = [] as Effect[], immune = false } = {}) {
-  const self = {
-    isOwner: owner,
-    appliedEffects: effects,
-    toggleStatusEffect: vi.fn(async (status: string) => {
-      if (immune) return false;
-      const present = self.appliedEffects.find((e) => e.statuses.has(status));
-      if (present) return true;
-      const created = effect(status);
-      self.appliedEffects.push(created);
-      return created;
-    }),
-  };
-  return self;
-}
-
-type Hook = (...args: unknown[]) => void;
+type Hook = (...args: unknown[]) => unknown;
 
 let hooks: Map<string, Hook>;
-let log: Map<string, ReturnType<typeof message>>;
-let user: { isGM: boolean };
+let enabled: boolean;
 let table: { draw: ReturnType<typeof vi.fn> } | null;
+let total: number;
 let created: ReturnType<typeof vi.fn>;
-let updateMessage: ReturnType<typeof vi.fn>;
 let warn: ReturnType<typeof vi.fn>;
+let count = 0;
 
-function message({
-  id = 'injury',
-  type = 'vicious_injury' as string | null,
-  actorSource = actor() as ReturnType<typeof actor> | null,
-  author = false,
-  visible = true,
-  whisper = [] as string[],
-  blind = false,
-  flags = {} as Record<string, unknown>,
-} = {}) {
+function message(type: string | null = 'vicious_injury') {
+  const flags: Record<string, unknown> = {};
   if (type) {
     flags['cosmere-rpg.injury.details'] = {
       flags: { 'cosmere-rpg': { 'injury-data': { type } } },
     };
   }
   return {
-    id,
-    isAuthor: author,
-    isContentVisible: visible,
-    actorSource,
+    id: `injury-${(count += 1)}`,
     speaker: { actor: 'a' },
-    whisper,
-    blind,
+    whisper: ['gm'],
+    blind: true,
     getFlag: (scope: string, key: string) => flags[`${scope}.${key}`],
-    setFlag: vi.fn(async (scope: string, key: string, value: unknown) => {
-      flags[`${scope}.${key}`] = value;
-    }),
   };
 }
 
-/** Le message d'un jet d'effet. */
-const effectMessage = (total: number, options: Parameters<typeof message>[0] = {}) =>
-  message({
-    id: 'effect',
-    type: null,
-    author: true,
-    ...options,
-    flags: {
-      [`${ID}.injuryEffect`]: { source: 'injury', table: EFFECTS_TABLE_ID, total },
-      ...options.flags,
-    },
-  });
-
-function render(source: ReturnType<typeof message>) {
-  const html = document.createElement('li');
-  html.innerHTML =
-    '<div class="message-content"><div class="chat-card"><div class="chat-card-tray"></div></div></div>';
-  document.body.append(html);
-  injuryEffect.onRenderCard(source as never, html);
-  return html;
+/** La blessure telle que la flèche du système la crée : sans type ni effet. */
+function injury(remaining = 12) {
+  const self = {
+    system: { duration: { remaining } },
+    data: {} as Record<string, unknown>,
+    effects: [] as Record<string, unknown>[],
+    getFlag: (scope: string, key: string) => self.data[`flags.${scope}.${key}`],
+    update: vi.fn(async (changes: Record<string, unknown>) => {
+      Object.assign(self.data, changes);
+    }),
+    createEmbeddedDocuments: vi.fn(async (_: string, data: Record<string, unknown>[]) => {
+      self.effects.push(...data);
+    }),
+  };
+  return self;
 }
 
-const rollButton = (html: HTMLElement) => html.querySelector<HTMLButtonElement>('.cac-injury-roll');
-const applyButton = (html: HTMLElement) =>
-  html.querySelector<HTMLButtonElement>('.cac-injury-apply');
+const actor = ({ immune = false, items = [] as ReturnType<typeof injury>[] } = {}) => ({
+  items,
+  system: { immunities: { condition: immune ? { exhausted: true } : {} } },
+});
 
-/** Laisse finir le travail lancé par un clic. */
+/** Laisse finir le travail lancé par un hook. */
 const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+const admit = (source: ReturnType<typeof message>, who = actor()) =>
+  hooks.get('cosmere-rpg.preApplyInjury')!(source, who, {});
+
+/** La flèche : le veto, la blessure, puis son hook. */
+async function apply({
+  source = message(),
+  who = actor(),
+  item = injury(),
+}: {
+  source?: ReturnType<typeof message>;
+  who?: ReturnType<typeof actor>;
+  item?: ReturnType<typeof injury>;
+} = {}) {
+  hooks.get('cosmere-rpg.applyInjury')!(source, who, item);
+  await settle();
+  return item;
+}
+
+const card = () => created.mock.calls[0]![0] as { content: string };
 
 beforeEach(() => {
   hooks = new Map();
-  log = new Map();
-  user = { isGM: false };
+  enabled = true;
+  total = 3;
   warn = vi.fn();
-  updateMessage = vi.fn();
+  created = vi.fn(async () => {});
   table = {
-    draw: vi.fn(async () => ({ roll: { total: 4 }, results: [{ description: 'résultat' }] })),
+    draw: vi.fn(async () => ({
+      roll: { total, render: async () => `<div class="dice-roll">${total}</div>` },
+      results: [{ description: 'résultat' }],
+    })),
   };
-  created = vi.fn(async (data: { flags: Record<string, Record<string, unknown>> }) => {
-    log.set('effect', message({ id: 'effect', type: null, flags: {} }));
-    log.get('effect')!.getFlag = (scope, key) => data.flags[scope]?.[key];
-  });
   vi.stubGlobal('game', {
-    user,
-    messages: {
-      get: (id: string) => log.get(id),
-      [Symbol.iterator]: () => log.values(),
-    },
-    settings: { register: vi.fn(), get: () => true },
+    settings: { register: vi.fn(), get: () => enabled },
     i18n: {
       localize: (key: string) => key,
       format: (key: string, data: object) => `${key} ${JSON.stringify(data)}`,
     },
   });
   vi.stubGlobal('CONFIG', {
+    statusEffects: ['exhausted', 'slowed', 'disoriented', 'surprised'].map((id) => ({
+      id,
+      _id: `cond${id}`.padEnd(16, '0'),
+      name: id,
+      img: `${id}.svg`,
+    })),
     COSMERE: {
       statuses: Object.fromEntries(
         ['exhausted', 'slowed', 'disoriented', 'surprised'].map((s) => [s, { label: s }]),
@@ -171,7 +137,7 @@ beforeEach(() => {
     },
   });
   vi.stubGlobal('Hooks', { on: (name: string, callback: Hook) => hooks.set(name, callback) });
-  vi.stubGlobal('ui', { notifications: { warn }, chat: { updateMessage } });
+  vi.stubGlobal('ui', { notifications: { warn } });
   vi.stubGlobal('ChatMessage', { create: created });
   vi.stubGlobal(
     'fromUuid',
@@ -181,159 +147,112 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  document.body.replaceChildren();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
-describe('bouton « Jet d’effet »', () => {
-  it('est proposé au propriétaire sur une carte de blessure, avant les cibles', () => {
-    const html = render(message());
-    expect(rollButton(html)).not.toBeNull();
-    expect(rollButton(html)!.nextElementSibling?.className).toBe('chat-card-tray');
-  });
+describe('flèche « Apply Injury »', () => {
+  it('met l’état dans la blessure, note son type et poste la carte avec la visibilité d’origine', async () => {
+    const source = message();
+    const item = await apply({ source });
 
-  it.each([
-    ['la mort', { type: 'death' }],
-    ['une autre carte', { type: null }],
-    ['qui ne possède pas l’acteur', { actorSource: actor({ owner: false }) }],
-    ['un contenu caché', { visible: false }],
-    ['un acteur disparu', { actorSource: null }],
-  ])('est absent pour %s', (_case, options) => {
-    expect(rollButton(render(message(options)))).toBeNull();
-  });
-
-  it('tire la table une fois, avec la visibilité de la carte', async () => {
-    const source = message({ whisper: ['gm'], blind: true });
-    log.set('injury', source);
-    const html = render(source);
-    rollButton(html)!.click();
-    rollButton(html)!.click();
-    await settle();
-
-    expect(table!.draw).toHaveBeenCalledExactlyOnceWith({ displayChat: false });
+    expect(item.data).toMatchObject({
+      'system.type': 'vicious_injury',
+      'system.duration.initial': 12,
+      'system.description.value': 'résultat',
+      [`flags.${ID}.injuryEffect`]: source.id,
+    });
+    expect(item.createEmbeddedDocuments).toHaveBeenCalledExactlyOnceWith(
+      'ActiveEffect',
+      [
+        {
+          _id: 'condexhausted000',
+          name: 'exhausted',
+          img: 'exhausted.svg',
+          statuses: ['exhausted'],
+          transfer: true,
+          system: { isStackable: true, stacks: 2 },
+        },
+      ],
+      { keepId: true },
+    );
     expect(created).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         speaker: { actor: 'a' },
         whisper: ['gm'],
         blind: true,
-        rolls: [{ total: 4 }],
-        flags: { [ID]: { injuryEffect: { source: 'injury', table: EFFECTS_TABLE_ID, total: 4 } } },
+        rolls: [expect.objectContaining({ total: 3 })],
+        flags: { [ID]: { injuryEffect: { source: source.id } } },
       }),
     );
-    // Utilisé : il disparaît de la carte redessinée.
-    expect(rollButton(render(source))).toBeNull();
+    expect(card().content).toContain(`exhausted (-2), ${KEY}.days {"days":"12"}`);
   });
 
-  it('ne tire pas si un autre client l’a fait entre-temps', async () => {
-    const source = message();
-    const html = render(source);
-    log.set('effect', effectMessage(2));
-    rollButton(html)!.click();
-    await settle();
+  it('un état non cumulable n’a pas de niveaux', async () => {
+    total = 4;
+    const item = await apply();
+    expect(item.effects[0]).toMatchObject({ statuses: ['slowed'] });
+    expect(item.effects[0]).not.toHaveProperty('system');
+  });
+
+  it.each([8, 12])('tirage %i : la blessure sans état', async (value) => {
+    total = value;
+    const item = await apply();
+    expect(item.effects).toEqual([]);
+    expect(card().content).toContain('résultat');
+  });
+
+  it('ne pose pas un état dont le personnage est immunisé', async () => {
+    const item = await apply({ who: actor({ immune: true }) });
+    expect(item.effects).toEqual([]);
+    expect(card().content).not.toContain('exhausted');
+  });
+
+  it('dit qu’une blessure est permanente', async () => {
+    const item = await apply({ source: message('permanent_injury'), item: injury(0) });
+    expect(item.data['system.type']).toBe('permanent_injury');
+    expect(card().content).toContain(`${KEY}.permanent`);
+  });
+
+  it('la mort : le type seul, ni jet ni carte', async () => {
+    const item = await apply({ source: message('death'), item: injury(0) });
+    expect(item.data['system.type']).toBe('death');
+    expect(table!.draw).not.toHaveBeenCalled();
     expect(created).not.toHaveBeenCalled();
   });
 
-  it('prévient si la table est introuvable', async () => {
+  it('une seule blessure par carte : deux clics, puis une blessure déjà là', async () => {
+    const source = message();
+    expect(admit(source)).toBe(true);
+    expect(admit(source)).toBe(false);
+    const item = await apply({ source });
+    expect(admit(source, actor({ items: [item] }))).toBe(false);
+    expect(warn).toHaveBeenCalledWith(`${KEY}.alreadyAdded {}`);
+    // Retirée de la fiche, elle peut être ajoutée à nouveau.
+    expect(admit(source)).toBe(true);
+  });
+
+  it('désactivée, laisse faire le système', async () => {
+    enabled = false;
+    const source = message();
+    expect(admit(source)).toBe(true);
+    expect(admit(source)).toBe(true);
+    const item = await apply({ source });
+    expect(item.update).not.toHaveBeenCalled();
+    expect(created).not.toHaveBeenCalled();
+  });
+
+  it('prévient si la table est introuvable ou l’écriture échoue', async () => {
     table = null;
-    const html = render(message());
-    rollButton(html)!.click();
-    await settle();
+    await apply();
     expect(warn).toHaveBeenCalledWith(`${KEY}.noTable {}`);
-    expect(created).not.toHaveBeenCalled();
-    expect(rollButton(html)!.disabled).toBe(false);
-  });
 
-  it('redessine la carte de blessure quand le jet arrive ou disparaît', () => {
-    const source = message();
-    log.set('injury', source);
-    for (const hook of ['createChatMessage', 'deleteChatMessage']) {
-      updateMessage.mockClear();
-      hooks.get(hook)!(effectMessage(1));
-      expect(updateMessage).toHaveBeenCalledExactlyOnceWith(source);
-    }
-    updateMessage.mockClear();
-    hooks.get('createChatMessage')!(message());
-    expect(updateMessage).not.toHaveBeenCalled();
-  });
-});
-
-describe('pose de l’état', () => {
-  async function apply(total: number, who = actor()) {
-    const source = effectMessage(total, { actorSource: who });
-    const html = render(source);
-    applyButton(html)!.click();
-    await settle();
-    return source;
-  }
-
-  it.each([
-    [1, 'exhausted', 1],
-    [2, 'exhausted', 1],
-    [3, 'exhausted', 2],
-    [4, 'slowed', 1],
-    [5, 'slowed', 1],
-    [6, 'disoriented', 1],
-    [7, 'surprised', 1],
-  ])('tirage %i : %s', async (total, status, stacks) => {
-    const who = actor();
-    const source = await apply(total, who);
-    expect(who.appliedEffects).toHaveLength(1);
-    expect(who.appliedEffects[0]!.statuses).toEqual(new Set([status]));
-    expect(who.appliedEffects[0]!.stacks).toBe(stacks);
-
-    const html = render(source);
-    expect(applyButton(html)).toBeNull();
-    expect(html.querySelector('.cac-injury-applied')!.textContent).toContain(status);
-  });
-
-  it('tirage 8 et tirage inconnu : aucun bouton', () => {
-    for (const total of [8, 12]) {
-      const html = render(effectMessage(total));
-      expect(html.querySelector('button, .cac-injury-applied')).toBeNull();
-    }
-  });
-
-  it('ajoute les niveaux d’Exhausted à ceux présents', async () => {
-    const present = effect('exhausted', 3);
-    const who = actor({ effects: [present] });
-    await apply(3, who);
-    expect(present.stacks).toBe(5);
-    expect(who.toggleStatusEffect).not.toHaveBeenCalled();
-  });
-
-  it('ne marque rien si l’acteur est immunisé', async () => {
-    const source = await apply(4, actor({ immune: true }));
-    expect(source.setFlag).not.toHaveBeenCalled();
-  });
-
-  it('ne pose qu’une fois, même en cliquant deux fois', async () => {
-    const who = actor();
-    const source = effectMessage(3, { actorSource: who });
-    const html = render(source);
-    applyButton(html)!.click();
-    applyButton(html)!.click();
-    await settle();
-    applyButton(html)!.click();
-    await settle();
-    expect(who.appliedEffects[0]!.stacks).toBe(2);
-  });
-
-  it('prévient si l’écriture échoue', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const who = actor();
-    who.toggleStatusEffect.mockRejectedValue(new Error('refus'));
-    await apply(4, who);
+    const item = injury();
+    item.update.mockRejectedValue(new Error('refus'));
+    await apply({ item });
     expect(warn).toHaveBeenCalledWith(`${KEY}.failed {}`);
-  });
-
-  it('n’est proposée qu’à qui peut écrire l’acteur et le message', () => {
-    expect(applyButton(render(effectMessage(1, { author: false })))).toBeNull();
-    expect(
-      applyButton(render(effectMessage(1, { actorSource: actor({ owner: false }) }))),
-    ).toBeNull();
-    user.isGM = true;
-    expect(applyButton(render(effectMessage(1, { author: false })))).not.toBeNull();
+    expect(created).not.toHaveBeenCalled();
   });
 });
 
@@ -346,7 +265,9 @@ describe('réglage et textes', () => {
 
   it('a ses textes dans les deux langues', () => {
     const keys = [
-      ...['roll', 'title', 'apply', 'applied', 'noTable', 'failed'].map((k) => `${KEY}.${k}`),
+      ...['title', 'days', 'permanent', 'alreadyAdded', 'noTable', 'failed'].map(
+        (k) => `${KEY}.${k}`,
+      ),
       `${ID}.settings.injuryEffect.name`,
       `${ID}.settings.injuryEffect.hint`,
     ];

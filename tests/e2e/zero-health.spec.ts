@@ -288,7 +288,7 @@ test('les PNJ : cartes et blessure pour le MJ seul, chaque bouton sur son jeton'
     await expect.poll(() => twins(gm.page, ids).then((t) => t[1]!.statuses)).toContain('prone');
     expect((await twins(gm.page, ids))[0]!.statuses).toEqual(['dead']);
 
-    // 20 au d20 : la blessure n'est pas la mort, sa carte propose le jet d'effet.
+    // 20 au d20 : la blessure n'est pas la mort, sa flèche ajoute la blessure et lance l'effet.
     const random = await gm.page.evaluateHandle(() => CONFIG.Dice.randomUniform);
     await gm.page.evaluate(() => {
       CONFIG.Dice.randomUniform = () => 0.01;
@@ -305,7 +305,7 @@ test('les PNJ : cartes et blessure pour le MJ seul, chaque bouton sur son jeton'
     const line = (page: Page, id: string) => page.locator(`#chat [data-message-id="${id}"]`);
     await expect(line(gm.page, injury.id)).toBeVisible();
     const count = await gm.page.evaluate(() => game.messages.size as number);
-    await line(gm.page, injury.id).locator('.cac-injury-roll').click();
+    await line(gm.page, injury.id).locator('[data-action="apply"]').click();
     await expect.poll(() => gm.page.evaluate(() => game.messages.size as number)).toBe(count + 1);
     const effect = await gm.page.evaluate(() => game.messages.contents.at(-1).id as string);
     await gm.page.evaluate((original) => {
