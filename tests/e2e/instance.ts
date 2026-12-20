@@ -64,10 +64,8 @@ export function startInstance(moduleDir: string): Instance {
     const secrets = secretsFile ? ` -Secrets ${quote(path.resolve(secretsFile))}` : '';
     // Le fork d'Advanced Encounters (dossier extrait de sa release) prend la place de l'amont, qui n'a pas son API.
     const extra = process.env.E2E_ENCOUNTERS_MODULE;
-    // Le module d'essai de l'API reste désactivé hors de son essai. libWrapper (dossier extrait de sa release), s'il
-    // est donné, est activé pour tout le banc.
-    const libWrapper = process.env.E2E_LIBWRAPPER;
-    const modules = [moduleDir, 'tests/e2e/test-module', extra, libWrapper]
+    // Le module d'essai de l'API reste désactivé hors de son essai.
+    const modules = [moduleDir, 'tests/e2e/test-module', extra]
       .filter((dir): dir is string => !!dir)
       .map((dir) => quote(path.resolve(dir)))
       .join(',');
