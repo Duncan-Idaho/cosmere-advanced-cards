@@ -102,6 +102,23 @@ test('la flèche de la carte ajoute la blessure avec son état, que la retirer e
       { name: WORLD.character, id: permanent },
     );
     expect(icons[0]).toBe(icons[1]);
+
+    // La mort (1 au d20, −15 pour trois blessures) : la blessure porte l'état Dead, que la retirer enlève.
+    await forceDice(gm.page, 0.99);
+    await gm.page.evaluate((name) => game.actors.getName(name).rollInjury(), WORLD.character);
+    const death = await lastId(gm.page, count + 5);
+    await gm.page.locator(`#chat [data-message-id="${death}"] [data-action="apply"]`).click();
+    const dead = () =>
+      gm.page.evaluate(
+        (name) => game.actors.getName(name).statuses.has('dead') as boolean,
+        WORLD.character,
+      );
+    await expect.poll(dead).toBe(true);
+    await gm.page.evaluate(async (name) => {
+      const actor = game.actors.getName(name);
+      await actor.items.find((item: any) => item.system.type === 'death').delete();
+    }, WORLD.character);
+    await expect.poll(dead).toBe(false);
     await openSidebarTab(gm.page, 'actors');
     await gm.page.locator('#actors .directory-item.actor', { hasText: WORLD.character }).click();
     const gmSheet = gm.page.locator('.application.sheet.actor');
