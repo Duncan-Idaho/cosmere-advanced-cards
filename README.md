@@ -44,6 +44,10 @@ A personal module, shared publicly in case it helps someone else. It is written 
   - *Restrained*: disadvantage on all tests (remove it for a test to escape);
   - *Empowered*: advantage on all tests;
   - *Disoriented*: disadvantage on Perception tests; on other tests, a note that the GM decides;
+  - *Brace*: using the action puts a *Braced* effect on the character (a message recalls that cover within 5 feet is
+    required, or that *Prone* allows it without cover; nothing is blocked). Attacks against a braced target get a
+    disadvantage, removable, with a note that it only holds against attacks from the other side of the cover. Attacking,
+    moving the token or the end of the combat ends it;
   - *Prone* targets: advantage on a melee or unarmed attack when every target is prone; a note when only some are, or
     on a ranged attack, or when a target is out of reach (a thrown weapon). Reach is 5 ft, more with the *reach* trait
     or a “reach” written in the action. Actions without a weapon (adversary attacks) carry no attack type: reach and

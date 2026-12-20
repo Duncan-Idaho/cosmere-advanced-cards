@@ -2,6 +2,7 @@
 import { MODULE_ID } from '../../constants';
 import type { RollContext, RollItem, RollProvider, RollSource } from '../../roll-sources';
 import { inReach, type Placed } from '../stances/position-rules';
+import { braceSources } from './brace';
 import { determinedSources } from './determined';
 import { exhaustedLevel, hasCondition } from './state';
 
@@ -137,6 +138,7 @@ export const conditionSources: RollProvider = (context) => {
   if (prone) sources.push(prone);
   const level = exhaustedLevel(actor);
   if (level > 0) sources.push({ name: nameOf('exhausted'), penalty: level });
+  sources.push(...braceSources(context));
   sources.push(...determinedSources(context));
   return sources;
 };
