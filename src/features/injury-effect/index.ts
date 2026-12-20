@@ -6,6 +6,7 @@
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
 import { EFFECTS_TABLE_ID, EFFECTS_TABLE_UUID, injuryState, type InjuryState } from './effects';
+import * as surprised from './surprised';
 
 const SETTING = 'injuryEffect';
 /** Drapeau de la blessure et de sa carte : le message de blessure d'origine. */
@@ -20,6 +21,7 @@ declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
 }
 
 interface Actor {
+  uuid: string;
   items: Iterable<{ getFlag(scope: string, key: string): unknown }>;
   system: { immunities?: { condition?: Partial<Record<string, boolean>> } };
 }
@@ -68,6 +70,7 @@ export function register(): void {
     type: Boolean,
     default: true,
   });
+  surprised.register();
 
   const hooks = Hooks as unknown as {
     on(name: string, callback: (...args: never[]) => unknown): void;
@@ -132,11 +135,15 @@ async function complete(message: Message, actor: Actor, injury: Injury): Promise
 
   const state = injuryState(EFFECTS_TABLE_ID, roll.total);
   const immune = !!state && !!actor.system.immunities?.condition?.[state.status];
-  if (state && !immune) await addState(injury, state);
+  const applied = state && !immune ? state : null;
+  const later = applied?.status === 'surprised' && surprised.startsDisabled(actor);
+  if (applied) await addState(injury, applied, later);
 
   const duration =
     type === 'permanent_injury' ? text('permanent') : text('days', { days: String(days) });
-  const summary = state && !immune ? `${stateLabel(state)}, ${duration}` : duration;
+  const summary = [applied && stateLabel(applied), later ? text('atCombat') : null, duration]
+    .filter(Boolean)
+    .join(', ');
   // Le texte va dans le corps : le système remplace l'en-tête des messages, où Foundry met le `flavor`.
   const head = `<p><strong>${text('title')}</strong></p>${description ? `<p>${description}</p>` : ''}`;
   // La visibilité est celle de la carte de blessure, pas le mode de jet du client.
@@ -151,7 +158,11 @@ async function complete(message: Message, actor: Actor, injury: Injury): Promise
 }
 
 /** L'effet porte l'identifiant d'état du système : la fiche peut alors changer ses niveaux. */
-async function addState(injury: Injury, { status, stacks }: InjuryState): Promise<void> {
+async function addState(
+  injury: Injury,
+  { status, stacks }: InjuryState,
+  disabled: boolean,
+): Promise<void> {
   const { statusEffects } = CONFIG as unknown as { statusEffects: StatusEffect[] };
   const config = statusEffects.find((effect) => effect.id === status)!;
   await injury.createEmbeddedDocuments(
@@ -163,6 +174,10 @@ async function addState(injury: Injury, { status, stacks }: InjuryState): Promis
         img: config.img,
         statuses: [status],
         transfer: true,
+        ...(status === 'surprised' && {
+          disabled,
+          flags: { [MODULE_ID]: { [surprised.SURPRISED_FLAG]: true } },
+        }),
         ...(stacks && { system: { isStackable: true, stacks } }),
       },
     ],
