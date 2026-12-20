@@ -1,6 +1,6 @@
 /**
- * « Vaincu » : ce que fait le crâne du suivi de combat (`client/applications/sidebar/tabs/combat-tracker.mjs:638-643`),
- * combattant marqué et icône en grand sur le jeton. Hors combat, l'icône seule.
+ * « Vaincu » : combattant marqué et état *Dead* du système, en petite icône sur le jeton comme les autres états (et non
+ * en grand comme le crâne du suivi de combat : décision de l'humain, #57). Hors combat, l'icône seule.
  */
 import type { FallActor } from './system';
 
@@ -33,5 +33,5 @@ export async function defeat(actor: FallActor): Promise<void> {
     // Advanced Encounters recopie la mise à jour sur le combattant lié : il est alors déjà marqué.
     if (!combatant.defeated) await combatant.update({ defeated: true });
   }
-  await actor.toggleStatusEffect(status(), { active: true, overlay: true } as never);
+  await actor.toggleStatusEffect(status(), { active: true });
 }
