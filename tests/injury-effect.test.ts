@@ -106,7 +106,7 @@ async function apply({
   return item;
 }
 
-const card = () => created.mock.calls[0]![0] as { content: string };
+const card = () => created.mock.calls[0]![0] as { content: string; rolls?: unknown[] };
 
 beforeEach(() => {
   hooks = new Map();
@@ -135,7 +135,7 @@ beforeEach(() => {
     },
   });
   vi.stubGlobal('CONFIG', {
-    statusEffects: ['exhausted', 'slowed', 'disoriented', 'surprised'].map((id) => ({
+    statusEffects: ['exhausted', 'slowed', 'disoriented', 'surprised', 'dead'].map((id) => ({
       id,
       _id: `cond${id}`.padEnd(16, '0'),
       name: id,
@@ -143,7 +143,7 @@ beforeEach(() => {
     })),
     COSMERE: {
       statuses: Object.fromEntries(
-        ['exhausted', 'slowed', 'disoriented', 'surprised'].map((s) => [s, { label: s }]),
+        ['exhausted', 'slowed', 'disoriented', 'surprised', 'dead'].map((s) => [s, { label: s }]),
       ),
     },
   });
@@ -226,11 +226,13 @@ describe('flèche « Apply Injury »', () => {
     expect(card().content).toContain(`${KEY}.permanent`);
   });
 
-  it('la mort : le type seul, ni jet ni carte', async () => {
+  it('la mort : l’état Dead dans la blessure, sans jet d’effet', async () => {
     const item = await apply({ source: message('death'), item: injury(0) });
     expect(item.data['system.type']).toBe('death');
     expect(table!.draw).not.toHaveBeenCalled();
-    expect(created).not.toHaveBeenCalled();
+    expect(item.effects).toEqual([expect.objectContaining({ statuses: ['dead'], transfer: true })]);
+    expect(card().content).toContain('dead');
+    expect(card().rolls).toBeUndefined();
   });
 
   it('une seule blessure par carte : deux clics, puis une blessure déjà là', async () => {

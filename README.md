@@ -81,7 +81,7 @@ A personal module, shared publicly in case it helps someone else. It is written 
 - **Injury effects** (on by default): the *Apply Injury* arrow of an injury card (GM, or whoever rolled it) adds the
   system's injury with its duration, type and icon, rolls the effects table and puts the matching condition *in the injury*:
   removing the injury removes the condition, and levels of *Exhausted* add up. A card says what was added. One injury per
-  card. Death has no effect roll; "one hand only" adds the injury without a condition. To choose the effect yourself,
+  card. Death has no effect roll: the injury holds the *Dead* condition; "one hand only" adds the injury without a condition. To choose the effect yourself,
   create the injury on the sheet instead.
   A setting decides whether *Surprised* from an injury lasts as long as the injury (default) or comes at the start of
   each combat until the end of the character's first turn (of the first round without Advanced Encounters). The system does not count days down: change the duration on the sheet.

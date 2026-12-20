@@ -15,7 +15,7 @@
   rerolled. Shown to the author of the roll and to the GM. Can be turned off in the module settings.
 - Adding an injury with the arrow of its card now rolls its effect: the injury goes on the sheet with its duration,
   type and icon, holds the matching condition (removing the injury removes it), and a card says what was added. One injury per
-  card. A setting makes *Surprised* from an injury last with it, or come at the start of each combat. Can be turned off in the module settings.
+  card. A fatal injury holds the *Dead* condition. A setting makes *Surprised* from an injury last with it, or come at the start of each combat. Can be turned off in the module settings.
 - Shardblade injury roll, with the Stormlight Handbook: a second button next to the injury roll, on the sheet and on the
   card of a character at 0 health, rolls the injury on the Handbook's Shardblade injury table, without the target's
   deflect, on the system's injury card. Can be turned off in the module settings.
@@ -63,7 +63,7 @@
   reste visible comme relancé. Visible de l'auteur du jet et du MJ. Se désactive dans les réglages du module.
 - Ajouter une blessure par la flèche de sa carte lance maintenant son effet : la blessure arrive sur la fiche avec sa
   durée, son type et son icône, porte l'état tiré (la retirer retire l'état), et une carte dit ce qui a été ajouté. Une seule
-  blessure par carte. Un réglage fait durer *Surprised* avec la blessure, ou le pose au début de chaque combat. Se désactive dans les réglages du module.
+  blessure par carte. Une blessure mortelle porte l'état *Dead*. Un réglage fait durer *Surprised* avec la blessure, ou le pose au début de chaque combat. Se désactive dans les réglages du module.
 - Jet de blessure de Shardblade, avec le Stormlight Handbook : un second bouton à côté du jet de blessure, sur la fiche et
   sur la carte d'un personnage à 0 santé, lance la blessure sur la table des blessures de Shardblade du Handbook, sans la
   déflexion de la cible, sur la carte de blessure du système. Peut être coupé dans les réglages du module.

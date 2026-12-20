@@ -40,9 +40,14 @@ interface Message {
   getFlag(scope: string, key: string): unknown;
 }
 
+interface Roll {
+  total: number;
+  render(): Promise<string>;
+}
+
 interface Table {
   draw(options: { displayChat: false }): Promise<{
-    roll: { total: number; render(): Promise<string> };
+    roll: Roll;
     results: { description?: string; text?: string }[];
   }>;
 }
@@ -125,22 +130,31 @@ async function complete(message: Message, actor: Actor, injury: Injury): Promise
     'system.duration.initial': days,
     [`flags.${MODULE_ID}.${SOURCE}`]: message.id,
   });
-  if (type === 'death') return;
 
-  const table = (await fromUuid(EFFECTS_TABLE_UUID as never)) as unknown as Table | null;
-  if (!table) return void ui.notifications!.warn(text('noTable'));
-  const { roll, results } = await table.draw({ displayChat: false });
-  const description = results[0]?.description ?? results[0]?.text ?? '';
-  await injury.update({ 'system.description.value': description });
-
-  const state = injuryState(EFFECTS_TABLE_ID, roll.total);
+  // La mort n'a pas de jet d'effet : la blessure porte l'état *Dead*.
+  const dead = type === 'death';
+  let roll: Roll | null = null;
+  let description = '';
+  let state: InjuryState | null = dead ? { status: 'dead' } : null;
+  if (!dead) {
+    const table = (await fromUuid(EFFECTS_TABLE_UUID as never)) as unknown as Table | null;
+    if (!table) return void ui.notifications!.warn(text('noTable'));
+    const draw = await table.draw({ displayChat: false });
+    roll = draw.roll;
+    description = draw.results[0]?.description ?? draw.results[0]?.text ?? '';
+    await injury.update({ 'system.description.value': description });
+    state = injuryState(EFFECTS_TABLE_ID, roll.total);
+  }
   const immune = !!state && !!actor.system.immunities?.condition?.[state.status];
   const applied = state && !immune ? state : null;
   const later = applied?.status === 'surprised' && surprised.startsDisabled(actor);
   if (applied) await addState(injury, applied, later);
 
-  const duration =
-    type === 'permanent_injury' ? text('permanent') : text('days', { days: String(days) });
+  const duration = dead
+    ? null
+    : type === 'permanent_injury'
+      ? text('permanent')
+      : text('days', { days: String(days) });
   const summary = [applied && stateLabel(applied), later ? text('atCombat') : null, duration]
     .filter(Boolean)
     .join(', ');
@@ -151,8 +165,8 @@ async function complete(message: Message, actor: Actor, injury: Injury): Promise
     speaker: message.speaker,
     whisper: [...message.whisper],
     blind: message.blind,
-    content: `${head}<p>${summary}</p>${await roll.render()}`,
-    rolls: [roll],
+    content: `${head}<p>${summary}</p>${roll ? await roll.render() : ''}`,
+    ...(roll && { rolls: [roll] }),
     flags: { [MODULE_ID]: { [SOURCE]: { source: message.id } } },
   } as never);
 }

@@ -7,7 +7,7 @@ export const EFFECTS_TABLE_ID = 'VZKozajxpYEmjeL5';
 export const EFFECTS_TABLE_UUID = `Compendium.cosmere-rpg.tables.RollTable.${EFFECTS_TABLE_ID}`;
 
 export interface InjuryState {
-  status: 'exhausted' | 'slowed' | 'disoriented' | 'surprised';
+  status: 'exhausted' | 'slowed' | 'disoriented' | 'surprised' | 'dead';
   /** Niveaux à ajouter, pour un état cumulable. */
   stacks?: number;
 }
