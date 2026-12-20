@@ -1,10 +1,13 @@
 /** Ce que la fonction fait à l'utilisation de l'action et à l'arrivée des objets sur un acteur. */
 import en from '../../../lang/en.json';
 import { MODULE_ID } from '../../constants';
+import type { Consumption, CostRule } from '../../focus-cost';
 import { imposeDisadvantage, type D20 } from '../../roll-sources';
+import { RESUSCITATION_COST, resuscitationDifficulty } from './rules';
 import {
   BASIC_ACTIONS_PACK_ID,
   healKind,
+  knowsResuscitation,
   medicineRank,
   TREAT_ID,
   type SystemActor,
@@ -28,15 +31,51 @@ export function checkMedicineRank(item: SystemItem, options: { actor?: SystemAct
 }
 
 /**
+ * Le DD de *Field Medicine* utilisé avec *Resuscitation* sur une cible visée *Unconscious*, ou `null` : pas le talent,
+ * pas une action de *Field Medicine*, ou aucune cible inconsciente.
+ */
+export function resuscitation(item: SystemItem, actor: SystemActor): number | null {
+  if (healKind(item) !== 'field' || !knowsResuscitation(actor)) return null;
+  const fallen = [...game.user!.targets]
+    .map((token) => token.actor as unknown as SystemActor | null)
+    .filter((target) => target?.statuses.has('unconscious'));
+  if (!fallen.length) return null;
+  return Math.max(
+    ...fallen.map((target) => resuscitationDifficulty(target!.system.injuries?.value ?? 0)),
+  );
+}
+
+/** Règle de coût : 3 focus au lieu de 1 pour *Field Medicine* utilisé avec *Resuscitation*. */
+export const resuscitationCost: CostRule = (item, actor, consumption) => {
+  const owner = actor as unknown as SystemActor;
+  const dc = resuscitation(item as unknown as SystemItem, owner);
+  if (dc === null) return null;
+  const index = consumption.findIndex(
+    (entry) => entry.type === 'resource' && entry.resource === 'foc',
+  );
+  if (index < 0) return null;
+  const entry = consumption[index] as Consumption;
+  const changed = [...consumption];
+  changed[index] = entry.clone({ value: { min: RESUSCITATION_COST, max: RESUSCITATION_COST } });
+  return {
+    consumption: changed,
+    reason: text('resuscitation.reason', { amount: String(RESUSCITATION_COST), dc: String(dc) }),
+    preset: { index, amount: RESUSCITATION_COST },
+  };
+};
+
+/**
  * `cosmere-rpg.preItemRoll` : se soigner, c'est cibler son propre jeton ; le test a alors un désavantage. Il est posé
  * à l'évaluation, après le dialogue de jet, qui sinon l'effacerait (`rpg:src/system/dice/d20-roll.ts:252-288`).
  */
 export function penalizeSelfTreatment(
-  roll: D20 & { options: { cacSelf?: boolean } },
+  roll: D20 & { options: { cacSelf?: boolean; cacResuscitation?: { dc: number } } },
   item: SystemItem,
 ): void {
   const actor = item.actor;
   if (!healKind(item) || !actor) return;
+  const dc = resuscitation(item, actor);
+  if (dc !== null) roll.options.cacResuscitation = { dc };
   const self = [...game.user!.targets].some(
     (token) => (token.actor as { uuid?: string } | null)?.uuid === actor.uuid,
   );

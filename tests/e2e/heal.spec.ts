@@ -228,6 +228,43 @@ test('Field Medicine : un jet dé de la cible + rangs, pour 1 focus', async ({ g
   }
 });
 
+test('Resuscitation : Field Medicine sur une cible Unconscious coûte 3 focus et la soigne', async ({
+  gm,
+  player,
+}) => {
+  const unconscious = (active: boolean) =>
+    gm.page.evaluate(
+      async ({ name, active }) =>
+        void (await game.actors.getName(name).toggleStatusEffect('unconscious', { active })),
+      { name: ALLY, active },
+    );
+  try {
+    await prepare(gm.page);
+    await addFromPack(player.page, 'cosmere-rpg.heroic-paths', 'Aanofomkj7Z5WO9E');
+    await addFromPack(player.page, 'cosmere-rpg.heroic-paths', '6SEpc8Q7UTNQvthy');
+    await expect.poll(() => actionNames(player.page)).toContain('Field Medicine');
+    await unconscious(true);
+
+    await target(player.page, ALLY);
+    const messageId = await useFromSheet(player.page, 'Field Medicine');
+    // 4 focus au départ, 3 consommés au lieu de 1.
+    await expect.poll(() => state(gm.page, WORLD.character)).toMatchObject({ focus: 1 });
+    await openChat(player.page);
+    await expect(
+      player.page.locator(`#chat [data-message-id="${messageId}"] button.cac-heal`),
+    ).toContainText('Revive');
+    await healFromCard(player.page, messageId, ALLY);
+
+    await expect.poll(async () => (await state(gm.page, ALLY)).health).toBeGreaterThan(1);
+    expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
+    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
+  } finally {
+    await unconscious(false);
+    await restore(gm.page, player.page);
+    await expect.poll(() => targetNames(player.page)).toEqual([]);
+  }
+});
+
 test('sans rang en Médecine, la fiche ne propose pas « Soigner »', async ({ gm, player }) => {
   const setRank = (rank: number) =>
     gm.page.evaluate(

@@ -7,6 +7,8 @@ export const SYSTEM_ID = 'cosmere-rpg';
 export const TREAT_ID = 'cac-treat-medicine';
 /** `system.id` de l'action portée par le talent *Field Medicine* du système. */
 export const FIELD_MEDICINE_ID = 'field-medicine';
+/** `system.id` du talent *Resuscitation* du système. */
+export const RESUSCITATION_ID = 'resuscitation';
 /** `system.id` du pack qu'on glisse sur un personnage pour lui donner les actions de base. */
 export const BASIC_ACTIONS_PACK_ID = 'basic-actions-pack';
 
@@ -18,8 +20,10 @@ export interface SystemActor {
   system: {
     skills: { med?: { rank: number } };
     recovery?: { die: { value: string } };
+    injuries?: { value: number };
   };
   actions: SystemItem[];
+  items?: Iterable<SystemItem>;
   applyDamage(
     damage: { amount: number; type: string }[],
     options?: { originatingItem?: SystemItem },
@@ -46,3 +50,9 @@ export function healKind(item: SystemItem | null | undefined): HealKind | null {
 }
 
 export const medicineRank = (actor: SystemActor) => actor.system.skills.med?.rank ?? 0;
+
+/** Le soigneur a le talent *Resuscitation*. */
+export const knowsResuscitation = (actor: SystemActor) =>
+  [...(actor.items ?? [])].some(
+    (item) => item.type === 'talent' && item.system.id === RESUSCITATION_ID,
+  );

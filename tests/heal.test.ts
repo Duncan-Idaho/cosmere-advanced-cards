@@ -11,7 +11,9 @@ import {
   grantWithBasicActions,
   localizeAction,
   penalizeSelfTreatment,
+  resuscitationCost,
 } from '../src/features/heal/use';
+import { resuscitationDifficulty } from '../src/features/heal/rules';
 import type { Mode } from '../src/roll-sources/rules';
 
 const MODULE = 'cosmere-advanced-cards';
@@ -20,6 +22,7 @@ class ActorStub {
   isOwner = true;
   statuses = new Set<string>();
   actions: { system: { id: string } }[] = [];
+  items: { type: string; system: { id: string } }[] = [];
   applyDamage = vi.fn(async () => {});
   createEmbeddedDocuments = vi.fn(async () => {});
   system: SystemActor['system'];
@@ -107,16 +110,22 @@ interface Card {
   id?: string;
   total?: number;
   self?: boolean;
+  dc?: number;
 }
 
-function message({ id = TREAT_ID, total = 15, self = false }: Card = {}) {
+function message({ id = TREAT_ID, total = 15, self = false, dc }: Card = {}) {
   const flags: Record<string, unknown> = {};
   return {
     id: 'message',
     isAuthor: true,
     actorSource: healer,
     itemSource: { type: 'action', system: { id } },
-    rolls: [{ total, options: self ? { cacSelf: true } : {} }],
+    rolls: [
+      {
+        total,
+        options: { ...(self && { cacSelf: true }), ...(dc && { cacResuscitation: { dc } }) },
+      },
+    ],
     getFlag: (_scope: string, key: string) => flags[key],
     setFlag: async (_scope: string, key: string, value: unknown) => (flags[key] = value),
   };
@@ -364,5 +373,96 @@ describe('action du compendium', () => {
     });
     expect(item.system.skillTest.skill).toBe('med');
     expect(item.system.damage.formula).toBeNull();
+  });
+});
+
+describe('Resuscitation', () => {
+  const field = {
+    type: 'action',
+    system: { id: FIELD_MEDICINE_ID },
+    get actor() {
+      return healer;
+    },
+  };
+  const talent = { type: 'talent', system: { id: 'resuscitation' } };
+  const entry = (min: number) => ({
+    type: 'resource',
+    resource: 'foc',
+    value: { min, max: min },
+    clone: ({ value }: { value: { min: number; max: number } }) => ({ ...entry(value.min) }),
+  });
+  const cost = (item = field) =>
+    resuscitationCost(item as never, healer as never, [entry(1)] as never, []);
+
+  beforeEach(() => {
+    ally.statuses.add('unconscious');
+    (ally.system as { injuries?: { value: number } }).injuries = { value: 3 };
+  });
+
+  it('le DD monte de 5 par blessure au-delà de la première', () => {
+    expect([0, 1, 2, 3].map(resuscitationDifficulty)).toEqual([15, 15, 20, 25]);
+  });
+
+  it('coût de 3 focus et DD sur le jet, avec le talent et une cible inconsciente', () => {
+    healer.items.push(talent);
+    targets.add({ actor: ally });
+    expect(cost()!.consumption[0]!.value).toEqual({ min: 3, max: 3 });
+    expect(cost()!.preset).toEqual({ index: 0, amount: 3 });
+    const roll = {
+      terms: [{ number: 1, modifiers: [] }],
+      options: {} as Record<string, unknown>,
+      evaluate: vi.fn(),
+    };
+    penalizeSelfTreatment(roll as never, field as never);
+    expect(roll.options.cacResuscitation).toEqual({ dc: 25 });
+  });
+
+  it.each([
+    ['sans le talent', () => healer.items.splice(0)],
+    ['cible consciente', () => ally.statuses.delete('unconscious')],
+  ])('%s : rien ne change', (_name, arrange) => {
+    healer.items.push(talent);
+    targets.add({ actor: ally });
+    arrange();
+    expect(cost()).toBeNull();
+    const roll = { terms: [], options: {} as Record<string, unknown>, evaluate: vi.fn() };
+    penalizeSelfTreatment(roll as never, field as never);
+    expect(roll.options.cacResuscitation).toBeUndefined();
+  });
+
+  it('« Soigner » ne change pas', () => {
+    healer.items.push(talent);
+    targets.add({ actor: ally });
+    expect(cost({ ...field, system: { id: TREAT_ID } })).toBeNull();
+  });
+
+  it('réussite au DD : le bouton soigne la cible inconsciente', async () => {
+    selected = [{ actor: ally }];
+    const html = await render(message({ id: FIELD_MEDICINE_ID, total: 25, dc: 25 }));
+    expect(html.querySelector('button.cac-heal')!.textContent).toContain(
+      'Revive: recovery die + 2',
+    );
+    await click(html);
+    expect(ally.applyDamage).toHaveBeenCalledExactlyOnceWith(
+      [{ amount: 6, type: 'heal' }],
+      expect.anything(),
+    );
+  });
+
+  it('échec au DD (24 sur 25) : aucune santé, pas de jet', async () => {
+    selected = [{ actor: ally }];
+    const html = await render(message({ id: FIELD_MEDICINE_ID, total: 24, dc: 25 }));
+    expect(html.querySelector('button.cac-heal')!.classList).toContain('cac-failed');
+    await click(html);
+    expect(ally.applyDamage).not.toHaveBeenCalled();
+    expect(rolled).toEqual([]);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('sans Resuscitation, Field Medicine refuse toujours une cible inconsciente', async () => {
+    selected = [{ actor: ally }];
+    await click(await render(message({ id: FIELD_MEDICINE_ID, total: 25 })));
+    expect(ally.applyDamage).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledOnce();
   });
 });

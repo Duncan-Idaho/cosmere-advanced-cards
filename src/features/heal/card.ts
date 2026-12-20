@@ -8,7 +8,10 @@ export interface HealMessage {
   isAuthor: boolean;
   actorSource: SystemActor | null;
   itemSource: SystemItem | null;
-  rolls: readonly { total?: number; options: { cacSelf?: boolean; damageType?: string } }[];
+  rolls: readonly {
+    total?: number;
+    options: { cacSelf?: boolean; cacResuscitation?: { dc: number }; damageType?: string };
+  }[];
   getFlag(scope: string, key: string): unknown;
   setFlag(scope: string, key: string, value: unknown): Promise<unknown>;
 }
@@ -16,6 +19,8 @@ export interface HealMessage {
 interface Heal {
   kind: HealKind;
   success: boolean;
+  /** *Resuscitation* : le test visait une cible *Unconscious*, avec ce DD. */
+  resuscitation: boolean;
   /** Le test avait le désavantage de qui se soigne. */
   self: boolean;
   healer: SystemActor;
@@ -38,7 +43,15 @@ function healOf(message: HealMessage): Heal | null {
   if (!item || !kind || !healer || !roll || roll.total === undefined) return null;
   // Une action qui porterait sa formule de soin a déjà les boutons du système.
   if (message.rolls.some((r) => r.options.damageType !== undefined)) return null;
-  return { kind, success: succeeds(roll.total), self: !!roll.options.cacSelf, healer, item };
+  const dc = roll.options.cacResuscitation?.dc;
+  return {
+    kind,
+    success: succeeds(roll.total, dc),
+    resuscitation: dc !== undefined,
+    self: !!roll.options.cacSelf,
+    healer,
+    item,
+  };
 }
 
 /**
@@ -67,12 +80,18 @@ async function fieldAmount(message: HealMessage, heal: Heal, actor: SystemActor)
 
 async function heal(message: HealMessage, heal: Heal, actor: SystemActor): Promise<void> {
   if (actor.uuid === heal.healer.uuid && !heal.self) return warn('selfWithoutDisadvantage');
-  if (actor.statuses.has('unconscious')) return warn('unconscious', { name: actor.name });
+  if (actor.statuses.has('unconscious') && !heal.resuscitation)
+    return warn('unconscious', { name: actor.name });
   if (!actor.isOwner) return warn('notOwner', { name: actor.name });
 
   // « Soigner » raté soigne comme une réussite : le MJ passe outre le test.
+  // *Resuscitation* manquée : la cible ne regagne rien, pas même son dé de récupération.
   const amount =
-    heal.kind === 'field' ? await fieldAmount(message, heal, actor) : medicineRank(heal.healer);
+    heal.kind !== 'field'
+      ? medicineRank(heal.healer)
+      : heal.resuscitation && !heal.success
+        ? 0
+        : await fieldAmount(message, heal, actor);
   if (amount > 0) {
     await actor.applyDamage([{ amount, type: 'heal' }], { originatingItem: heal.item });
   }
@@ -91,8 +110,16 @@ async function onClick(message: HealMessage, offer: Heal): Promise<void> {
   }
 }
 
-function label({ kind, success, healer }: Heal): string {
+function label({ kind, success, healer, resuscitation }: Heal): string {
   const rank = String(medicineRank(healer));
+  if (resuscitation) {
+    return game.i18n!.format(
+      key(success ? 'button.resuscitationSuccess' : 'button.resuscitationFailure'),
+      {
+        rank,
+      },
+    );
+  }
   if (kind === 'treat') {
     return game.i18n!.format(key(success ? 'button.treat' : 'button.treatFailure'), { rank });
   }
@@ -111,7 +138,8 @@ export function addHealButton(message: HealMessage, html: HTMLElement): void {
   button.type = 'button';
   // Grisé sur « Soigner » raté, mais pas désactivé.
   button.className = 'cac-heal';
-  if (offer.kind === 'treat' && !offer.success) button.classList.add('cac-failed');
+  if ((offer.kind === 'treat' || offer.resuscitation) && !offer.success)
+    button.classList.add('cac-failed');
   const icon = document.createElement('i');
   icon.className = 'fa-solid fa-heart';
   button.append(icon, ` ${label(offer)}`);

@@ -1,5 +1,17 @@
 # Release notes / Notes de version
 
+## À venir / Upcoming
+
+### English
+
+- *Resuscitation*: *Field Medicine* used on an Unconscious target by a character with the talent costs 3 focus, the DC
+  rises by 5 per injury beyond the first, and the healing button accepts the target (nothing on a failure).
+
+### Français
+
+- *Resuscitation* : *Field Medicine* utilisé sur une cible Unconscious par un personnage qui a le talent coûte 3 focus,
+  le DD monte de 5 par blessure au-delà de la première, et le bouton de soin accepte la cible (rien en cas d'échec).
+
 ## 0.3.0
 
 ### English
