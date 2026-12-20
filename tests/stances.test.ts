@@ -101,6 +101,7 @@ describe('postures', () => {
       'cosmere-advanced-cards.stancesRolls',
       'cosmere-advanced-cards.stancesVigilant',
       'cosmere-advanced-cards.stancesPositions',
+      'cosmere-advanced-cards.stancesStoneCost',
     ]);
     for (const [key, data] of registered) {
       expect(data.default).toBe(true);

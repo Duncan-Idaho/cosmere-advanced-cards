@@ -93,12 +93,35 @@ function reactionButtons(message: ReactionMessage): HTMLButtonElement[] {
   });
 }
 
+/** Le test de Vine réussi que porte cette carte, ou `null`. */
+function vineSuccess(message: ReactionMessage): VineTest | null {
+  const test = message.getFlag(MODULE_ID, VINE_FLAG) as VineTest | undefined;
+  const total = message.d20Rolls[0]?.total;
+  return test && total !== undefined && total >= test.defense ? test : null;
+}
+
+/** De combien l'attaquant peut être repoussé : 5 ft par rang en Athlétisme. Le déplacement se fait à la main. */
+function pushNote(message: ReactionMessage): HTMLParagraphElement | null {
+  const test = vineSuccess(message);
+  const actor = message.actorSource;
+  if (!test || !actor) return null;
+  const attacker = actorFromUuid(test.attacker);
+  if (!attacker) return null;
+  const ranks = actor.system.skills?.ath?.rank ?? 0;
+  const note = document.createElement('p');
+  note.className = 'cac-stance-card';
+  note.textContent = game.i18n!.format(key('push'), {
+    name: attacker.name,
+    distance: String(ranks * 5),
+    ranks: String(ranks),
+  });
+  return note;
+}
+
 /** La perte de focus, sur la carte d'un test de Vine réussi. */
 function focusButtons(message: ReactionMessage): HTMLButtonElement[] {
-  const test = message.getFlag(MODULE_ID, VINE_FLAG) as VineTest | undefined;
+  const test = vineSuccess(message);
   if (!test) return [];
-  const total = message.d20Rolls[0]?.total;
-  if (total === undefined || total < test.defense) return [];
   const attacker = actorFromUuid(test.attacker);
   // Le lanceur voit la proposition ; seul qui possède l'attaquant (le MJ) peut l'appliquer.
   if (!attacker || (!message.isAuthor && !attacker.isOwner)) return [];
@@ -114,9 +137,11 @@ export function addReactionButtons(message: ReactionMessage, html: HTMLElement):
   const card = html.querySelector('.chat-card');
   if (!card || !message.isContentVisible) return;
   const buttons = [...reactionButtons(message), ...focusButtons(message)];
-  if (!buttons.length) return;
+  const push = pushNote(message);
+  if (!buttons.length && !push) return;
   const bar = document.createElement('div');
   bar.className = 'cac-reactions';
   bar.append(...buttons);
+  if (push) bar.append(push);
   card.insertBefore(bar, card.querySelector(':scope > .chat-card-tray'));
 }

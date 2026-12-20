@@ -10,6 +10,7 @@ import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
 import { talentStance, type UsedItem } from './activate';
 import type { FlurryStance } from './position-rules';
+import { owesStone } from './positions';
 import { currentStance, MODALITY, STANCES, type Stance, type StanceActor } from './stance';
 
 const ENCOUNTERS = 'cosmere-advanced-encounters';
@@ -45,7 +46,12 @@ interface ActionItem extends UsedItem {
 interface ActionContext {
   item: ActionItem;
   actor: Pick<StanceActor, 'getMode'>;
-  combatant: { getFlag(scope: string, key: string): unknown };
+  combatant: {
+    getFlag(scope: string, key: string): unknown;
+    token?: { id: string; parent: unknown } | null;
+  };
+  /** Le coût avant ce modificateur, donné aux seuls modificateurs de coût. */
+  cost?: { type: string; value: number };
 }
 
 interface ActionsApi {
@@ -83,6 +89,27 @@ export interface Switches {
   /** Le bouton : postures et rappels de position activés. */
   positions(): boolean;
   vigilant(): boolean;
+  /** Le surcoût de Stonestance décompté. */
+  stone(): boolean;
+}
+
+/** Le fork d'Advanced Encounters décompte-t-il les coûts que le module lui donne ? */
+export const countsCosts = () => encountersApi() !== null;
+
+/**
+ * Attaquer un allié d'un personnage en Stonestance, à sa portée, coûte une action de plus : une seule, même face à
+ * plusieurs gardiens.
+ */
+export function stoneCost({ item, combatant, cost }: ActionContext): { value: number } | undefined {
+  if (cost?.type !== 'act' || cost.value < 1 || !combatant.token) return undefined;
+  const targets = [...(game.user as unknown as { targets: Iterable<{ id: string }> }).targets];
+  const owes = owesStone(
+    combatant.token.parent,
+    combatant.token.id,
+    targets.map(({ id }) => id),
+    item,
+  );
+  return owes ? { value: cost.value + 1 } : undefined;
 }
 
 function encountersApi(): ActionsApi | null {
@@ -234,6 +261,9 @@ export function registerEncounters(switches: Switches): void {
     }
     api.registerActionCost(`${MODULE_ID}.vigilant`, (context) =>
       switches.vigilant() ? freeChange(context) : undefined,
+    );
+    api.registerActionCost(`${MODULE_ID}.stonestance`, (context) =>
+      switches.stone() ? stoneCost(context) : undefined,
     );
   });
   watchFlurries(switches.positions);

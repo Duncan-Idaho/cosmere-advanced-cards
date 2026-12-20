@@ -5,6 +5,7 @@ import {
   filterId,
   fitsFlurry,
   freeChange,
+  stoneCost,
   registerEncounters,
   REGISTER_HOOK,
 } from '../src/features/stances/encounters';
@@ -121,9 +122,14 @@ describe('passage gratuit de Vigilant', () => {
   });
 });
 
-it('enregistre les deux filtres et le coût quand le fork le demande', () => {
+it('enregistre les deux filtres et les coûts quand le fork le demande', () => {
   let enabled = true;
-  registerEncounters({ stances: () => enabled, positions: () => true, vigilant: () => enabled });
+  registerEncounters({
+    stances: () => enabled,
+    positions: () => true,
+    vigilant: () => enabled,
+    stone: () => enabled,
+  });
   const filters = new Map<string, (c: unknown) => boolean>();
   const costs: ((c: unknown) => unknown)[] = [];
   once.get(REGISTER_HOOK)!({
@@ -189,5 +195,52 @@ describe('bouton du rappel', () => {
     owner = true;
     api = undefined;
     expect(button()).toBeNull();
+  });
+});
+
+describe('surcoût de Stonestance', () => {
+  const token = (id: string, x: number, disposition: number, stance?: string) => ({
+    id,
+    x: x * 100,
+    y: 500,
+    width: 1,
+    height: 1,
+    elevation: 0,
+    disposition,
+    hidden: false,
+    actor: { items: [], statuses: new Set(), getMode: () => stance },
+  });
+  const scene = {
+    grid: { size: 100, distance: 5 },
+    tokens: [
+      token('guard', 5, 1, 'stonestance'),
+      token('brute', 6, -1),
+      token('ally', 7, 1),
+      token('far', 12, -1),
+    ],
+  };
+  const cost = (item: object, from = 'brute', value = 1, type = 'act') =>
+    stoneCost({
+      item,
+      actor: { getMode: () => undefined },
+      cost: { type, value },
+      combatant: { getFlag: () => undefined, token: { id: from, parent: scene } },
+    } as never);
+
+  it('une attaque contre un allié du gardien, à sa portée : une action de plus', () => {
+    targets = [{ id: 'ally' }];
+    expect(cost(attack)).toEqual({ value: 2 });
+    expect(cost(attack, 'brute', 2)).toEqual({ value: 3 });
+  });
+
+  it('rien sans cible, contre le gardien seul, hors de portée ou sans attaque', () => {
+    expect(cost(attack)).toBeUndefined();
+    targets = [{ id: 'guard' }];
+    expect(cost(attack)).toBeUndefined();
+    targets = [{ id: 'ally' }];
+    expect(cost(attack, 'far')).toBeUndefined();
+    expect(cost(action('disengage'))).toBeUndefined();
+    expect(cost(attack, 'brute', 1, 'rea')).toBeUndefined();
+    expect(cost(attack, 'brute', 0)).toBeUndefined();
   });
 });

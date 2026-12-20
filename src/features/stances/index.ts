@@ -9,7 +9,7 @@ import { addRollProvider, showSources, type SourcesMessage } from '../../roll-so
 import { logFeatureError } from '../log';
 import { takeTalentStance, type UsedItem } from './activate';
 import { endStances, type EndedCombat } from './combat';
-import { addFlurryButton, registerEncounters, type FlurryMessage } from './encounters';
+import { addFlurryButton, countsCosts, registerEncounters, type FlurryMessage } from './encounters';
 import { showStanceIcon } from './icon';
 import { registerPositions } from './positions';
 import { stanceSources } from './rolls';
@@ -22,6 +22,7 @@ const SETTING = 'stances';
 const END_WITH_COMBAT = 'stancesEndWithCombat';
 const ROLLS = 'stancesRolls';
 const VIGILANT = 'stancesVigilant';
+const STONE_COST = 'stancesStoneCost';
 
 declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   interface SettingConfig {
@@ -29,6 +30,7 @@ declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
     'cosmere-advanced-cards.stancesEndWithCombat': boolean;
     'cosmere-advanced-cards.stancesRolls': boolean;
     'cosmere-advanced-cards.stancesVigilant': boolean;
+    'cosmere-advanced-cards.stancesStoneCost': boolean;
   }
 }
 
@@ -45,7 +47,8 @@ function redrawIcons(): void {
 }
 
 function registerToggle(
-  setting: typeof SETTING | typeof END_WITH_COMBAT | typeof ROLLS | typeof VIGILANT,
+  setting:
+    typeof SETTING | typeof END_WITH_COMBAT | typeof ROLLS | typeof VIGILANT | typeof STONE_COST,
   onChange?: () => void,
 ): void {
   const key = `${MODULE_ID}.settings.${setting}`;
@@ -66,8 +69,14 @@ export function register(): void {
   registerToggle(ROLLS);
   addRollProvider(SETTING, (context) => (rollsActive() ? stanceSources(context) : []));
   registerToggle(VIGILANT);
-  registerPositions(isActive);
-  registerEncounters({ stances: isActive, positions: positionsActive, vigilant: vigilantActive });
+  registerPositions(isActive, () => stoneActive() && countsCosts() && !!game.combat?.started);
+  registerToggle(STONE_COST);
+  registerEncounters({
+    stances: isActive,
+    positions: positionsActive,
+    vigilant: vigilantActive,
+    stone: stoneActive,
+  });
 
   const hooks = Hooks as unknown as {
     on(name: string, callback: (...args: never[]) => void): void;
@@ -122,6 +131,7 @@ export function isActive(): boolean {
 const rollsActive = () => isActive() && game.settings!.get(MODULE_ID, ROLLS);
 const vigilantActive = () => isActive() && game.settings!.get(MODULE_ID, VIGILANT);
 const positionsActive = () => isActive() && game.settings!.get(MODULE_ID, 'stancesPositions');
+const stoneActive = () => positionsActive() && game.settings!.get(MODULE_ID, STONE_COST);
 
 export function onRenderCard(message: ChatMessage, html: HTMLElement): void {
   if (rollsActive()) showSources(SETTING, message as unknown as SourcesMessage, html);
