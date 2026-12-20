@@ -11,8 +11,8 @@
   *Conditions: rolls* setting.
 - An icon next to the total of a card with a plot die, shown on hover, rerolls that die alone; the d20 and damage stay, the old result remains visible as
   rerolled. Shown to the author of the roll and to the GM. Can be turned off in the module settings.
-- Adding an injury with the arrow of its card now rolls its effect: the injury goes on the sheet with its duration and
-  type, holds the matching condition (removing the injury removes it), and a card says what was added. One injury per
+- Adding an injury with the arrow of its card now rolls its effect: the injury goes on the sheet with its duration,
+  type and icon, holds the matching condition (removing the injury removes it), and a card says what was added. One injury per
   card. Can be turned off in the module settings.
 - Health at 0: when a player character drops to 0 health, a card offers Unconscious (with Prone) and the injury roll,
   and damage taken at 0 offers the injury roll again. Can be turned off in the module settings.
@@ -53,7 +53,7 @@
 - Une icône à côté du total d'une carte à dé d'intrigue, au survol, relance ce seul dé ; le d20 et les dégâts restent, l'ancien résultat
   reste visible comme relancé. Visible de l'auteur du jet et du MJ. Se désactive dans les réglages du module.
 - Ajouter une blessure par la flèche de sa carte lance maintenant son effet : la blessure arrive sur la fiche avec sa
-  durée et son type, porte l'état tiré (la retirer retire l'état), et une carte dit ce qui a été ajouté. Une seule
+  durée, son type et son icône, porte l'état tiré (la retirer retire l'état), et une carte dit ce qui a été ajouté. Une seule
   blessure par carte. Se désactive dans les réglages du module.
 - Santé à 0 : quand un personnage joueur tombe à 0 santé, une carte propose Unconscious (avec Prone) et le jet de
   blessure, et un dégât reçu à 0 propose à nouveau ce jet. Se désactive dans les réglages du module.

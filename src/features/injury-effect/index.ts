@@ -103,18 +103,21 @@ function admit(message: Message, actor: Actor): boolean {
   return true;
 }
 
-function injuryType(message: Message): string | undefined {
+/** Le résultat de la table de durée que la carte affiche : son type et son icône. */
+function injuryDetails(message: Message): { type?: string; img?: string } {
   const details = message.getFlag('cosmere-rpg', 'injury.details') as
-    { flags?: Record<string, { 'injury-data'?: { type?: string } }> } | undefined;
-  return details?.flags?.['cosmere-rpg']?.['injury-data']?.type;
+    { img?: string; flags?: Record<string, { 'injury-data'?: { type?: string } }> } | undefined;
+  return { type: details?.flags?.['cosmere-rpg']?.['injury-data']?.type, img: details?.img };
 }
 
 async function complete(message: Message, actor: Actor, injury: Injury): Promise<void> {
-  const type = injuryType(message);
+  const { type, img } = injuryDetails(message);
   if (!type) return;
   const days = injury.system.duration.remaining ?? 0;
   // Le système ne note pas le type : sans lui, une blessure permanente s'afficherait « 0 jour ».
   await injury.update({
+    // L'icône du type de blessure, celle de sa carte.
+    ...(img && { img }),
     'system.type': type,
     'system.duration.initial': days,
     [`flags.${MODULE_ID}.${SOURCE}`]: message.id,

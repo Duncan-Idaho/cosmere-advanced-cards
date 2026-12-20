@@ -47,6 +47,7 @@ function message(type: string | null = 'vicious_injury') {
   const flags: Record<string, unknown> = {};
   if (type) {
     flags['cosmere-rpg.injury.details'] = {
+      img: `${type}.webp`,
       flags: { 'cosmere-rpg': { 'injury-data': { type } } },
     };
   }
@@ -157,6 +158,7 @@ describe('flèche « Apply Injury »', () => {
     const item = await apply({ source });
 
     expect(item.data).toMatchObject({
+      img: 'vicious_injury.webp',
       'system.type': 'vicious_injury',
       'system.duration.initial': 12,
       'system.description.value': 'résultat',
