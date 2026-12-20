@@ -1,6 +1,5 @@
 import { logFeatureError, type FeatureRegistry } from './features';
-
-type RenderHTML = (this: ChatMessage, ...args: unknown[]) => Promise<HTMLElement>;
+import { wrap } from './wrap';
 
 const wrapped = new WeakSet<object>();
 
@@ -12,20 +11,25 @@ export function wrapCardRendering(
   documentClass: { prototype: object },
   features: FeatureRegistry,
 ): void {
-  const prototype = documentClass.prototype as { renderHTML: RenderHTML };
+  const { prototype } = documentClass;
   if (wrapped.has(prototype)) return;
   wrapped.add(prototype);
 
-  const original = prototype.renderHTML;
-  prototype.renderHTML = async function (...args) {
-    const html = await original.apply(this, args);
-    for (const [name, feature] of Object.entries(features)) {
-      try {
-        if (feature.isActive()) await feature.onRenderCard(this, html);
-      } catch (error) {
-        logFeatureError(name, error);
+  const found = wrap<ChatMessage>(
+    prototype,
+    'CONFIG.ChatMessage.documentClass.prototype',
+    'renderHTML',
+    async function (original, ...args) {
+      const html = (await original(...args)) as HTMLElement;
+      for (const [name, feature] of Object.entries(features)) {
+        try {
+          if (feature.isActive()) await feature.onRenderCard(this, html);
+        } catch (error) {
+          logFeatureError(name, error);
+        }
       }
-    }
-    return html;
-  };
+      return html;
+    },
+  );
+  if (!found) logFeatureError('cardRendering', new Error('ChatMessage#renderHTML introuvable'));
 }

@@ -7,6 +7,7 @@ export async function enableModule(page: Page): Promise<void> {
   await page.evaluate(async (id) => {
     if (!game.modules.get(id)) throw new Error(`module absent de l'instance : ${id}`);
     const configuration = { ...game.settings.get('core', 'moduleConfiguration'), [id]: true };
+    if (game.modules.get('lib-wrapper')) configuration['lib-wrapper'] = true;
     await game.settings.set('core', 'moduleConfiguration', configuration);
   }, MODULE_ID);
   await page.reload();

@@ -110,6 +110,63 @@ A personal module, shared publicly in case it helps someone else. It is written 
 
 Requires Foundry VTT 13 and the Cosmere RPG system 3.0.0 or later. The manifest also accepts Foundry 14, but the module
 has not been tested there with the Cosmere RPG system, which has no Foundry 14 release yet.
+## For other modules
+
+Nothing here is needed to play. If [libWrapper](https://github.com/ruipin/fvtt-lib-wrapper) is installed and active,
+the module registers its method wrappers through it; otherwise it wraps them itself.
+
+### API
+
+`game.modules.get('cosmere-advanced-cards').api` is set at the `init` hook of this module: use it from `setup` or later.
+An `id` identifies your registration (your module id, for instance); registering it again replaces it.
+
+```js
+Hooks.once('setup', () => {
+  const api = game.modules.get('cosmere-advanced-cards')?.api;
+  if (!api) return;
+
+  // Sources added to every skill, item and attack roll made with an actor.
+  api.addRollSource('my-module', ({ actor, skill, isAttack, opportunity, item }) =>
+    actor.statuses.has('blessed') ? [{ name: 'Blessed', mode: 'advantage' }] : [],
+  );
+
+  // A focus cost changed before the system's consumption window. Return null to leave it as it is.
+  api.addCostRule('my-module', (item, actor, consumption) =>
+    item.system.id === 'dodge' && consumption.length
+      ? {
+          consumption: consumption.map((entry) =>
+            entry.clone({ value: { min: 0, max: 0 } }),
+          ),
+          reason: `${actor.name} dodges for free.`,
+        }
+      : null,
+  );
+});
+```
+
+- A **roll source** has a `name` shown to the player, and any of: `mode` (`'advantage'` or `'disadvantage'`),
+  `opportunity` (a new opportunity threshold for the d20; the lowest wins), `penalty` (taken off the result, never below
+  0) and `message` (a translation key or a text; `{name}` is replaced). The sources are explained in the roll window and
+  on the card.
+- A **cost rule** receives the item, the actor, the consumption entries as the previous rules left them, and those
+  rules' changes. It returns `{ consumption, reason, preset? }`: the new entries (the system's consumption models; do
+  not modify the ones received, clone them), the text shown in the window, and optionally `{ index, amount }`, the
+  amount to fill in for an entry the player can change. `addCostRule(id, rule, { last: true })` runs it after the others.
+- `api.currentStance(actor)` returns the actor's active stance (`'flamestance'`, `'vigilant-stance'`…) or `null`.
+
+### Hook
+
+`cosmere-advanced-cards.collectRollSources(context, sources)` is called each time the sources of a roll are gathered,
+including when there is none. `context` is `{ actor, skill, isAttack, opportunity, item }`. `sources` lists what this
+module and the others bring, each with `from`, the feature (`'stances'`, `'conditions'`…) or `'api:<id>'` that brought
+it: you can read it (to react when a condition changes a roll), add sources or remove some. It is synchronous.
+
+```js
+Hooks.on('cosmere-advanced-cards.collectRollSources', ({ skill }, sources) => {
+  if (skill === 'prc') sources.push({ name: 'Fog', mode: 'disadvantage' });
+});
+```
+
 ## Installation
 
 In Foundry, open *Add-on Modules* → *Install Module* and paste the manifest URL:
