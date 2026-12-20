@@ -96,6 +96,8 @@
   "cosmere-advanced-cards.settings.stancesVigilant.hint": "In Vigilant Stance, Dodge and Reactive Strike cost 1 less focus, and a message says that switching to another stance is free. No effect if stances are turned off.",
   "cosmere-advanced-cards.settings.stancesStoneCost.name": "Stances: Stonestance surcharge",
   "cosmere-advanced-cards.settings.stancesStoneCost.hint": "When an enemy in reach of a character in Stonestance targets and attacks one of their allies, Advanced Encounters (fork) counts one more action. Needs the position reminders; without the fork, only the message is sent.",
+  "cosmere-advanced-cards.conditions.exhaustedRest.lowered": "{name} rests: Exhausted drops to -{level}.",
+  "cosmere-advanced-cards.conditions.exhaustedRest.removed": "{name} rests: Exhausted is removed.",
   "cosmere-advanced-cards.conditions.focused.reason": "{name} is {condition}: this action costs 1 less focus.",
   "cosmere-advanced-cards.conditions.focused.reasonChoice": "{name} is {condition}: pay 1 less focus than the amount you would have spent.",
   "cosmere-advanced-cards.stances.vigilant.reason": "{name} is in Vigilant Stance: this action costs 1 less focus.",
