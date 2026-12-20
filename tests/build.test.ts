@@ -47,6 +47,7 @@ describe('module construit', () => {
     vi.stubGlobal('CONFIG', {
       ChatMessage: { documentClass: ChatMessageStub },
       Actor: { documentClass: class {} },
+      ActiveEffect: { documentClass: class {} },
       Dice: {
         rolls: [
           class {

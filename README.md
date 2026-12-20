@@ -44,6 +44,8 @@ A personal module, shared publicly in case it helps someone else. It is written 
   - *Restrained*: disadvantage on all tests (remove it for a test to escape);
   - *Empowered*: advantage on all tests;
   - *Disoriented*: disadvantage on Perception tests; on other tests, a note that the GM decides;
+  - *Enhanced*: the attribute bonus it grants (`system.attributes.<attr>.bonus`) counts in `@attr.<attribute>` of
+    talent, action and weapon formulas; defenses and maximums stay on the attribute value;
   - *Prone* targets: advantage on a melee or unarmed attack when every target is prone; a note when only some are, or
     on a ranged attack, or when a target is out of reach (a thrown weapon). Reach is 5 ft, more with the *reach* trait
     or a “reach” written in the action. Actions without a weapon (adversary attacks) carry no attack type: reach and

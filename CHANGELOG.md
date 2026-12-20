@@ -1,5 +1,19 @@
 # Release notes / Notes de version
 
+## À venir / Upcoming
+
+### English
+
+- *Enhanced*: an attribute bonus (`system.attributes.<attr>.bonus`, set by *Enhanced* effects) now counts in the
+  formulas of talents, actions and weapons that read `@attr.<attribute>` (damage, range, number of targets…). Defenses
+  and maximum health, focus and investiture are unchanged. Governed by the conditions setting.
+
+### Français
+
+- *Enhanced* : le bonus d'un attribut (`system.attributes.<attr>.bonus`, posé par les effets *Enhanced*) compte
+  désormais dans les formules des talents, actions et armes qui lisent `@attr.<attribut>` (dégâts, portée, nombre de
+  cibles…). Les défenses et les maximums de santé, de focus et d'investiture ne changent pas. Même réglage que les états.
+
 ## 0.3.0
 
 ### English
