@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { moduleErrors } from './foundry';
-import { openChat, target, targetNames, tokenPoint } from './gestures';
+import { openChat, openSheet, target, targetNames, tokenPoint } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 const ALLY = WORLD.ally;
@@ -71,12 +71,7 @@ const actionNames = (player: Page) =>
 
 /** Utilise une action depuis la fiche : bouton d'utilisation, consommation, dialogue de jet. Rend la carte. */
 async function useFromSheet(player: Page, actionName: string, modifier = 20): Promise<string> {
-  const { x, y } = await tokenPoint(player, WORLD.character);
-  // Foundry ne voit le jeton survolé qu'après un mouvement de la souris.
-  await player.mouse.move(x, y, { steps: 5 });
-  await player.mouse.dblclick(x, y);
-  const sheet = player.locator('.application.sheet.actor');
-  await expect(sheet).toBeVisible();
+  const sheet = await openSheet(player);
   await sheet.locator('nav [data-tab="actions"]').click();
 
   const before = await player.evaluate(() => game.messages.size as number);

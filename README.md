@@ -18,6 +18,11 @@ A personal module, shared publicly in case it helps someone else. It is written 
   the split to the character, up to their maximums. It replaces the apply buttons of the *Recover* card, so the
   character is not healed twice. On by default. The panel is shown to the owner of the character who rolled, and to the
   GM.
+- **Reroll the plot die alone** (on by default): hovering a card with a plot die shows an icon next to the total, which
+  rerolls only that die, for talents such as *Opportunist*. It is independent of the system's advantage and
+  disadvantage icons. The same card is updated: total, opportunities, complications, targets and focus
+  buttons follow; the d20 and damage stay; the old result remains in the roll details, marked as rerolled. Shown to the
+  author of the roll and to the GM. Focus already given or taken by a button is not reverted.
 - **Focus buttons on cards**, enabled by default: +1 when a roll has an opportunity, -1 when it has a complication, and
   -1, -2 or -4 when the card has targets (resisting influence; -2 and -4 can be turned off in the module settings). The
   buttons sit with the system's: in the damage section of an attack card, under the total of a skill test, under the
@@ -34,6 +39,16 @@ A personal module, shared publicly in case it helps someone else. It is written 
   In **Vigilant Stance** (can be turned off on its own), *Dodge* and *Reactive Strike* cost 1 less focus: the system's
   consumption window shows the reduced cost and why, and you can still uncheck it. The item keeps its normal cost. A
   chat message says that switching from Vigilant to another stance is free.
+- **Conditions** (on by default, one setting): some conditions change tests by default, and the roll window and the
+  card say why; a click on the dice changes it.
+  - *Restrained*: disadvantage on all tests (remove it for a test to escape);
+  - *Empowered*: advantage on all tests;
+  - *Disoriented*: disadvantage on Perception tests; on other tests, a note that the GM decides;
+  - *Prone* targets: advantage on a melee or unarmed attack when every target is prone; a note when only some are, or
+    on a ranged attack. Actions without a weapon (adversary attacks) carry no attack type: they count as melee, unless
+    their description mentions a range (then a note only). Hidden tokens never count;
+  - *Focused*: an action that costs focus costs 1 less, never below 0, on top of *Vigilant Stance* and the off-hand
+    cost. The consumption window says why; when you choose the amount, enter the reduced one.
 - **Stance position reminders** (on by default, part of *Stances*): in combat, Flamestance and Windstance remind the
   player and the GM of the free action when token positions seem to allow it, once per round. When an enemy in reach of a
   character in Stonestance attacks one of their allies, the GM and the attacker are told about the surcharge. Reach is
@@ -45,6 +60,10 @@ A personal module, shared publicly in case it helps someone else. It is written 
   no action in the tracker. When an enemy in reach of a character in Stonestance targets one of their allies and
   attacks, the tracker counts one more action (can be turned off on its own; one extra action even with several
   characters in Stonestance).
+- **Determined** (part of the *Conditions: rolls* setting, on by default): the card of a test rolled by a character with
+  the condition has a button for the author of the roll and the GM. Use it when the test failed: it adds an opportunity
+  to the card (with its +1 focus button) and removes the condition from the character, once. If the condition is already
+  gone, nothing is added.
 - **Off-hand Strike** (on by default): a *Strike* with the weapon held in the off hand costs 2 focus, 1 with its
   *Offhand* trait when active. The cost is added by default to the system's consumption window, with the reason; you
   can change the amount or uncheck it. Only the weapon's *Strike* is concerned: if you use it as a *Reactive Strike*,
@@ -54,6 +73,9 @@ A personal module, shared publicly in case it helps someone else. It is written 
   attacker. Vinestance: after a melee attack, an Athletics test against the attacker's Cognitive defense; on a success,
   the card offers the focus loss (pushing is done by hand, and the card says how far). The attack is compared with the Physical defense. With
   Advanced Encounters, only while a reaction is left.
+- **Conditions on rolls** (on by default): the *Exhausted* penalty, added up over the character's effects, is taken off
+  the result of skill, item and attack tests, which never goes below 0. It shows in the roll formula and on the card; a
+  box in the roll window, checked by default, turns it off for one roll. Damage and injury rolls are not concerned.
 - **Injury effect roll** (on by default): an injury card, unless the result is death, gets an *Effect roll* button for
   the owner of the character and the GM, once per card. It rolls the system's injury effects table with the visibility
   of the injury card, and the result offers a button that applies the condition (*Exhausted* levels add up). The result

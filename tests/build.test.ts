@@ -47,12 +47,25 @@ describe('module construit', () => {
     vi.stubGlobal('CONFIG', {
       ChatMessage: { documentClass: ChatMessageStub },
       Actor: { documentClass: class {} },
+      Dice: {
+        rolls: [
+          class {
+            get total() {
+              return 0;
+            }
+            get hasRolledOpportunity() {
+              return false;
+            }
+          },
+        ],
+      },
     });
     await import(pathToFileURL(join(outDir, 'cosmere-advanced-cards.js')).href);
     call('init');
     expect(register.mock.calls).toEqual([
       ['cosmere-advanced-cards', 'expandTargets', expect.objectContaining({ default: 'gm' })],
       ['cosmere-advanced-cards', 'recoverySplit', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'plotReroll', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'focusButtons', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'focusResistance', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'healActions', expect.objectContaining({ default: true })],
@@ -67,6 +80,7 @@ describe('module construit', () => {
       ['cosmere-advanced-cards', 'stancesVigilant', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'stancesPositions', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'stancesStoneCost', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'conditions', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'offhandStrike', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'stanceReactions', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'zeroHealth', expect.objectContaining({ default: true })],
