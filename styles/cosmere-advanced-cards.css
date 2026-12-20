@@ -131,6 +131,12 @@ button.cac-reroll-plot:focus-visible {
   font-size: var(--font-size-12);
 }
 
+/* Jet d’effet et pose de l’état : détachés du résultat du dé. */
+button.cac-injury-roll,
+button.cac-injury-apply {
+  margin-top: 0.5rem;
+}
+
 /* *Determined* : sous le total du test, sur toute la largeur, le libellé pouvant passer à la ligne. */
 button.cac-determined {
   width: 100%;
