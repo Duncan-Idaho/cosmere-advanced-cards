@@ -272,7 +272,7 @@ describe('Surprised au choix de la table', () => {
   const effect = (disabled: boolean) => {
     const self = {
       disabled,
-      getFlag: (_: string, key: string) => key === 'injurySurprised',
+      statuses: new Set(['surprised']),
       update: vi.fn(async (data: { disabled: boolean }) => {
         self.disabled = data.disabled;
       }),
@@ -281,7 +281,7 @@ describe('Surprised au choix de la table', () => {
   };
   const fighter = (disabled: boolean) => {
     const owned = effect(disabled);
-    return { owned, actor: { uuid: 'Actor.a', items: [{ effects: [owned] }] } };
+    return { owned, actor: { uuid: 'Actor.a', items: [{ type: 'injury', effects: [owned] }] } };
   };
   const fire = async (name: string, ...args: unknown[]) => {
     hooks.get(name)!(...args);
@@ -328,6 +328,15 @@ describe('Surprised au choix de la table', () => {
       await end();
       expect(owned.disabled).toBe(true);
     }
+  });
+
+  it('se lève au début du combat pour qui y était déjà, sans toucher aux autres objets', async () => {
+    mode = 'combat';
+    const { owned, actor: who } = fighter(true);
+    const other = effect(true);
+    who.items.push({ type: 'talent', effects: [other] });
+    await fire('combatStart', { combatants: [{ actor: who }] });
+    expect([owned.disabled, other.disabled]).toEqual([false, true]);
   });
 
   it('tant que dure la blessure, les combats ne le touchent pas', async () => {

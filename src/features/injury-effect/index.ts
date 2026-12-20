@@ -174,10 +174,7 @@ async function addState(
         img: config.img,
         statuses: [status],
         transfer: true,
-        ...(status === 'surprised' && {
-          disabled,
-          flags: { [MODULE_ID]: { [surprised.SURPRISED_FLAG]: true } },
-        }),
+        ...(status === 'surprised' && { disabled }),
         ...(stacks && { system: { isStackable: true, stacks } }),
       },
     ],
