@@ -77,10 +77,11 @@ A personal module, shared publicly in case it helps someone else. It is written 
 - **Conditions on rolls** (on by default): the *Exhausted* penalty, added up over the character's effects, is taken off
   the result of skill, item and attack tests, which never goes below 0. It shows in the roll formula and on the card; a
   box in the roll window, checked by default, turns it off for one roll. Damage and injury rolls are not concerned.
-- **Injury effect roll** (on by default): an injury card, unless the result is death, gets an *Effect roll* button for
-  the owner of the character and the GM, once per card. It rolls the system's injury effects table with the visibility
-  of the injury card, and the result offers a button that applies the condition (*Exhausted* levels add up). The result
-  that leaves one hand has no condition. The roll is never forced: the effect can still be chosen by hand.
+- **Injury effects** (on by default): the *Apply Injury* arrow of an injury card (GM, or whoever rolled it) adds the
+  system's injury with its duration and type, rolls the effects table and puts the matching condition *in the injury*:
+  removing the injury removes the condition, and levels of *Exhausted* add up. A card says what was added. One injury per
+  card. Death has no effect roll; "one hand only" adds the injury without a condition. To choose the effect yourself,
+  create the injury on the sheet instead. The system does not count days down: change the duration on the sheet.
 - **Heal with Medicine** (on by default):
   - an action, **Treat (Medicine)**, in the module compendium: 2 focus, a DC 15 Medicine test, and a healing button on
     the card that restores as much health as the healer's ranks in Medicine. Without a rank in Medicine, the actor sheet
@@ -101,7 +102,7 @@ A personal module, shared publicly in case it helps someone else. It is written 
   click.
   Back above 0 (healing, undone damage, sheet), if Unconscious is still set, a small card with the same visibility
   offers **Remove Unconscious**, usable once. Prone stays.
-  Every NPC gets the same card, seen by the GM only, as are the injury roll made from it and its effect roll. It also offers **Defeated**,
+  Every NPC gets the same card, seen by the GM only, as are the injury roll made from it and the card of its effect. It also offers **Defeated**,
   which marks the combatant and puts the *Dead* condition on the token as a small icon, like other conditions (the icon
   alone outside combat). Each unlinked token has its own card. The system's damage messages are unchanged.
 

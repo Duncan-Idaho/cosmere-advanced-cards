@@ -1,9 +1,9 @@
-// Jet d'effet de blessure, par le geste du joueur : jet de blessure depuis la fiche, « Jet d'effet » sur la carte,
-// puis pose de l'état. Les dés sont forcés chez le joueur, pour que le tirage soit connu.
+// Effet de blessure, par le geste du joueur : jet de blessure depuis la fiche, puis la flèche « Apply Injury » de la
+// carte. Les dés sont forcés chez le joueur, pour que le tirage soit connu.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { moduleErrors } from './foundry';
-import { openChat, tokenPoint } from './gestures';
+import { openChat, openSidebarTab, tokenPoint } from './gestures';
 import { WORLD } from './world';
 
 /** Chaque dé à N faces rend `ceil((1 - u) × N)`. */
@@ -12,12 +12,17 @@ const forceDice = (page: Page, u: number) =>
     CONFIG.Dice.randomUniform = () => u;
   }, u);
 
-const exhaustion = (page: Page) =>
+const state = (page: Page) =>
   page.evaluate((name) => {
     const actor = game.actors.getName(name);
-    return actor.appliedEffects
-      .filter((effect: any) => effect.statuses.has('exhausted'))
-      .map((effect: any) => effect.stacks as number);
+    return {
+      injuries: actor.items
+        .filter((item: any) => item.type === 'injury')
+        .map((item: any) => [item.system.type, item.system.duration.remaining]),
+      exhausted: actor.appliedEffects
+        .filter((effect: any) => effect.statuses.has('exhausted'))
+        .map((effect: any) => effect.stacks as number),
+    };
   }, WORLD.character);
 
 const lastId = (page: Page, count: number) =>
@@ -26,23 +31,20 @@ const lastId = (page: Page, count: number) =>
     .toBe(count)
     .then(() => page.evaluate(() => game.messages.contents.at(-1).id as string));
 
-test('un joueur lance l’effet d’une blessure puis pose l’état', async ({ gm, player }) => {
+test('la flèche de la carte ajoute la blessure avec son état, que la retirer enlève', async ({
+  gm,
+  player,
+}) => {
   const { page } = player;
   const random = await page.evaluateHandle(() => CONFIG.Dice.randomUniform);
   try {
-    // Un niveau déjà présent : le résultat doit s'y ajouter.
-    await gm.page.evaluate(async (name) => {
-      await game.actors.getName(name).toggleStatusEffect('exhausted', { active: true });
-    }, WORLD.character);
-    await expect.poll(() => exhaustion(page)).toEqual([1]);
-
     const count = await page.evaluate(() => game.messages.size as number);
     const { x, y } = await tokenPoint(page, WORLD.character);
     await page.mouse.move(x, y, { steps: 5 });
     await page.mouse.dblclick(x, y);
     const sheet = page.locator('.application.sheet.actor');
     await expect(sheet).toBeVisible();
-    // 20 au jet de blessure : pas la mort.
+    // 20 au jet de blessure : une plaie, pas la mort.
     await forceDice(page, 0.01);
     await sheet.locator('[data-action="roll-injury"]:visible').first().click();
     const injury = await lastId(page, count + 1);
@@ -50,25 +52,57 @@ test('un joueur lance l’effet d’une blessure puis pose l’état', async ({ 
     await expect(sheet).toHaveCount(0);
 
     await openChat(page);
-    const roll = page.locator(`#chat [data-message-id="${injury}"] .cac-injury-roll`);
-    await expect(roll).toBeVisible();
+    const arrow = page.locator(`#chat [data-message-id="${injury}"] [data-action="apply"]`);
     // 3 au d8 : Exhausted, deux niveaux.
     await forceDice(page, 0.65);
-    await roll.click();
-    const effect = await lastId(page, count + 2);
-    // Utilisable une fois.
-    await expect(roll).toHaveCount(0);
-
-    // Le MJ voit le résultat et peut le poser ; le joueur le fait.
+    await arrow.click();
+    const added = await lastId(page, count + 2);
+    await expect
+      .poll(() => state(page))
+      .toEqual({
+        injuries: [['flesh_wound', 1]],
+        exhausted: [2],
+      });
     await openChat(gm.page);
-    await expect(
-      gm.page.locator(`#chat [data-message-id="${effect}"] .cac-injury-apply`),
-    ).toBeVisible();
-    const card = page.locator(`#chat [data-message-id="${effect}"]`);
-    await card.locator('.cac-injury-apply').click();
-    await expect.poll(() => exhaustion(page)).toEqual([3]);
-    await expect(card.locator('.cac-injury-applied')).toBeVisible();
-    await expect(card.locator('.cac-injury-apply')).toHaveCount(0);
+    await expect(gm.page.locator(`#chat [data-message-id="${added}"]`)).toContainText('(-2)');
+
+    // Un second clic n'ajoute rien.
+    await arrow.click();
+    await page.waitForTimeout(1_000);
+    expect((await state(page)).injuries).toHaveLength(1);
+
+    // La fiche change les niveaux sans erreur, puis retirer la blessure retire l'état.
+    await gm.page.evaluate(async (name) => {
+      const actor = game.actors.getName(name);
+      await actor.deleteEmbeddedDocuments(
+        'Item',
+        actor.items.filter((item: any) => item.type === 'injury').map((item: any) => item.id),
+      );
+    }, WORLD.character);
+    await expect.poll(() => state(page)).toEqual({ injuries: [], exhausted: [] });
+
+    // Deux blessures au compteur (−10) et 10 au d20 : blessure permanente, que la fiche doit dire comme telle.
+    await gm.page.evaluate(async (name) => {
+      const actor = game.actors.getName(name);
+      await actor.createEmbeddedDocuments('Item', [
+        { type: 'injury', name: 'Ancienne 1' },
+        { type: 'injury', name: 'Ancienne 2' },
+      ]);
+    }, WORLD.character);
+    await forceDice(gm.page, 0.52);
+    await gm.page.evaluate((name) => game.actors.getName(name).rollInjury(), WORLD.character);
+    const permanent = await lastId(gm.page, count + 3);
+    await gm.page.locator(`#chat [data-message-id="${permanent}"] [data-action="apply"]`).click();
+    await expect
+      .poll(() => state(gm.page).then((s) => s.injuries))
+      .toContainEqual(['permanent_injury', 0]);
+    await openSidebarTab(gm.page, 'actors');
+    await gm.page.locator('#actors .directory-item.actor', { hasText: WORLD.character }).click();
+    const gmSheet = gm.page.locator('.application.sheet.actor');
+    await gmSheet.locator('nav [data-tab="effects"]').click();
+    await expect(gmSheet.locator('.item.injury.permanent')).toContainText('Permanent');
+    await gm.page.screenshot({ path: 'test-results/blessure-permanente.png' });
+    await gmSheet.locator('[data-action="close"]').click();
 
     expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
     expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
@@ -80,8 +114,8 @@ test('un joueur lance l’effet d’une blessure puis pose l’état', async ({ 
       await ChatMessage.deleteDocuments([], { deleteAll: true });
       const actor = game.actors.getName(name);
       await actor.deleteEmbeddedDocuments(
-        'ActiveEffect',
-        actor.effects.map((effect: any) => effect.id),
+        'Item',
+        actor.items.filter((item: any) => item.type === 'injury').map((item: any) => item.id),
       );
     }, WORLD.character);
   }
