@@ -47,7 +47,8 @@
   be turned off in the module settings.
 - Vinestance: after a successful test, the card says how far the attacker can be pushed.
 - Stance reactions: a button on attack cards lets an Iron target answer a miss with *Reactive Strike*, and a Vine target
-  test Athletics after a melee attack, then remove focus from the attacker. Can be turned off in the module settings.
+  test Athletics after a melee attack, then remove focus from the attacker. Can be turned off in the module settings. With the Advanced Encounters fork (1.3.1.9 or
+  later) the reaction is checked and counted through its API; without it, nothing is limited.
 
 ### Français
 
@@ -95,7 +96,8 @@
 - Vinestance : après un test réussi, la carte dit de combien l'attaquant peut être repoussé.
 - Réactions de posture : un bouton sur les cartes d'attaque permet à une cible en Iron de répondre à un raté par
   *Reactive Strike*, et à une cible en Vine de tester l'Athlétisme après une attaque au corps à corps, puis de retirer
-  du focus à l'attaquant. Se désactive dans les réglages du module.
+  du focus à l'attaquant. Se désactive dans les réglages du module. Avec le fork d'Advanced Encounters (1.3.1.9 ou plus),
+  la réaction est contrôlée et décomptée par son API ; sans elle, rien n'est limité.
 
 ## 0.2.0
 
