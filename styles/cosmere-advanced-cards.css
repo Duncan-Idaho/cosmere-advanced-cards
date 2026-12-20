@@ -85,6 +85,22 @@ button.cac-reroll-plot:focus-visible {
   font-size: var(--font-size-12);
 }
 
+/* Fenêtre de jet : les lignes et les cases s'alignent sur les libellés du système (« Skill test »). */
+.cac-roll-note {
+  padding-inline: 8px;
+}
+
+.cac-roll-note label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cac-roll-note input[type='checkbox'] {
+  flex: none;
+  margin: 0;
+}
+
 /* Raison du coût réduit, dans la fenêtre de consommation du système. */
 .cac-vigilant-note {
   margin: 0 0 0.5rem;

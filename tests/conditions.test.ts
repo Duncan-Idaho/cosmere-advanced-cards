@@ -130,14 +130,30 @@ describe('Prone sur les cibles', () => {
     expect(attack()).toEqual([{ name: 'Prone', message: key('proneSome') }]);
   });
 
-  it('type d’attaque inconnu : message, pas d’avantage', () => {
+  const described = (value: string): RollItem => ({ system: { description: { value } } });
+
+  it('action sans type, dont rien ne parle de portée : de mêlée', () => {
     aim(token(true));
-    expect(attack({ system: {} })).toEqual([{ name: 'Prone', message: key('proneUnknown') }]);
+    expect(attack({ system: {} })).toEqual(advantage);
+    expect(attack(described('<p>Attack +3, reach 5 ft.</p>'))).toEqual(advantage);
   });
 
-  it('à distance, hors attaque, ou un soin : rien', () => {
+  it('action sans type qui parle de portée : message, pas d’avantage', () => {
     aim(token(true));
-    expect(attack(weapon('ranged'))).toEqual([]);
+    for (const text of ['range 80/320 ft', 'Ranged attack', 'Portée 6 m', 'Attaque à distance']) {
+      expect(attack(described(`<p>${text}</p>`))).toEqual([
+        { name: 'Prone', message: key('proneUnknown') },
+      ]);
+    }
+  });
+
+  it('arme à distance : message, pas d’avantage', () => {
+    aim(token(true));
+    expect(attack(weapon('ranged'))).toEqual([{ name: 'Prone', message: key('proneRanged') }]);
+  });
+
+  it('hors attaque, ou un soin : rien', () => {
+    aim(token(true));
     expect(sources({ item: MELEE })).toEqual([]);
     expect(attack({ system: { damage: { type: 'heal' } } })).toEqual([]);
   });

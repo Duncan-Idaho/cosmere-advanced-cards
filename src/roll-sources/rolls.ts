@@ -34,7 +34,12 @@ export interface RollContext {
 
 /** Ce que les fonctions lisent d'une action du système : la frappe d'une arme est contenue dans l'arme. */
 export interface RollItem {
-  system: { id?: string; attack?: { type?: string }; damage?: { type?: string | null } };
+  system: {
+    id?: string;
+    attack?: { type?: string };
+    damage?: { type?: string | null };
+    description?: { value?: string | null };
+  };
   parent?: { system?: { attack?: { type?: string } } } | null;
 }
 
