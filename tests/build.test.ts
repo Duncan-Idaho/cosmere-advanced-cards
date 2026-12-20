@@ -71,6 +71,7 @@ describe('module construit', () => {
       ['cosmere-advanced-cards', 'healActions', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'injuryEffect', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'injurySurprised', expect.objectContaining({ default: 'injury' })],
+      ['cosmere-advanced-cards', 'shardbladeInjury', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'stances', expect.objectContaining({ default: true })],
       [
         'cosmere-advanced-cards',

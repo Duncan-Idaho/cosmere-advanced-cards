@@ -28,13 +28,16 @@ interface NewMessage {
 let rolling: FallActor | null = null;
 let queue: Promise<unknown> = Promise.resolve();
 
-/** `rollInjury` du système crée un message public : le jet lancé ici est restreint à sa création. */
-export function rollForGm(actor: FallActor): Promise<void> {
+/** `rollInjury` du système, ou le jet donné, crée un message public : il est restreint à sa création. */
+export function rollForGm(
+  actor: FallActor,
+  roll: () => Promise<unknown> = () => actor.rollInjury(),
+): Promise<void> {
   // Un jet à la fois : deux jetons d'un même modèle ne se confondent pas.
   const run = queue.then(async () => {
     rolling = actor;
     try {
-      await actor.rollInjury();
+      await roll();
     } finally {
       rolling = null;
     }

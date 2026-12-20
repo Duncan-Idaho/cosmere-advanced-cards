@@ -84,6 +84,11 @@ A personal module, shared publicly in case it helps someone else. It is written 
   create the injury on the sheet instead.
   A setting decides whether *Surprised* from an injury lasts as long as the injury (default) or comes at the start of
   each combat until the end of the character's first turn (of the first round without Advanced Encounters). The system does not count days down: change the duration on the sheet.
+- **Shardblade injury roll** (on by default, needs the Stormlight Handbook): a second button next to the injury roll,
+  on the actor sheet and on the card of a character at 0 health, rolls the injury on the Handbook's Shardblade injury
+  table, without the target's deflect. The card is the system's, so its arrow and the effects above work as usual. On
+  the card of a character at 0 health, one roll per card, whichever button is used. Nothing from the Handbook's text is
+  copied into the module.
 - **Heal with Medicine** (on by default):
   - an action, **Treat (Medicine)**, in the module compendium: 2 focus, a DC 15 Medicine test, and a healing button on
     the card that restores as much health as the healer's ranks in Medicine. Without a rank in Medicine, the actor sheet

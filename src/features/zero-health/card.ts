@@ -1,6 +1,7 @@
 /** La carte d'une chute à 0 : son envoi, et ses boutons, dessinés d'après l'état du moment. */
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
+import * as shardblade from '../shardblade-injury';
 import { defeat, isDefeated } from './defeat';
 import { gmIds, GM_ONLY_FLAG, hideFromPlayers, rollForGm } from './gm-only';
 import {
@@ -70,13 +71,17 @@ async function knockOut(actor: FallActor): Promise<void> {
   }
 }
 
-async function rollInjury(message: FallMessage, actor: FallActor): Promise<void> {
+async function rollInjury(
+  message: FallMessage,
+  actor: FallActor,
+  roll: () => Promise<unknown> = () => actor.rollInjury(),
+): Promise<void> {
   if (actor.getFlag(MODULE_ID, rolledKey(message))) return;
   // Noté avant le jet : l'autre personne qui voit la carte trouve son bouton désactivé.
   await actor.setFlag(MODULE_ID, rolledKey(message), true);
   try {
-    if (isNpc(actor)) await rollForGm(actor);
-    else await actor.rollInjury();
+    if (isNpc(actor)) await rollForGm(actor, roll);
+    else await roll();
   } catch (error) {
     await actor.unsetFlag(MODULE_ID, rolledKey(message));
     throw error;
@@ -219,4 +224,19 @@ export function drawCard(message: FallMessage, html: HTMLElement): void {
       },
     ),
   );
+  // Un seul jet par carte : le second bouton se grise avec le premier.
+  if (shardblade.isActive()) {
+    section.append(
+      button(
+        message,
+        { name: 'injury-shardblade', icon: 'fa-gem', label: text('injuryShardblade') },
+        active && !rolled,
+        async () => {
+          if (fallen(actor, card)) {
+            await rollInjury(message, actor, () => shardblade.rollShardbladeInjury(actor));
+          }
+        },
+      ),
+    );
+  }
 }

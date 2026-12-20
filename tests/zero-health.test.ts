@@ -252,6 +252,41 @@ describe('boutons', () => {
     expect(button(render(), 'injury')!.textContent).toContain('Injury rolled');
   });
 
+  describe('jet de blessure de Shardblade', () => {
+    const withHandbook = () => {
+      (game as unknown as { modules: Map<string, unknown> }).modules = new Map([
+        ['cosmere-rpg-stormlight-handbook', { active: true }],
+      ]);
+    };
+
+    it('n’est proposé qu’avec le Handbook', () => {
+      expect(button(render(), 'injury-shardblade')).toBeNull();
+      withHandbook();
+      expect(button(render(), 'injury-shardblade')).not.toBeNull();
+    });
+
+    it('sans table, le dit et rend le bouton ; le jet du système n’est pas lancé', async () => {
+      withHandbook();
+      const warn = vi.fn();
+      vi.stubGlobal('ui', { notifications: { warn } });
+      vi.stubGlobal('fromUuid', async () => null);
+      vi.stubGlobal('CONFIG', { COSMERE: { injury: { durationTable: 'table' } } });
+      await click(render(), 'injury-shardblade');
+      expect(warn).toHaveBeenCalled();
+      expect(actor.rollInjury).not.toHaveBeenCalled();
+      expect(button(render(), 'injury-shardblade')!.disabled).toBe(false);
+    });
+
+    it('un jet fait grise les deux boutons', async () => {
+      withHandbook();
+      const first = render();
+      await click(first, 'injury');
+      const card = render();
+      expect(button(card, 'injury')!.disabled).toBe(true);
+      expect(button(card, 'injury-shardblade')!.disabled).toBe(true);
+    });
+  });
+
   it('rend le jet de nouveau possible s’il échoue', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     actor.rollInjury.mockRejectedValueOnce(new Error('table absente'));

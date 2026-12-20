@@ -65,7 +65,9 @@ export function startInstance(moduleDir: string): Instance {
     // Le fork d'Advanced Encounters (dossier extrait de sa release) prend la place de l'amont, qui n'a pas son API.
     const extra = process.env.E2E_ENCOUNTERS_MODULE;
     // Le module d'essai de l'API reste désactivé hors de son essai.
-    const modules = [moduleDir, 'tests/e2e/test-module', extra]
+    // Le Stormlight Handbook (sous licence, hors du dépôt) : désactivé hors de son essai.
+    const handbook = process.env.E2E_HANDBOOK_MODULE;
+    const modules = [moduleDir, 'tests/e2e/test-module', extra, handbook]
       .filter((dir): dir is string => !!dir)
       .map((dir) => quote(path.resolve(dir)))
       .join(',');

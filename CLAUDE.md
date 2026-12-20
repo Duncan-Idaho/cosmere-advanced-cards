@@ -75,6 +75,8 @@ release**. Méthode : `notes/methode-essais.md` de l'atelier.
   `npx playwright install chromium`.
 - `E2E_LIBWRAPPER=1` active libWrapper (que l'instance de l'atelier installe) : rejouer le banc avec et sans quand on
   touche à un enrobage.
+- `E2E_HANDBOOK_MODULE` désigne le dossier du Stormlight Handbook (sous licence : un dossier installé sur le poste,
+  jamais copié dans le dépôt) : `shardblade-injury.spec.ts` l'active le temps de l'essai et est sauté sans lui.
 - `E2E_ENCOUNTERS_MODULE` désigne le dossier d'un fork d'Advanced Encounters (zip d'une release, extrait hors du
   dépôt) : il prend la place de l'amont, qui n'a pas l'API des actions réservées. `stances-encounters.spec.ts` essaie
   alors le fork, et sans lui le rappel seul. Rejouer les deux quand on touche à cette API.

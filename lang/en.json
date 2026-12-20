@@ -159,5 +159,11 @@
   "cosmere-advanced-cards.stances.flurry.flamestance.reserved": "Free action reserved",
   "cosmere-advanced-cards.stances.flurry.windstance.reserved": "Free action reserved",
   "cosmere-advanced-cards.stances.flurry.flamestance.restriction": "Only for Gain Advantage, or an attack against {enemies}. Lost at the start of your next turn.",
-  "cosmere-advanced-cards.stances.flurry.windstance.restriction": "Only for Disengage, or an attack against at least one of: {enemies}. Lost at the start of your next turn."
+  "cosmere-advanced-cards.stances.flurry.windstance.restriction": "Only for Disengage, or an attack against at least one of: {enemies}. Lost at the start of your next turn.",
+  "cosmere-advanced-cards.settings.shardbladeInjury.name": "Shardblade injury roll",
+  "cosmere-advanced-cards.settings.shardbladeInjury.hint": "With the Stormlight Handbook active, a second button next to the injury roll, on the sheet and on the card of a character at 0 health, rolls the injury from the Shardblade injury table (without the target's deflect). The card is the system's: its arrow adds the injury as usual.",
+  "cosmere-advanced-cards.shardbladeInjury.tooltip": "Injury roll (Shardblade)",
+  "cosmere-advanced-cards.shardbladeInjury.noTable": "The Shardblade injury table of the Stormlight Handbook was not found.",
+  "cosmere-advanced-cards.shardbladeInjury.failed": "The Shardblade injury roll failed (see the console).",
+  "cosmere-advanced-cards.zeroHealth.injuryShardblade": "Injury roll (Shardblade)"
 }
