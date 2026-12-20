@@ -45,8 +45,9 @@ A personal module, shared publicly in case it helps someone else. It is written 
   - *Empowered*: advantage on all tests;
   - *Disoriented*: disadvantage on Perception tests; on other tests, a note that the GM decides;
   - *Prone* targets: advantage on a melee or unarmed attack when every target is prone; a note when only some are, or
-    on a ranged attack. Actions without a weapon (adversary attacks) carry no attack type: they count as melee, unless
-    their description mentions a range (then a note only). Hidden tokens never count;
+    on a ranged attack, or when a target is out of reach (a thrown weapon). Reach is 5 ft, more with the *reach* trait
+    or a “reach” written in the action. Actions without a weapon (adversary attacks) carry no attack type: reach and
+    distance decide, and a description that only mentions a range gets a note only. Hidden tokens never count;
   - *Focused*: an action that costs focus costs 1 less, never below 0, on top of *Vigilant Stance* and the off-hand
     cost. The consumption window says why; when you choose the amount, enter the reduced one.
 - **Stance position reminders** (on by default, part of *Stances*): in combat, Flamestance and Windstance remind the

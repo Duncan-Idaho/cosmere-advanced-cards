@@ -18,8 +18,11 @@ export interface Piece {
   stance: string | null;
 }
 
+/** La place d'un jeton, en cases. */
+export type Placed = Pick<Piece, 'x' | 'y' | 'z' | 'width' | 'height'>;
+
 /** Une case vide entre deux jetons compte 1 : à portée si l'écart reste sous la portée. */
-function gap(a: Piece, b: Piece): number {
+function gap(a: Placed, b: Placed): number {
   const axis = (from: number, size: number, to: number, otherSize: number) =>
     Math.max(0, to - (from + size), from - (to + otherSize));
   return Math.max(
@@ -30,7 +33,8 @@ function gap(a: Piece, b: Piece): number {
 }
 
 /** `target` semble-t-il à portée de `from` ? */
-export const inReach = (from: Piece, target: Piece): boolean => gap(from, target) < from.reach;
+export const inReach = (from: Placed & Pick<Piece, 'reach'>, target: Placed): boolean =>
+  gap(from, target) < from.reach;
 
 const areEnemies = (a: Piece, b: Piece) => a.disposition * b.disposition === -1;
 const areAllies = (a: Piece, b: Piece) =>

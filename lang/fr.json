@@ -86,6 +86,7 @@
   "cosmere-advanced-cards.rolls.conditions.restrained": "{name} : le désavantage ne vaut pas pour un test visant à s'échapper ; retirez-le dans ce cas.",
   "cosmere-advanced-cards.rolls.conditions.disoriented": "{name} : au MJ de juger si ce test dépend des sens (désavantage).",
   "cosmere-advanced-cards.rolls.conditions.proneSome": "{name} : une partie des cibles seulement est à terre ; avantage à poser selon la cible.",
+  "cosmere-advanced-cards.rolls.conditions.proneFar": "{name} : cible hors d'allonge (lancer ou tir), pas d'avantage par défaut.",
   "cosmere-advanced-cards.rolls.conditions.proneRanged": "{name} : pas d'avantage par défaut sur une attaque à distance.",
   "cosmere-advanced-cards.rolls.conditions.proneUnknown": "{name} : cibles à terre, avantage seulement si l'attaque est de mêlée.",
   "cosmere-advanced-cards.settings.stancesVigilant.name": "Postures : Vigilant",

@@ -153,7 +153,28 @@ test('Empowered sans fenêtre : avantage sur le jet ; rien si le réglage est co
   }
 });
 
-test('attaque de mêlée contre une cible à terre : avantage prérempli', async ({ gm, player }) => {
+/** Place le jeton (en pixels, cases de 100) et attend que le joueur le voie ; rend son ancienne abscisse. */
+async function moveToken(gm: Page, player: Page, name: string, x: number): Promise<number> {
+  const before = await gm.evaluate(
+    async ({ name, x }) => {
+      const token = game.scenes.active.tokens.getName(name);
+      const previous = token.x as number;
+      await token.update({ x }, { animate: false });
+      return previous;
+    },
+    { name, x },
+  );
+  await expect
+    .poll(() => player.evaluate((name) => game.scenes.active.tokens.getName(name).x, name))
+    .toBe(x);
+  return before;
+}
+
+test('cible à terre : avantage en mêlée au contact, message hors d’allonge', async ({
+  gm,
+  player,
+}) => {
+  let initial: number | undefined;
   try {
     await gm.page.evaluate(
       async ({ name, weapon }) => {
@@ -174,22 +195,39 @@ test('attaque de mêlée contre une cible à terre : avantage prérempli', async
       { name: WORLD.character, weapon: WEAPON },
     );
     await setStatus(gm.page, player.page, WORLD.adversary, 'prone');
-    await target(player.page, WORLD.adversary);
 
-    const sheet = await openSheet(player.page);
-    await sheet.locator('nav [data-tab="actions"]').click();
+    const sheetAndDialog = async () => {
+      const sheet = await openSheet(player.page);
+      await sheet.locator('nav [data-tab="actions"]').click();
+      await sheet
+        .locator('app-actor-actions-list-entry li.item.usable', {
+          has: player.page.locator('.name', { hasText: WEAPON }),
+        })
+        .locator('[data-action="use-item"]')
+        .click();
+      const consume = player.page.locator('.item-consume [data-action="continue"]');
+      const dialog = player.page.locator('dialog.roll-configuration');
+      await expect(consume.or(dialog).first()).toBeVisible();
+      if (await consume.isVisible()) await consume.click();
+      await expect(dialog).toBeVisible();
+      return { sheet, dialog };
+    };
+    const die = '.roll-config.test .roll.die';
+
+    // La cible du monde d'essai est à 25 pieds : un lancer.
+    await target(player.page, WORLD.adversary);
+    const far = await sheetAndDialog();
+    await expect(far.dialog.locator(die)).toHaveClass(/(^| )none( |$)/);
+    await expect(far.dialog.locator('.cac-roll-note')).toContainText('out of reach');
+    await far.dialog.locator('[data-action="close"]').first().click();
+    await expect(far.dialog).toHaveCount(0);
+    await far.sheet.locator('[data-action="close"]').click();
+    await expect(far.sheet).toHaveCount(0);
+
+    initial = await moveToken(gm.page, player.page, WORLD.adversary, 800);
+    const { sheet, dialog } = await sheetAndDialog();
     const before = await messageCount(player.page);
-    await sheet
-      .locator('app-actor-actions-list-entry li.item.usable', {
-        has: player.page.locator('.name', { hasText: WEAPON }),
-      })
-      .locator('[data-action="use-item"]')
-      .click();
-    const consume = player.page.locator('.item-consume [data-action="continue"]');
-    const dialog = player.page.locator('dialog.roll-configuration');
-    await expect(consume.or(dialog).first()).toBeVisible();
-    if (await consume.isVisible()) await consume.click();
-    await expect(dialog.locator('.roll-config.test .roll.die')).toHaveClass(/(^| )advantage( |$)/);
+    await expect(dialog.locator(die)).toHaveClass(/(^| )advantage( |$)/);
     await expect(dialog.locator('.cac-roll-note')).toContainText('Prone');
     await dialog.locator('[data-action="submit"]').click();
     const id = await newCard(player.page, sheet, before);
@@ -198,6 +236,9 @@ test('attaque de mêlée contre une cible à terre : avantage prérempli', async
     await expect(await cardLines(player.page, id)).toContainText('Prone');
     expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
   } finally {
+    if (initial !== undefined) {
+      await moveToken(gm.page, player.page, WORLD.adversary, initial);
+    }
     await restore(gm.page, player.page);
   }
 });
