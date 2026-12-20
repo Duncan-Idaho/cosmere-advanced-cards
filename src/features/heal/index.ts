@@ -3,6 +3,7 @@
  * Medicine* du système 3.1.2 ne calcule pas (foundry-atelier#50).
  */
 import { MODULE_ID } from '../../constants';
+import { addCostRule } from '../../focus-cost';
 import { addHealButton, type HealMessage } from './card';
 import { hideUnavailableAction, type ActorSheet } from './sheet';
 import { SYSTEM_ID, type SystemItem } from './system';
@@ -11,6 +12,7 @@ import {
   grantWithBasicActions,
   localizeAction,
   penalizeSelfTreatment,
+  resuscitationCost,
 } from './use';
 
 const SETTING = 'healActions';
@@ -33,6 +35,8 @@ export function register(): void {
     type: Boolean,
     default: true,
   });
+
+  addCostRule(SETTING, (...args) => (isActive() ? resuscitationCost(...args) : null));
 
   const on = Hooks.on.bind(Hooks) as unknown as On;
   on(`${SYSTEM_ID}.preUseItem`, (item: SystemItem, options: object) =>

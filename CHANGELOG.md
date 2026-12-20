@@ -11,6 +11,8 @@
 - *Enhanced*: an attribute bonus (`system.attributes.<attr>.bonus`, set by *Enhanced* effects) now counts in the
   formulas of talents, actions and weapons that read `@attr.<attribute>` (damage, range, number of targets…). Defenses
   and maximum health, focus and investiture are unchanged. Governed by the conditions setting.
+- *Resuscitation*: *Field Medicine* used on an Unconscious target by a character with the talent costs 3 focus, the DC
+  rises by 5 per injury beyond the first, and the healing button accepts the target (nothing on a failure).
 
 ### Français
 
@@ -21,6 +23,8 @@
 - *Enhanced* : le bonus d'un attribut (`system.attributes.<attr>.bonus`, posé par les effets *Enhanced*) compte
   désormais dans les formules des talents, actions et armes qui lisent `@attr.<attribut>` (dégâts, portée, nombre de
   cibles…). Les défenses et les maximums de santé, de focus et d'investiture ne changent pas. Même réglage que les états.
+- *Resuscitation* : *Field Medicine* utilisé sur une cible Unconscious par un personnage qui a le talent coûte 3 focus,
+  le DD monte de 5 par blessure au-delà de la première, et le bouton de soin accepte la cible (rien en cas d'échec).
 
 ## 0.3.0
 
