@@ -12,6 +12,7 @@ const AE = 'cosmere-advanced-encounters';
 let settings: Map<string, boolean>;
 let actors: Map<string, { uuid: string }>;
 let encounters: boolean;
+let useReaction: ReturnType<typeof vi.fn>;
 let combatants: Map<string, ReturnType<typeof combatant>[]>;
 let warn: ReturnType<typeof vi.fn>;
 let setTarget: ReturnType<typeof vi.fn>;
@@ -40,9 +41,7 @@ function actor(name: string, mode?: string, { owner = true, cog = 12, foc = 3 } 
 
 function combatant(remaining?: number) {
   return {
-    getFlag: (scope: string) =>
-      scope === AE && remaining !== undefined ? [{ remaining }] : undefined,
-    useReaction: vi.fn(async () => {}),
+    remaining: remaining ?? null,
   };
 }
 
@@ -99,6 +98,7 @@ beforeEach(() => {
   actors = new Map();
   combatants = new Map();
   encounters = false;
+  useReaction = vi.fn(async () => true);
   veto = false;
   messages = [];
   hooks = new Map();
@@ -117,7 +117,15 @@ beforeEach(() => {
       format: (key: string, data: { name: string }) =>
         `${key.replace(`${ID}.stanceReactions.`, '')} ${data.name}`,
     },
-    modules: { get: () => ({ active: encounters }) },
+    modules: {
+      get: () => ({
+        active: encounters,
+        api: {
+          getRemainingReactions: (c: { remaining: number | null }) => c.remaining,
+          useReaction,
+        },
+      }),
+    },
     combat: {
       started: true,
       getCombatantsByActor: (a: { uuid: string }) => combatants.get(a.uuid) ?? [],
@@ -287,19 +295,14 @@ describe('Vine : Athlétisme et focus', () => {
     expect(target.rollSkill).toHaveBeenCalledWith('ath', {
       messageData: { flags: { [ID]: { vine: { attacker: 'Actor.Brute', defense: 12 } } } },
     });
-    const [used] = own.useReaction.mock.calls[0] as unknown as [{ Serialize(): object }];
-    expect(used.Serialize()).toEqual({
-      cost: 1,
-      name: 'vineName',
-      actionGroupUsedFromName: 'base',
-    });
+    expect(useReaction).toHaveBeenCalledWith(own, { name: 'vineName' });
   });
 
   it('ne décompte rien si le jet est annulé', async () => {
-    const { target, own, button } = setup();
+    const { target, button } = setup();
     target.rollSkill.mockResolvedValue(null);
     await click(button);
-    expect(own.useReaction).not.toHaveBeenCalled();
+    expect(useReaction).not.toHaveBeenCalled();
   });
 
   const test = { attacker: 'Actor.Brute', defense: 12 };
