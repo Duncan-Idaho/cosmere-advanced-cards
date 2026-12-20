@@ -37,6 +37,8 @@ type Hook = (...args: unknown[]) => unknown;
 
 let hooks: Map<string, Hook>;
 let enabled: boolean;
+let mode: 'injury' | 'combat';
+let combats: { started: boolean; combatants: { actor: { uuid: string } }[] }[];
 let table: { draw: ReturnType<typeof vi.fn> } | null;
 let total: number;
 let created: ReturnType<typeof vi.fn>;
@@ -78,6 +80,7 @@ function injury(remaining = 12) {
 }
 
 const actor = ({ immune = false, items = [] as ReturnType<typeof injury>[] } = {}) => ({
+  uuid: 'Actor.a',
   items,
   system: { immunities: { condition: immune ? { exhausted: true } : {} } },
 });
@@ -108,6 +111,8 @@ const card = () => created.mock.calls[0]![0] as { content: string };
 beforeEach(() => {
   hooks = new Map();
   enabled = true;
+  mode = 'injury';
+  combats = [];
   total = 3;
   warn = vi.fn();
   created = vi.fn(async () => {});
@@ -118,7 +123,12 @@ beforeEach(() => {
     })),
   };
   vi.stubGlobal('game', {
-    settings: { register: vi.fn(), get: () => enabled },
+    settings: {
+      register: vi.fn(),
+      get: (_: string, key: string) => (key === 'injurySurprised' ? mode : enabled),
+    },
+    users: { activeGM: { isSelf: true } },
+    combats,
     i18n: {
       localize: (key: string) => key,
       format: (key: string, data: object) => `${key} ${JSON.stringify(data)}`,
@@ -258,6 +268,75 @@ describe('flèche « Apply Injury »', () => {
   });
 });
 
+describe('Surprised au choix de la table', () => {
+  const effect = (disabled: boolean) => {
+    const self = {
+      disabled,
+      getFlag: (_: string, key: string) => key === 'injurySurprised',
+      update: vi.fn(async (data: { disabled: boolean }) => {
+        self.disabled = data.disabled;
+      }),
+    };
+    return self;
+  };
+  const fighter = (disabled: boolean) => {
+    const owned = effect(disabled);
+    return { owned, actor: { uuid: 'Actor.a', items: [{ effects: [owned] }] } };
+  };
+  const fire = async (name: string, ...args: unknown[]) => {
+    hooks.get(name)!(...args);
+    await settle();
+  };
+
+  it('en mode combat, pose l’état désactivé et le dit sur la carte', async () => {
+    total = 7;
+    mode = 'combat';
+    const item = await apply();
+    expect(item.effects[0]).toMatchObject({ statuses: ['surprised'], disabled: true });
+    expect(card().content).toContain(`${KEY}.atCombat`);
+  });
+
+  it('le laisse actif pour qui attend un combat pas commencé, ou tant que dure la blessure', async () => {
+    total = 7;
+    expect((await apply()).effects[0]).toMatchObject({ disabled: false });
+    mode = 'combat';
+    combats.push({ started: false, combatants: [{ actor: { uuid: 'Actor.a' } }] });
+    expect((await apply()).effects[0]).toMatchObject({ disabled: false });
+  });
+
+  it('s’active à l’entrée en combat et se lève à la fin du tour, du round ou du combat', async () => {
+    mode = 'combat';
+    const { owned, actor: who } = fighter(true);
+    const combatants = [{ id: 'c1', actor: who }];
+    const combat = { combatants: Object.assign(combatants, { get: () => combatants[0] }) };
+    const turn = (round: number, combatantId: string | null) => ({ round, combatantId });
+
+    await fire('createCombatant', { actor: who });
+    expect(owned.disabled).toBe(false);
+    // Le début du combat et le début de son tour ne le lèvent pas.
+    await fire('combatTurnChange', combat, turn(0, null), turn(1, null));
+    await fire('combatTurnChange', combat, turn(1, null), turn(1, 'c1'));
+    expect(owned.disabled).toBe(false);
+    await fire('combatTurnChange', combat, turn(1, 'c1'), turn(1, null));
+    expect(owned.disabled).toBe(true);
+
+    for (const end of [
+      () => fire('combatTurnChange', combat, turn(1, null), turn(2, null)),
+      () => fire('deleteCombat', combat),
+    ]) {
+      await fire('createCombatant', { actor: who });
+      await end();
+      expect(owned.disabled).toBe(true);
+    }
+  });
+
+  it('tant que dure la blessure, les combats ne le touchent pas', async () => {
+    const { owned, actor: who } = fighter(false);
+    await fire('deleteCombat', { combatants: [{ actor: who }] });
+    expect(owned.disabled).toBe(false);
+  });
+});
+
 describe('réglage et textes', () => {
   it('est une fonction du registre, activée par défaut', () => {
     expect(features['injuryEffect']).toBe(injuryEffect);
@@ -267,7 +346,7 @@ describe('réglage et textes', () => {
 
   it('a ses textes dans les deux langues', () => {
     const keys = [
-      ...['title', 'days', 'permanent', 'alreadyAdded', 'noTable', 'failed'].map(
+      ...['title', 'days', 'permanent', 'alreadyAdded', 'noTable', 'failed', 'atCombat'].map(
         (k) => `${KEY}.${k}`,
       ),
       `${ID}.settings.injuryEffect.name`,

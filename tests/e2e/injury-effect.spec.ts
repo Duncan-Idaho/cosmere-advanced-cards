@@ -2,9 +2,9 @@
 // carte. Les dés sont forcés chez le joueur, pour que le tirage soit connu.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { moduleErrors } from './foundry';
+import { moduleErrors, waitForReady } from './foundry';
 import { openChat, openSidebarTab, tokenPoint } from './gestures';
-import { WORLD } from './world';
+import { MODULE_ID, WORLD } from './world';
 
 /** Chaque dé à N faces rend `ceil((1 - u) × N)`. */
 const forceDice = (page: Page, u: number) =>
@@ -128,5 +128,104 @@ test('la flèche de la carte ajoute la blessure avec son état, que la retirer e
         actor.items.filter((item: any) => item.type === 'injury').map((item: any) => item.id),
       );
     }, WORLD.character);
+  }
+});
+
+const ENCOUNTERS = 'cosmere-advanced-encounters';
+
+/** Active ou coupe Advanced Encounters et ce qu'il demande, puis recharge la page du MJ. */
+async function toggleEncounters(gm: Page, active: boolean): Promise<void> {
+  await gm.evaluate(
+    async ({ ids, active }) => {
+      const configuration = { ...game.settings.get('core', 'moduleConfiguration') };
+      for (const id of ids) if (game.modules.get(id)) configuration[id] = active;
+      await game.settings.set('core', 'moduleConfiguration', configuration);
+    },
+    { ids: ['socketlib', 'lib-wrapper', ENCOUNTERS], active },
+  );
+  await gm.reload();
+  await waitForReady(gm);
+}
+
+const surprised = (page: Page) =>
+  page.evaluate((name) => game.actors.getName(name).statuses.has('surprised'), WORLD.character);
+
+/** Au réglage « début de combat » : la blessure ajoutée par la flèche, puis un combat jusqu'au `fin` donné. */
+async function playSurprised(gm: Page, fin: 'turn' | 'round'): Promise<void> {
+  const random = await gm.evaluateHandle(() => CONFIG.Dice.randomUniform);
+  try {
+    await gm.evaluate((id) => game.settings.set(id, 'injurySurprised', 'combat'), MODULE_ID);
+    const count = await gm.evaluate(() => game.messages.size as number);
+    await forceDice(gm, 0.01);
+    await gm.evaluate((name) => game.actors.getName(name).rollInjury(), WORLD.character);
+    const injury = await lastId(gm, count + 1);
+    // 7 au d8 : Surprised.
+    await forceDice(gm, 0.2);
+    await openChat(gm);
+    await gm.locator(`#chat [data-message-id="${injury}"] [data-action="apply"]`).click();
+    await lastId(gm, count + 2);
+    await expect.poll(() => state(gm).then((s) => s.injuries.length)).toBe(1);
+    expect(await surprised(gm)).toBe(false);
+
+    await gm.evaluate(async (name) => {
+      const scene = game.scenes.active;
+      const combat = await (globalThis as any).Combat.create({ scene: scene.id });
+      const token = scene.tokens.getName(name);
+      await combat.createEmbeddedDocuments('Combatant', [
+        { tokenId: token.id, sceneId: scene.id, actorId: token.actorId },
+      ]);
+      await combat.activate();
+      await combat.startCombat();
+    }, WORLD.character);
+    await expect.poll(() => surprised(gm)).toBe(true);
+
+    await gm.evaluate(async (fin) => {
+      const combat = game.combat;
+      if (fin === 'round') return void (await combat.nextRound());
+      await combat.setCurrentTurnFromCombatant(combat.turns[0]);
+      await combat.nextTurn();
+    }, fin);
+    await expect.poll(() => surprised(gm)).toBe(false);
+
+    // Le réglage inverse rend l'état à la blessure.
+    await gm.evaluate((id) => game.settings.set(id, 'injurySurprised', 'injury'), MODULE_ID);
+    await expect.poll(() => surprised(gm)).toBe(true);
+  } finally {
+    await gm.evaluate((original) => {
+      CONFIG.Dice.randomUniform = original;
+    }, random);
+    await gm.evaluate(
+      async ({ name, id }) => {
+        await game.settings.set(id, 'injurySurprised', 'injury');
+        for (const combat of [...game.combats]) await combat.delete();
+        await ChatMessage.deleteDocuments([], { deleteAll: true });
+        const actor = game.actors.getName(name);
+        await actor.deleteEmbeddedDocuments(
+          'Item',
+          actor.items.filter((item: any) => item.type === 'injury').map((item: any) => item.id),
+        );
+      },
+      { name: WORLD.character, id: MODULE_ID },
+    );
+  }
+}
+
+test('Surprised au début du combat, levé à la fin du premier round', async ({ gm }) => {
+  await playSurprised(gm.page, 'round');
+  expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
+});
+
+test('avec Advanced Encounters : levé à la fin du tour', async ({ gm }) => {
+  try {
+    await toggleEncounters(gm.page, true);
+    await playSurprised(gm.page, 'turn');
+    // Défaut connu d'Advanced Encounters : son hook prend le parent d'un effet pour un personnage, alors que celui
+    // d'une blessure est un objet. L'état est posé quand même.
+    const errors = moduleErrors(gm).filter(
+      (error) => !error.includes('actor.getActiveTokens is not a function'),
+    );
+    expect(errors, 'erreurs du module chez le MJ').toEqual([]);
+  } finally {
+    await toggleEncounters(gm.page, false);
   }
 });
