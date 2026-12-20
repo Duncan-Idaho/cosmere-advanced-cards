@@ -101,7 +101,7 @@ A personal module, shared publicly in case it helps someone else. It is written 
   Back above 0 (healing, undone damage, sheet), if Unconscious is still set, a small card with the same visibility
   offers **Remove Unconscious**, usable once. Prone stays.
   Every NPC gets the same card, seen by the GM only, as are the injury roll made from it and its effect roll. It also offers **Defeated**,
-  which does what the skull of the combat tracker does: the combatant is marked and the icon covers the token (the icon
+  which marks the combatant and puts the *Dead* condition on the token as a small icon, like other conditions (the icon
   alone outside combat). Each unlinked token has its own card. The system's damage messages are unchanged.
 
 Requires Foundry VTT 13 and the Cosmere RPG system 3.0.0 or later. The manifest also accepts Foundry 14, but the module

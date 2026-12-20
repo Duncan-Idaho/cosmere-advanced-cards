@@ -272,6 +272,15 @@ test('les PNJ : cartes et blessure pour le MJ seul, chaque bouton sur son jeton'
         { statuses: ['dead'], defeated: [true] },
         { statuses: [], defeated: [] },
       ]);
+    // En petite icône, comme les autres états, pas en grand sur le jeton.
+    const overlays = await gm.page.evaluate(
+      (id) =>
+        [...game.scenes.active.tokens.get(id).actor.appliedEffects].map(
+          (effect: any) => !!effect.flags.core?.overlay,
+        ),
+      ids[0]!,
+    );
+    expect(overlays).toEqual([false]);
     await expect(cardButton(gm.page, first!, 'defeated')).toBeDisabled();
     await expect(cardButton(gm.page, second!, 'defeated')).toBeEnabled();
 

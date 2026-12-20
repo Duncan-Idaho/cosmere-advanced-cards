@@ -450,9 +450,7 @@ describe('PNJ', () => {
 
   it('ne pose que l’icône hors combat', async () => {
     await click(render(), 'defeated');
-    expect(actor.toggleStatusEffect.mock.calls).toEqual([
-      ['dead', { active: true, overlay: true }],
-    ]);
+    expect(actor.toggleStatusEffect.mock.calls).toEqual([['dead', { active: true }]]);
     expect(button(render(), 'defeated')!.disabled).toBe(true);
     expect(render().textContent).toContain('Already Defeated.');
   });
