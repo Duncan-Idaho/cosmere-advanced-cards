@@ -1,5 +1,19 @@
 # Release notes / Notes de version
 
+## À venir
+
+### English
+
+- *Exhausted* drops by 1 after each long rest, and the condition is removed at 0 (the system does not do it). The level
+  of the effect placed directly on the character goes down; an effect held by an item (an injury) is left to it. A
+  message says so. Governed by the *Conditions: rolls and focus* setting.
+
+### Français
+
+- *Exhausted* baisse de 1 après chaque repos long, et l'état est retiré à 0 (le système ne le fait pas). Le niveau de
+  l'effet posé directement sur le personnage baisse ; un effet rangé dans un objet (une blessure) est laissé à l'objet.
+  Un message le dit. Réglage « États : jets et focus ».
+
 ## 0.3.0
 
 ### English
