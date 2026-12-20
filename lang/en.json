@@ -86,6 +86,7 @@
   "cosmere-advanced-cards.rolls.conditions.restrained": "{name}: the disadvantage does not apply to a test to escape; remove it in that case.",
   "cosmere-advanced-cards.rolls.conditions.disoriented": "{name}: the GM decides whether this test relies on senses (disadvantage).",
   "cosmere-advanced-cards.rolls.conditions.proneSome": "{name}: only some targets are prone; add the advantage depending on the target.",
+  "cosmere-advanced-cards.rolls.conditions.proneRanged": "{name}: no advantage by default on a ranged attack.",
   "cosmere-advanced-cards.rolls.conditions.proneUnknown": "{name}: targets are prone, advantage only if this is a melee attack.",
   "cosmere-advanced-cards.settings.stancesVigilant.name": "Stances: Vigilant",
   "cosmere-advanced-cards.settings.stancesVigilant.hint": "In Vigilant Stance, Dodge and Reactive Strike cost 1 less focus, and a message says that switching to another stance is free. No effect if stances are turned off.",

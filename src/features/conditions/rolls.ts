@@ -25,10 +25,18 @@ export function nameOf(status: Status): string {
 
 const message = (key: string) => `${MODULE_ID}.rolls.conditions.${key}`;
 
-/** `undefined` : on ne sait pas. La frappe d'une arme est une action contenue dans l'arme, qui porte le type. */
+/** Une description qui parle de portée : l'attaque est peut-être à distance. */
+const RANGED_TEXT = /\brang(e|ed)\b|portée|à distance/i;
+
+/**
+ * `undefined` : on ne sait pas. La frappe d'une arme est une action contenue dans l'arme, qui porte le type. Une action
+ * sans arme (les attaques des adversaires) n'en a aucun : elle est de mêlée, sauf si sa description parle de portée.
+ */
 function reach(item: RollItem | null | undefined): string | undefined {
   if (UNARMED.includes(item?.system.id ?? '')) return 'melee';
-  return item?.parent?.system?.attack?.type ?? item?.system.attack?.type;
+  const type = item?.parent?.system?.attack?.type ?? item?.system.attack?.type;
+  if (type) return type;
+  return RANGED_TEXT.test(item?.system.description?.value ?? '') ? undefined : 'melee';
 }
 
 /**
@@ -42,9 +50,10 @@ function proneSource({ isAttack, item }: RollContext): RollSource | null {
     ({ actor, document }) => !document?.hidden && actor?.statuses.has('prone'),
   ).length;
   const type = reach(item);
-  if (!prone || (type && type !== 'melee')) return null;
+  if (!prone) return null;
 
   const name = nameOf('prone');
+  if (type && type !== 'melee') return { name, message: message('proneRanged') };
   if (prone < targets.length) return { name, message: message('proneSome') };
   if (!type) return { name, message: message('proneUnknown') };
   return { name, mode: 'advantage' };
