@@ -44,5 +44,11 @@ export function sourcesOf({ cacSources, cacStance }: RollOptions): SourceState[]
   return [{ from: 'stances', name, effect, opportunity }];
 }
 
+/** La source d'un jet ajoutée par un écouteur du hook. */
+export const HOOK_SOURCE = 'hook';
+
+/** Une source d'un autre module : par l'API (`api:<id>`) ou par le hook. */
+export const isExternalSource = (from: string) => from === HOOK_SOURCE || from.startsWith('api:');
+
 export const text = (key: string, data: Record<string, string>) =>
   game.i18n!.format(`${MODULE_ID}.rolls.${key}`, data);

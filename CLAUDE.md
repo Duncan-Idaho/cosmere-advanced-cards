@@ -58,6 +58,9 @@ npm run test:e2e   # banc dans Foundry, sur le poste seulement (licence) : voir 
   fonction y apporte ses sources (`addRollProvider`) et les montre sur la carte (`showSources`) ; elles s'y combinent
   en un seul point. De même, `src/focus-cost.ts` pour les coûts en focus. Les états d'un acteur se lisent par
   `src/features/conditions/state.ts`.
+- Les autres modules passent par `src/api.ts` (`game.modules.get(…).api`) et le hook
+  `cosmere-advanced-cards.collectRollSources` : noms publics, décrits dans le README, à ne pas changer sans l'humain.
+- Une méthode ou un accesseur de Foundry ou du système s'enrobe par `src/wrap.ts` (libWrapper s'il est installé).
 - Une erreur d'une fonction est journalisée et n'empêche ni le rendu ni les autres fonctions.
 
 ### Essai dans Foundry
@@ -70,6 +73,8 @@ release**. Méthode : `notes/methode-essais.md` de l'atelier.
 - `E2E_KEEP=1` laisse le serveur en marche ; `FOUNDRY_SECRETS_FILE` désigne le fichier de licence à la première
   activation ; en échec, la trace est dans `test-results/` (`npx playwright show-trace`). Première fois sur un poste :
   `npx playwright install chromium`.
+- `E2E_LIBWRAPPER=1` active libWrapper (que l'instance de l'atelier installe) : rejouer le banc avec et sans quand on
+  touche à un enrobage.
 - `E2E_ENCOUNTERS_MODULE` désigne le dossier d'un fork d'Advanced Encounters (zip d'une release, extrait hors du
   dépôt) : il prend la place de l'amont, qui n'a pas l'API des actions réservées. `stances-encounters.spec.ts` essaie
   alors le fork, et sans lui le rappel seul. Rejouer les deux quand on touche à cette API.

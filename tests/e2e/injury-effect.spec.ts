@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { moduleErrors, waitForReady } from './foundry';
-import { openChat, openSidebarTab, tokenPoint } from './gestures';
+import { openChat, openSheet, openSidebarTab } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 /** Chaque dé à N faces rend `ceil((1 - u) × N)`. */
@@ -39,11 +39,7 @@ test('la flèche de la carte ajoute la blessure avec son état, que la retirer e
   const random = await page.evaluateHandle(() => CONFIG.Dice.randomUniform);
   try {
     const count = await page.evaluate(() => game.messages.size as number);
-    const { x, y } = await tokenPoint(page, WORLD.character);
-    await page.mouse.move(x, y, { steps: 5 });
-    await page.mouse.dblclick(x, y);
-    const sheet = page.locator('.application.sheet.actor');
-    await expect(sheet).toBeVisible();
+    const sheet = await openSheet(page);
     // 20 au jet de blessure : une plaie, pas la mort.
     await forceDice(page, 0.01);
     await sheet.locator('[data-action="roll-injury"]:visible').first().click();

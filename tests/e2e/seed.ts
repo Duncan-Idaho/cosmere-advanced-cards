@@ -4,11 +4,20 @@ import { waitForReady } from './foundry';
 import { MODULE_ID, WORLD } from './world';
 
 export async function enableModule(page: Page): Promise<void> {
-  await page.evaluate(async (id) => {
-    if (!game.modules.get(id)) throw new Error(`module absent de l'instance : ${id}`);
-    const configuration = { ...game.settings.get('core', 'moduleConfiguration'), [id]: true };
-    await game.settings.set('core', 'moduleConfiguration', configuration);
-  }, MODULE_ID);
+  // libWrapper, que l'instance de l'atelier installe, n'est activé que sur demande.
+  const libWrapper = !!process.env.E2E_LIBWRAPPER;
+  await page.evaluate(
+    async ({ id, libWrapper }) => {
+      if (!game.modules.get(id)) throw new Error(`module absent de l'instance : ${id}`);
+      const configuration = { ...game.settings.get('core', 'moduleConfiguration'), [id]: true };
+      if (libWrapper) {
+        if (!game.modules.get('lib-wrapper')) throw new Error('lib-wrapper absent de l’instance');
+        configuration['lib-wrapper'] = true;
+      }
+      await game.settings.set('core', 'moduleConfiguration', configuration);
+    },
+    { id: MODULE_ID, libWrapper },
+  );
   await page.reload();
   await waitForReady(page);
 }

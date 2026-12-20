@@ -4,6 +4,7 @@
  * invisible et masqué à qui n'est pas MJ.
  */
 import { MODULE_ID } from '../../constants';
+import { wrap } from '../../wrap';
 import { logFeatureError } from '../log';
 import { SYSTEM_ID, type FallActor } from './system';
 
@@ -66,18 +67,17 @@ function hideVisibility(): void {
   const { documentClass } = (
     CONFIG as unknown as { ChatMessage: { documentClass: { prototype: object } } }
   ).ChatMessage;
-  let owner: object | null = documentClass.prototype;
-  while (owner && !Object.hasOwn(owner, 'visible')) owner = Object.getPrototypeOf(owner);
-  const inherited = owner && Object.getOwnPropertyDescriptor(owner, 'visible')?.get;
-  if (!inherited)
-    return logFeatureError('zeroHealth', new Error('ChatMessage#visible introuvable'));
-  Object.defineProperty(documentClass.prototype, 'visible', {
-    configurable: true,
-    get(this: { getFlag(scope: string, key: string): unknown }) {
+  const found = wrap<{ getFlag(scope: string, key: string): unknown }>(
+    documentClass.prototype,
+    'CONFIG.ChatMessage.documentClass.prototype',
+    'visible',
+    function (original) {
       if (!game.user!.isGM && this.getFlag(MODULE_ID, GM_ONLY_FLAG)) return false;
-      return inherited.call(this) as boolean;
+      return original();
     },
-  });
+    { mixed: true },
+  );
+  if (!found) logFeatureError('zeroHealth', new Error('ChatMessage#visible introuvable'));
 }
 
 export function restrictMessages(): void {

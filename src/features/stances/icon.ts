@@ -5,19 +5,11 @@
  *
  * En V14, le jeton lit `appliedEffects` et `showIcon` : l'icône n'y apparaît pas, rien ne casse.
  */
+import { wrap } from '../../wrap';
 import { logFeatureError } from '../log';
 import { stanceEffects, type StanceActor, type StanceEffect } from './stance';
 
 const wrapped = new WeakSet<object>();
-
-/** Le descripteur d'un accesseur, cherché le long de la chaîne des prototypes. */
-function findGetter(prototype: object, name: string): (() => StanceEffect[]) | undefined {
-  for (let current: object | null = prototype; current; current = Object.getPrototypeOf(current)) {
-    const descriptor = Object.getOwnPropertyDescriptor(current, name);
-    if (descriptor) return descriptor.get as (() => StanceEffect[]) | undefined;
-  }
-  return undefined;
-}
 
 export function showStanceIcon(
   documentClass: { prototype: object },
@@ -25,14 +17,12 @@ export function showStanceIcon(
 ): void {
   const { prototype } = documentClass;
   if (wrapped.has(prototype)) return;
-  const original = findGetter(prototype, 'temporaryEffects');
-  if (!original) return;
-  wrapped.add(prototype);
-
-  Object.defineProperty(prototype, 'temporaryEffects', {
-    configurable: true,
-    get(this: StanceActor) {
-      const effects = original.call(this);
+  const found = wrap<StanceActor>(
+    prototype,
+    'CONFIG.Actor.documentClass.prototype',
+    'temporaryEffects',
+    function (original) {
+      const effects = original() as StanceEffect[];
       try {
         if (!isActive()) return effects;
         const added = stanceEffects(this).filter((effect) => !effects.includes(effect));
@@ -42,5 +32,6 @@ export function showStanceIcon(
         return effects;
       }
     },
-  });
+  );
+  if (found) wrapped.add(prototype);
 }

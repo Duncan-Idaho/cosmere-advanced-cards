@@ -20,7 +20,11 @@ function lines({ name, effect, opportunity, message, penalty }: SourceState): st
 }
 
 /** Montre les sources qu'une fonction a apportées au jet de la carte. */
-export function showSources(from: string, message: SourcesMessage, html: HTMLElement): void {
+export function showSources(
+  from: string | ((from: string) => boolean),
+  message: SourcesMessage,
+  html: HTMLElement,
+): void {
   if (message.isContentVisible === false) return;
   const sources = (message.rolls ?? [])
     .map((roll) => sourcesOf(roll.options ?? {}))
@@ -29,7 +33,8 @@ export function showSources(from: string, message: SourcesMessage, html: HTMLEle
     html.querySelector('.chat-card-section.skill') ?? html.querySelector('.chat-card');
   if (!sources || !section) return;
 
-  for (const line of sources.filter((source) => source.from === from).flatMap(lines)) {
+  const matches = typeof from === 'string' ? (other: string) => other === from : from;
+  for (const line of sources.filter((source) => matches(source.from)).flatMap(lines)) {
     const paragraph = document.createElement('p');
     paragraph.className = 'cac-roll-source';
     paragraph.textContent = line;

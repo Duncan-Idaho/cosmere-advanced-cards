@@ -1,5 +1,6 @@
 import * as conditions from './conditions';
 import * as expandTargets from './expand-targets';
+import * as externalSources from './external-sources';
 import * as focusButtons from './focus-buttons';
 import * as heal from './heal';
 import * as injuryEffect from './injury-effect';
@@ -39,6 +40,8 @@ export const features: FeatureRegistry = {
   offhandStrike,
   stanceReactions,
   zeroHealth,
+  // Après les fonctions : les sources des autres modules suivent les leurs sur la carte.
+  externalSources,
 };
 
 /** Enregistre chaque fonction ; l'échec de l'une n'empêche pas les autres. */

@@ -7,11 +7,12 @@
  *   `options.skillTest.advantageMode`, posé à `preAttackRollConfiguration` ;
  * - sans fenêtre, les dés du jet déjà configuré sont refaits à l'évaluation.
  */
+import { MODULE_ID } from '../constants';
 import { logFeatureError } from '../features/log';
 import { readModes, showInDialog, type ConfigurationDialog } from './dialog';
 import { applyPenalties } from './penalty';
 import { addDisadvantage, combine, keepPlaced, type Mode, type Modes, type Sense } from './rules';
-import type { RollOptions, RollState, SourceState } from './state';
+import { HOOK_SOURCE, type RollOptions, type RollState, type SourceState } from './state';
 
 /** Ce que les fonctions lisent d'un acteur du système. */
 export interface RollingActor {
@@ -106,6 +107,12 @@ export interface AttackOptions {
 
 const providers = new Map<string, RollProvider>();
 
+/** Émis quand les sources d'un jet sont rassemblées : `(context, sources)`, la liste peut être changée. */
+export const COLLECT_HOOK = `${MODULE_ID}.collectRollSources`;
+
+/** Une source rassemblée, avec la fonction ou le module qui l'apporte. */
+export type CollectedSource = RollSource & { from: string };
+
 /** Les jets en attente de leur fenêtre, retrouvés par leurs données. */
 const pending = new WeakMap<object, RollState>();
 
@@ -114,32 +121,63 @@ export function addRollProvider(name: string, provider: RollProvider): void {
   providers.set(name, provider);
 }
 
+const finite = (value: unknown): value is number => Number.isFinite(value);
+
+/** La forme attendue d'une source : celles d'un autre module ne sont pas sûres. */
+function toState(source: CollectedSource): SourceState {
+  const { from, name, mode, opportunity, message, penalty, determined } = source;
+  if (typeof name !== 'string' || !name) throw new TypeError('source de jet sans nom');
+  return {
+    from,
+    name,
+    // Le mode du test n'est connu qu'à la fenêtre ou à l'évaluation, où `combine` décide.
+    effect:
+      mode === 'advantage' || mode === 'disadvantage' ? { mode, outcome: 'applied' } : undefined,
+    opportunity: finite(opportunity) ? { value: opportunity } : undefined,
+    message: typeof message === 'string' ? message : undefined,
+    penalty: finite(penalty) && penalty > 0 ? { value: penalty } : undefined,
+    determined,
+  };
+}
+
+/** Passe la liste aux écouteurs ; ce qu'ils ajoutent est marqué comme venant du hook. */
+function callCollectHook(context: RollContext, collected: CollectedSource[]): CollectedSource[] {
+  const own = new Map(collected.map((source) => [source, source.from]));
+  const list = [...collected];
+  try {
+    const hooks = Hooks as unknown as { callAll?(name: string, ...args: unknown[]): unknown };
+    hooks.callAll?.(COLLECT_HOOK, context, list);
+  } catch (error) {
+    logFeatureError('rollSources', error);
+  }
+  return list.map((source) =>
+    source && typeof source === 'object'
+      ? Object.assign(source, { from: own.get(source) ?? HOOK_SOURCE })
+      : source,
+  );
+}
+
 /** Les sources du jet, ou `null` : l'erreur d'une fonction n'écarte pas celles des autres. */
 function collect(
   actor: RollingActor | null,
   context: Omit<RollContext, 'actor'>,
 ): RollState | null {
   if (!actor) return null;
-  const sources: SourceState[] = [];
+  const full = { ...context, actor };
+  const collected: CollectedSource[] = [];
   for (const [from, provider] of providers) {
     try {
-      for (const { name, mode, opportunity, message, penalty, determined } of provider({
-        ...context,
-        actor,
-      })) {
-        sources.push({
-          from,
-          name,
-          // Le mode du test n'est connu qu'à la fenêtre ou à l'évaluation, où `combine` décide.
-          effect: mode && { mode, outcome: 'applied' },
-          opportunity: opportunity === undefined ? undefined : { value: opportunity },
-          message,
-          penalty: penalty === undefined ? undefined : { value: penalty },
-          determined,
-        });
-      }
+      for (const source of provider(full)) collected.push({ ...source, from });
     } catch (error) {
       logFeatureError(from, error);
+    }
+  }
+  const sources: SourceState[] = [];
+  for (const source of callCollectHook(full, collected)) {
+    try {
+      sources.push(toState(source));
+    } catch (error) {
+      logFeatureError('rollSources', error);
     }
   }
   return sources.length ? { sources } : null;

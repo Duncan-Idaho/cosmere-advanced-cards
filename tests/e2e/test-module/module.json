@@ -1,0 +1,8 @@
+{
+  "id": "cac-essai",
+  "title": "Cosmere Advanced Cards: module d'essai",
+  "description": "Module d'essai de l'API et du hook, pour le banc e2e seulement. Désactivé hors de son essai.",
+  "version": "1.0.0",
+  "compatibility": { "minimum": "13" },
+  "esmodules": ["cac-essai.js"]
+}

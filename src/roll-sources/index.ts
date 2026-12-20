@@ -15,7 +15,9 @@ export { installPenaltyFloor } from './penalty';
 export { showSources, type SourcesMessage } from './card';
 export {
   addRollProvider,
+  COLLECT_HOOK,
   imposeDisadvantage,
+  type CollectedSource,
   type D20,
   type RollContext,
   type RollItem,

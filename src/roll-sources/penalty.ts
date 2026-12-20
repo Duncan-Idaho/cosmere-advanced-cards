@@ -3,6 +3,7 @@
  * descend pas sous 0. La limite est posée sur la classe des jets, pas sur un jet : le total est recalculé après coup
  * (icônes du système qui ajoutent un d20, carte relue après un rechargement).
  */
+import { wrap } from '../wrap';
 import type { RollOptions, SourceState } from './state';
 
 export interface PenalizedRoll {
@@ -30,7 +31,6 @@ const isPenalized = ({ cacSources }: RollOptions) =>
 
 interface D20Prototype {
   options: RollOptions;
-  getHTML(): Promise<string | undefined>;
 }
 
 /** Les totaux de la carte : le système les additionne sans passer par `total` (`dice/d20-roll.ts`, `getHTML`). */
@@ -43,29 +43,21 @@ const floored = new WeakSet<object>();
  * construction. Une seule fois.
  */
 export function installPenaltyFloor(rollClasses: readonly { prototype: object }[]): void {
-  const prototype = rollClasses.find((type) => 'hasRolledOpportunity' in type.prototype)
-    ?.prototype as D20Prototype | undefined;
+  const index = rollClasses.findIndex((type) => 'hasRolledOpportunity' in type.prototype);
+  const prototype = rollClasses[index]?.prototype;
   if (!prototype) throw new Error('classe D20Roll du système introuvable');
   if (floored.has(prototype)) return;
+  const path = `CONFIG.Dice.rolls.${index}.prototype`;
+
+  const total = wrap<D20Prototype>(prototype, path, 'total', function (original) {
+    const value = original() as number;
+    return isPenalized(this.options) ? Math.max(0, value) : value;
+  });
+  if (!total) throw new Error('total du jet introuvable');
   floored.add(prototype);
 
-  let owner: object | null = prototype;
-  while (owner && !Object.getOwnPropertyDescriptor(owner, 'total')) {
-    owner = Object.getPrototypeOf(owner) as object | null;
-  }
-  const total = owner && Object.getOwnPropertyDescriptor(owner, 'total')!.get;
-  if (!total) throw new Error('total du jet introuvable');
-  Object.defineProperty(prototype, 'total', {
-    configurable: true,
-    get(this: D20Prototype) {
-      const value = total.call(this) as number;
-      return isPenalized(this.options) ? Math.max(0, value) : value;
-    },
-  });
-
-  const getHTML = prototype.getHTML;
-  prototype.getHTML = async function (this: D20Prototype) {
-    const html = await getHTML.call(this);
+  wrap<D20Prototype>(prototype, path, 'getHTML', async function (original) {
+    const html = (await original()) as string | undefined;
     return isPenalized(this.options) ? html?.replace(NEGATIVE_ENTRY, '$<open>0') : html;
-  };
+  });
 }

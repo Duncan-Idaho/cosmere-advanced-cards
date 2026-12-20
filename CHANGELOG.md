@@ -4,6 +4,8 @@
 
 ### English
 
+- For other modules: an API to add roll sources and focus cost rules and to read the current stance, and a hook when the
+  sources of a roll are gathered (see the README). libWrapper is used when it is installed.
 - *Exhausted*: the penalty is taken off the result of tests (never below 0), shown in the formula and on the card, and
   can be unchecked in the roll window. Can be turned off with the conditions setting.
 - *Determined*: the card of a test rolled with the condition has a button, for the author of the roll and the GM, that
@@ -46,6 +48,9 @@
 
 ### Français
 
+- Pour les autres modules : une API pour ajouter des sources de jet et des règles de coût en focus et lire la posture
+  courante, et un hook quand les sources d'un jet sont rassemblées (voir le README). libWrapper est utilisé s'il est
+  installé.
 - *Exhausted* : la pénalité est retirée du résultat des tests (jamais sous 0), visible dans la formule et sur la carte,
   et décochable dans la fenêtre de jet. Se désactive avec le réglage des états.
 - *Determined* : la carte d'un test lancé avec l'état a un bouton, pour l'auteur du jet et le MJ, qui ajoute une

@@ -1,3 +1,4 @@
+import { registerApi } from './api';
 import { wrapCardRendering } from './card-rendering';
 import { features, logFeatureError, registerFeatures } from './features';
 import { registerFocusCost } from './focus-cost';
@@ -7,6 +8,7 @@ Hooks.once('init', () => {
   registerFeatures(features);
   registerFocusCost();
   registerRollSources();
+  registerApi();
 });
 
 // Au `setup`, la classe des messages du système est en place dans CONFIG.
