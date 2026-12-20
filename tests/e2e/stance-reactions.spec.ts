@@ -249,8 +249,9 @@ test('avec Advanced Encounters : la réaction de Vine est décomptée, puis le b
     const remaining = () =>
       gm.page.evaluate(
         (id) =>
-          game.combat.combatants.contents[0].getFlag(id, 'reactionsAvailable')[0]
-            .remaining as number,
+          game.modules
+            .get(id)
+            .api.getRemainingReactions(game.combat.combatants.contents[0]) as number,
         ENCOUNTERS,
       );
     await expect.poll(remaining).toBe(1);

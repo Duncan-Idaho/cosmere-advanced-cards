@@ -73,7 +73,8 @@ A personal module, shared publicly in case it helps someone else. It is written 
   and the GM of the reaction and launches it, never on its own. Ironstance: after a miss, *Reactive Strike* against the
   attacker. Vinestance: after a melee attack, an Athletics test against the attacker's Cognitive defense; on a success,
   the card offers the focus loss (pushing is done by hand, and the card says how far). The attack is compared with the Physical defense. With
-  Advanced Encounters, only while a reaction is left.
+  the Advanced Encounters fork (1.3.1.9 or later), only while an ordinary reaction is left, and the Vine test counts it.
+  Without that API, the test is launched and the reaction is counted by hand.
 - **Conditions on rolls** (on by default): the *Exhausted* penalty, added up over the character's effects, is taken off
   the result of skill, item and attack tests, which never goes below 0. It shows in the roll formula and on the card; a
   box in the roll window, checked by default, turns it off for one roll. Damage and injury rolls are not concerned.
