@@ -8,6 +8,7 @@ import { addCostRule } from '../../focus-cost';
 import { addRollProvider, showSources, type SourcesMessage } from '../../roll-sources';
 import { showDetermined } from './determined';
 import { focusedCost } from './focused';
+import { watchRests } from './rest';
 import { conditionSources } from './rolls';
 
 const SETTING = 'conditions';
@@ -29,6 +30,7 @@ export function register(): void {
     default: true,
   });
   addRollProvider(SETTING, (context) => (isActive() ? conditionSources(context) : []));
+  watchRests(isActive);
   addCostRule(SETTING, (...args) => (isActive() ? focusedCost(...args) : null), { last: true });
 }
 
