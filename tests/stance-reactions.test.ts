@@ -312,6 +312,20 @@ describe('Vine : Athlétisme et focus', () => {
     expect(labels(testCard(12))).toEqual(['focus Brute']);
   });
 
+  it('dit de combien repousser l’attaquant, sur une réussite seulement', () => {
+    actor('Brute');
+    const vine = actor('Liane', 'vinestance');
+    Object.assign(vine.system, { skills: { ath: { rank: 2 } } });
+    const note = (total: number) => {
+      const html = document.createElement('li');
+      html.innerHTML = '<div class="chat-card"></div>';
+      reactions.onRenderCard({ ...testCard(total), actorSource: vine } as never, html);
+      return html.querySelector('.cac-stance-card')?.textContent ?? null;
+    };
+    expect(note(11)).toBeNull();
+    expect(note(12)).toContain('push');
+  });
+
   it('retire le focus, sans passer sous zéro, une seule fois', async () => {
     const attacker = actor('Brute', undefined, { foc: 1 });
     const message = testCard(15);

@@ -18,11 +18,6 @@ export function recoveryFormula(
   return success && rank ? `${die} + ${rank}` : die;
 }
 
-/** Le mode du d20 quand la règle impose un désavantage : il annule un avantage. */
-export function advantageWithDisadvantage(mode: string | undefined) {
-  return mode === 'advantage' ? ('none' as const) : ('disadvantage' as const);
-}
-
 /**
  * Les jetons visés par un bouton d'application, selon le réglage `applyButtonsTo` du système
  * (`rpg:src/system/settings.ts:74-80`, `rpg:src/system/utils/generic.ts:247-275`) : 0 sélectionnés, 1 ciblés,

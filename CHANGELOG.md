@@ -4,6 +4,13 @@
 
 ### English
 
+- *Exhausted*: the penalty is taken off the result of tests (never below 0), shown in the formula and on the card, and
+  can be unchecked in the roll window. Can be turned off with the conditions setting.
+- *Determined*: the card of a test rolled with the condition has a button, for the author of the roll and the GM, that
+  adds an opportunity to the test and removes the condition; the +1 focus button follows. Governed by the
+  *Conditions: rolls* setting.
+- An icon next to the total of a card with a plot die, shown on hover, rerolls that die alone; the d20 and damage stay, the old result remains visible as
+  rerolled. Shown to the author of the roll and to the GM. Can be turned off in the module settings.
 - Injury cards (except death) have an *Effect roll* button for the owner and the GM, once per card; the result offers to
   apply the matching condition, adding levels of *Exhausted* to those present. Can be turned off in the module settings.
 - Health at 0: when a player character drops to 0 health, a card offers Unconscious (with Prone) and the injury roll,
@@ -21,13 +28,29 @@
 - Stances change rolls: advantage for Flame (Intimidation), Iron (Insight) and Wind (Agility), placed on the d20 by
   default and movable or removable in the roll window, and a wider opportunity range for Blood (attacks and physical
   skill tests). The card says why. Can be turned off in the module settings.
+- Conditions change rolls: disadvantage for Restrained (all tests) and Disoriented (Perception; a note on other
+  tests), advantage for Empowered, and advantage on a melee attack when every target is Prone. Placed by default,
+  explained and changeable. One module setting.
+- Focused: an action that costs focus costs 1 less, shown in the consumption window, also with Vigilant Stance and
+  off-hand Strikes. Same setting as the other conditions.
 - Stances: Flamestance and Windstance remind of their free action when token positions seem to allow it (once per
   round), and Stonestance tells the GM and the attacker about the surcharge. Nothing is blocked or counted.
+- With the Advanced Encounters fork (1.3.1.6 or later): the Flamestance and Windstance reminders reserve their free
+  action with a button, and leaving Vigilant Stance for another stance uses no action.
+- With the same fork, attacking an ally of a character in Stonestance from within its reach counts one more action. Can
+  be turned off in the module settings.
+- Vinestance: after a successful test, the card says how far the attacker can be pushed.
 - Stance reactions: a button on attack cards lets an Iron target answer a miss with *Reactive Strike*, and a Vine target
   test Athletics after a melee attack, then remove focus from the attacker. Can be turned off in the module settings.
 
 ### Français
 
+- *Exhausted* : la pénalité est retirée du résultat des tests (jamais sous 0), visible dans la formule et sur la carte,
+  et décochable dans la fenêtre de jet. Se désactive avec le réglage des états.
+- *Determined* : la carte d'un test lancé avec l'état a un bouton, pour l'auteur du jet et le MJ, qui ajoute une
+  opportunité au test et retire l'état ; le bouton +1 focus suit. Dépend du réglage « États : jets ».
+- Une icône à côté du total d'une carte à dé d'intrigue, au survol, relance ce seul dé ; le d20 et les dégâts restent, l'ancien résultat
+  reste visible comme relancé. Visible de l'auteur du jet et du MJ. Se désactive dans les réglages du module.
 - Les cartes de blessure (sauf la mort) ont un bouton « Jet d'effet » pour le propriétaire et le MJ, une fois par carte ;
   le résultat propose de poser l'état, en ajoutant les niveaux d'*Exhausted* à ceux présents. Se désactive dans les
   réglages du module.
@@ -46,8 +69,18 @@
 - Les postures changent les jets : avantage pour Flame (Intimidation), Iron (`Insight`) et Wind (Agilité), posé sur le
   d20 par défaut, déplaçable ou retirable dans la fenêtre de jet, et plage d'opportunité élargie pour Blood (attaques et
   tests des compétences physiques). La carte dit pourquoi. Se désactive dans les réglages du module.
+- Les états changent les jets : désavantage pour Restrained (tous les tests) et Disoriented (Perception ; simple message
+  ailleurs), avantage pour Empowered, et avantage sur une attaque de mêlée quand toutes les cibles sont Prone. Posés par
+  défaut, expliqués et modifiables. Un seul réglage du module.
+- Focused : une action qui coûte du focus en coûte 1 de moins, ce que montre la fenêtre de consommation, aussi avec la
+  posture Vigilant et la Strike en main secondaire. Même réglage que les autres états.
 - Postures : Flamestance et Windstance rappellent leur action gratuite quand la position des jetons semble le permettre
   (une fois par round), et Stonestance signale le surcoût au MJ et à l'attaquant. Rien n'est interdit ni décompté.
+- Avec le fork d'Advanced Encounters (1.3.1.6 ou plus) : les rappels de Flamestance et Windstance réservent leur action
+  gratuite par un bouton, et passer de Vigilant à une autre posture n'utilise aucune action.
+- Avec le même fork, attaquer un allié d'un personnage en Stonestance, à sa portée, décompte une action de plus. Se
+  désactive dans les réglages du module.
+- Vinestance : après un test réussi, la carte dit de combien l'attaquant peut être repoussé.
 - Réactions de posture : un bouton sur les cartes d'attaque permet à une cible en Iron de répondre à un raté par
   *Reactive Strike*, et à une cible en Vine de tester l'Athlétisme après une attaque au corps à corps, puis de retirer
   du focus à l'attaquant. Se désactive dans les réglages du module.

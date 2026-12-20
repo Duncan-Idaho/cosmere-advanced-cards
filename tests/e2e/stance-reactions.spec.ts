@@ -2,8 +2,8 @@
 // les boutons de la carte. L'attaque du MJ passe par l'API : le geste essayé est celui des boutons.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { join, leave, moduleErrors, waitForReady } from './foundry';
-import { openChat, tokenPoint } from './gestures';
+import { join, leave, moduleErrors } from './foundry';
+import { ENCOUNTERS, toggleEncounters, openChat, tokenPoint } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 /** Un personnage en posture que le joueur ne possède pas. */
@@ -219,22 +219,6 @@ test('Iron et Vine : boutons sur la carte d’attaque, chez le joueur et le MJ',
     await restore(gm.page);
   }
 });
-
-const ENCOUNTERS = 'cosmere-advanced-encounters';
-
-/** Active ou coupe Advanced Encounters et ce qu'il demande, puis recharge la page du MJ. */
-async function toggleEncounters(gm: Page, active: boolean): Promise<void> {
-  await gm.evaluate(
-    async ({ ids, active }) => {
-      const configuration = { ...game.settings.get('core', 'moduleConfiguration') };
-      for (const id of ids) if (game.modules.get(id)) configuration[id] = active;
-      await game.settings.set('core', 'moduleConfiguration', configuration);
-    },
-    { ids: ['socketlib', 'lib-wrapper', ENCOUNTERS], active },
-  );
-  await gm.reload();
-  await waitForReady(gm);
-}
 
 test('avec Advanced Encounters : la réaction de Vine est décomptée, puis le bouton disparaît', async ({
   browser,

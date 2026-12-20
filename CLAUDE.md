@@ -54,6 +54,10 @@ npm run test:e2e   # banc dans Foundry, sur le poste seulement (licence) : voir 
   carte rendue aux fonctions actives. Le hook `renderChatMessageHTML` ne suffit pas : Foundry l'appelle dans
   `ChatMessage#renderHTML`, avant que la classe du système n'ajoute ses sections (dont celle des cibles). Constat
   détaillé, avec les sources : foundry-atelier#51.
+- Ce qui change un **jet** (avantage, désavantage, seuil d'opportunité, message) passe par `src/roll-sources/` : une
+  fonction y apporte ses sources (`addRollProvider`) et les montre sur la carte (`showSources`) ; elles s'y combinent
+  en un seul point. De même, `src/focus-cost.ts` pour les coûts en focus. Les états d'un acteur se lisent par
+  `src/features/conditions/state.ts`.
 - Une erreur d'une fonction est journalisée et n'empêche ni le rendu ni les autres fonctions.
 
 ### Essai dans Foundry
@@ -66,6 +70,9 @@ release**. Méthode : `notes/methode-essais.md` de l'atelier.
 - `E2E_KEEP=1` laisse le serveur en marche ; `FOUNDRY_SECRETS_FILE` désigne le fichier de licence à la première
   activation ; en échec, la trace est dans `test-results/` (`npx playwright show-trace`). Première fois sur un poste :
   `npx playwright install chromium`.
+- `E2E_ENCOUNTERS_MODULE` désigne le dossier d'un fork d'Advanced Encounters (zip d'une release, extrait hors du
+  dépôt) : il prend la place de l'amont, qui n'a pas l'API des actions réservées. `stances-encounters.spec.ts` essaie
+  alors le fork, et sans lui le rappel seul. Rejouer les deux quand on touche à cette API.
 - Une fonction visible en jeu a au moins un essai qui la déclenche comme le joueur ; chaque essai qui change le monde
   le restaure.
 

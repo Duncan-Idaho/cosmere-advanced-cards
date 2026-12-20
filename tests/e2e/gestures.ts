@@ -1,6 +1,7 @@
 // Gestes du joueur partagés par les bancs : cibler un jeton, jeter une compétence depuis la fiche.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect } from './fixtures';
+import { waitForReady } from './foundry';
 import { WORLD } from './world';
 
 /** Le point de l'écran où se trouve le centre d'un jeton. */
@@ -10,6 +11,22 @@ export const tokenPoint = (page: Page, name: string) =>
     const { x, y } = canvas.clientCoordinatesFromCanvas(token.center);
     return { x: x as number, y: y as number };
   }, name);
+
+/**
+ * Ouvre la fiche par un double clic sur le jeton. Sur un poste chargé, les deux clics sont trop espacés pour que Foundry
+ * y voie un double clic : on le refait.
+ */
+export async function openSheet(page: Page, name: string = WORLD.character): Promise<Locator> {
+  const { x, y } = await tokenPoint(page, name);
+  const sheet = page.locator('.application.sheet.actor');
+  // Foundry ne voit le jeton survolé qu'après un mouvement de la souris.
+  await page.mouse.move(x, y, { steps: 5 });
+  await expect(async () => {
+    if (!(await sheet.isVisible())) await page.mouse.dblclick(x, y);
+    await expect(sheet).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 60_000 });
+  return sheet;
+}
 
 export const targetNames = (page: Page) =>
   page.evaluate(() => [...game.user.targets].map((token: any) => token.name as string));
@@ -23,16 +40,17 @@ export async function target(page: Page, name: string): Promise<void> {
 }
 
 /** Ouvre la fiche par un double clic sur le jeton, clique la première compétence, valide le dialogue. */
-export async function rollSkillFromSheet(page: Page): Promise<string> {
-  const { x, y } = await tokenPoint(page, WORLD.character);
-  await page.mouse.dblclick(x, y);
-  const sheet = page.locator('.application.sheet.actor');
-  await expect(sheet).toBeVisible();
+export async function rollSkillFromSheet(
+  page: Page,
+  { raiseStakes = false }: { raiseStakes?: boolean } = {},
+): Promise<string> {
+  const sheet = await openSheet(page);
 
   const before = await page.evaluate(() => game.messages.size as number);
   await sheet.locator('[data-action="roll-skill"]:visible').first().click();
   const dialog = page.locator('dialog.roll-configuration');
   await expect(dialog).toBeVisible();
+  if (raiseStakes) await dialog.locator('input[name="raiseStakes"]').check();
   await dialog.locator('[data-action="submit"]').click();
   await expect(dialog).toHaveCount(0);
 
@@ -100,4 +118,20 @@ export async function useFromSheet(
   await sheet.locator('[data-action="close"]').click();
   await expect(sheet).toHaveCount(0);
   return id;
+}
+
+export const ENCOUNTERS = 'cosmere-advanced-encounters';
+
+/** Active ou coupe Advanced Encounters et ce qu'il demande, puis recharge la page du MJ. */
+export async function toggleEncounters(gm: Page, active: boolean): Promise<void> {
+  await gm.evaluate(
+    async ({ ids, active }) => {
+      const configuration = { ...game.settings.get('core', 'moduleConfiguration') };
+      for (const id of ids) if (game.modules.get(id)) configuration[id] = active;
+      await game.settings.set('core', 'moduleConfiguration', configuration);
+    },
+    { ids: ['socketlib', 'lib-wrapper', ENCOUNTERS], active },
+  );
+  await gm.reload();
+  await waitForReady(gm);
 }

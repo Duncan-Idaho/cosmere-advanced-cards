@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  advantageWithDisadvantage,
-  applyTargets,
-  recoveryFormula,
-  succeeds,
-} from '../src/features/heal/rules';
+import { applyTargets, recoveryFormula, succeeds } from '../src/features/heal/rules';
 
 describe('test de soin', () => {
   it('réussit à partir de 15', () => {
@@ -16,13 +11,6 @@ describe('test de soin', () => {
     expect(recoveryFormula('d6', { success: true, rank: 2 })).toBe('d6 + 2');
     expect(recoveryFormula('d6', { success: false, rank: 2 })).toBe('d6');
     expect(recoveryFormula('d6', { success: true, rank: 0 })).toBe('d6');
-  });
-
-  it('le désavantage annule un avantage, sinon s’applique', () => {
-    expect(advantageWithDisadvantage('advantage')).toBe('none');
-    expect(advantageWithDisadvantage('none')).toBe('disadvantage');
-    expect(advantageWithDisadvantage(undefined)).toBe('disadvantage');
-    expect(advantageWithDisadvantage('disadvantage')).toBe('disadvantage');
   });
 });
 

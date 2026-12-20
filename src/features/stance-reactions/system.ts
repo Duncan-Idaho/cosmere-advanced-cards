@@ -9,6 +9,7 @@ export interface ReactionActor {
   system: {
     defenses: { cog: { value: number } };
     resources: { foc: { value: number } };
+    skills?: { ath?: { rank?: number } };
   };
   items: Iterable<ReactionItem>;
   useItem(item: ReactionItem): Promise<unknown>;

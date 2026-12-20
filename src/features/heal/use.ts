@@ -1,7 +1,7 @@
 /** Ce que la fonction fait à l'utilisation de l'action et à l'arrivée des objets sur un acteur. */
 import en from '../../../lang/en.json';
 import { MODULE_ID } from '../../constants';
-import { advantageWithDisadvantage } from './rules';
+import { imposeDisadvantage, type D20 } from '../../roll-sources';
 import {
   BASIC_ACTIONS_PACK_ID,
   healKind,
@@ -27,18 +27,14 @@ export function checkMedicineRank(item: SystemItem, options: { actor?: SystemAct
   return false;
 }
 
-interface D20 {
-  terms: unknown[];
-  options: { advantageMode?: string; cacSelf?: boolean };
-  evaluate(...args: unknown[]): unknown;
-  resetFormula(): void;
-}
-
 /**
  * `cosmere-rpg.preItemRoll` : se soigner, c'est cibler son propre jeton ; le test a alors un désavantage. Il est posé
  * à l'évaluation, après le dialogue de jet, qui sinon l'effacerait (`rpg:src/system/dice/d20-roll.ts:252-288`).
  */
-export function penalizeSelfTreatment(roll: D20, item: SystemItem): void {
+export function penalizeSelfTreatment(
+  roll: D20 & { options: { cacSelf?: boolean } },
+  item: SystemItem,
+): void {
   const actor = item.actor;
   if (!healKind(item) || !actor) return;
   const self = [...game.user!.targets].some(
@@ -49,12 +45,7 @@ export function penalizeSelfTreatment(roll: D20, item: SystemItem): void {
   roll.options.cacSelf = true;
   const evaluate = roll.evaluate.bind(roll);
   roll.evaluate = (...args) => {
-    const mode = advantageWithDisadvantage(roll.options.advantageMode);
-    const d20 = roll.terms[0] as { number: number; modifiers: string[] };
-    d20.number = mode === 'disadvantage' ? 2 : 1;
-    d20.modifiers = mode === 'disadvantage' ? ['kl'] : [];
-    roll.options.advantageMode = mode;
-    roll.resetFormula();
+    imposeDisadvantage(roll);
     ui.notifications!.info(text('selfDisadvantage'));
     return evaluate(...args);
   };
