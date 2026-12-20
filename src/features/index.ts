@@ -6,6 +6,7 @@ import * as heal from './heal';
 import * as injuryEffect from './injury-effect';
 import { logFeatureError } from './log';
 import * as offhandStrike from './offhand-strike';
+import * as shardbladeInjury from './shardblade-injury';
 import * as plotReroll from './plot-reroll';
 import * as recoverySplit from './recovery-split';
 import * as stanceReactions from './stance-reactions';
@@ -35,6 +36,7 @@ export const features: FeatureRegistry = {
   focusButtons,
   heal,
   injuryEffect,
+  shardbladeInjury,
   stances,
   conditions,
   offhandStrike,

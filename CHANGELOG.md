@@ -16,6 +16,9 @@
 - Adding an injury with the arrow of its card now rolls its effect: the injury goes on the sheet with its duration,
   type and icon, holds the matching condition (removing the injury removes it), and a card says what was added. One injury per
   card. A setting makes *Surprised* from an injury last with it, or come at the start of each combat. Can be turned off in the module settings.
+- Shardblade injury roll, with the Stormlight Handbook: a second button next to the injury roll, on the sheet and on the
+  card of a character at 0 health, rolls the injury on the Handbook's Shardblade injury table, without the target's
+  deflect, on the system's injury card. Can be turned off in the module settings.
 - Health at 0: when a player character drops to 0 health, a card offers Unconscious (with Prone) and the injury roll,
   and damage taken at 0 offers the injury roll again. Can be turned off in the module settings.
 - Back above 0 health, a card offers to remove Unconscious (Prone stays).
@@ -61,6 +64,9 @@
 - Ajouter une blessure par la flèche de sa carte lance maintenant son effet : la blessure arrive sur la fiche avec sa
   durée, son type et son icône, porte l'état tiré (la retirer retire l'état), et une carte dit ce qui a été ajouté. Une seule
   blessure par carte. Un réglage fait durer *Surprised* avec la blessure, ou le pose au début de chaque combat. Se désactive dans les réglages du module.
+- Jet de blessure de Shardblade, avec le Stormlight Handbook : un second bouton à côté du jet de blessure, sur la fiche et
+  sur la carte d'un personnage à 0 santé, lance la blessure sur la table des blessures de Shardblade du Handbook, sans la
+  déflexion de la cible, sur la carte de blessure du système. Peut être coupé dans les réglages du module.
 - Santé à 0 : quand un personnage joueur tombe à 0 santé, une carte propose Unconscious (avec Prone) et le jet de
   blessure, et un dégât reçu à 0 propose à nouveau ce jet. Se désactive dans les réglages du module.
 - Au retour au-dessus de 0 santé, une carte propose de retirer Unconscious (Prone reste).

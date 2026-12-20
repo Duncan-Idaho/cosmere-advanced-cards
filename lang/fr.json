@@ -159,5 +159,11 @@
   "cosmere-advanced-cards.stances.flurry.flamestance.reserved": "Action gratuite réservée",
   "cosmere-advanced-cards.stances.flurry.windstance.reserved": "Action gratuite réservée",
   "cosmere-advanced-cards.stances.flurry.flamestance.restriction": "Seulement pour Gain Advantage, ou une attaque contre {enemies}. Perdue au début de votre prochain tour.",
-  "cosmere-advanced-cards.stances.flurry.windstance.restriction": "Seulement pour Disengage, ou une attaque contre au moins l’un de : {enemies}. Perdue au début de votre prochain tour."
+  "cosmere-advanced-cards.stances.flurry.windstance.restriction": "Seulement pour Disengage, ou une attaque contre au moins l’un de : {enemies}. Perdue au début de votre prochain tour.",
+  "cosmere-advanced-cards.settings.shardbladeInjury.name": "Jet de blessure de Shardblade",
+  "cosmere-advanced-cards.settings.shardbladeInjury.hint": "Avec le Stormlight Handbook actif, un second bouton à côté du jet de blessure, sur la fiche et sur la carte d'un personnage à 0 santé, lance la blessure sur la table des blessures de Shardblade (sans la déflexion de la cible). La carte est celle du système : sa flèche ajoute la blessure comme d'habitude.",
+  "cosmere-advanced-cards.shardbladeInjury.tooltip": "Jet de blessure (Shardblade)",
+  "cosmere-advanced-cards.shardbladeInjury.noTable": "La table des blessures de Shardblade du Stormlight Handbook est introuvable.",
+  "cosmere-advanced-cards.shardbladeInjury.failed": "Le jet de blessure de Shardblade a échoué (voir la console).",
+  "cosmere-advanced-cards.zeroHealth.injuryShardblade": "Jet de blessure (Shardblade)"
 }
