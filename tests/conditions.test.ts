@@ -147,6 +147,84 @@ describe('Prone sur les cibles', () => {
     }
   });
 
+  describe('selon la distance entre les jetons', () => {
+    // Cases de 100 px pour 5 pieds ; l'attaquant en (0, 0).
+    const placed = (column: number, extra: object = {}) => ({
+      x: column * 100,
+      y: 0,
+      elevation: 0,
+      width: 1,
+      height: 1,
+      parent: { grid: { size: 100, distance: 5 } },
+      ...extra,
+    });
+    const at = (column: number) => ({ actor: actor('prone'), document: placed(column) });
+    const from = (item: RollItem, ...documents: object[]) =>
+      sources({
+        isAttack: true,
+        item,
+        actor: { ...actor(), getActiveTokens: () => documents },
+      });
+    const self = placed(0);
+    const far = [{ name: 'Prone', message: key('proneFar') }];
+    const long = (active: boolean): RollItem => ({
+      system: {},
+      parent: {
+        system: { attack: { type: 'melee', range: { value: 5 } } },
+        isTraitActive: (trait: string) => active && trait === 'reach',
+      },
+    });
+
+    it('arme de mêlée : avantage à portée, message au-delà (lancer)', () => {
+      aim(at(1));
+      expect(from(MELEE, self)).toEqual(advantage);
+      targets.clear();
+      aim(at(2));
+      expect(from(MELEE, self)).toEqual(far);
+    });
+
+    it('allonge : une case de plus, si le trait est actif', () => {
+      aim(at(2));
+      expect(from(long(true), self)).toEqual(advantage);
+      expect(from(long(false), self)).toEqual(far);
+    });
+
+    it('l’altitude compte', () => {
+      aim({ actor: actor('prone'), document: placed(1, { elevation: 15 }) });
+      expect(from(MELEE, self)).toEqual(far);
+    });
+
+    it('attaque sans arme : l’allonge écrite dans la description, sinon 5 pieds', () => {
+      aim(at(2));
+      expect(from(described('Attack +3, reach 10 ft.'), self)).toEqual(advantage);
+      expect(from(described('Allonge 3 m'), self)).toEqual(advantage);
+      expect(from(described('Attack +3.'), self)).toEqual(far);
+      expect(from({ system: { id: 'unarmed-attack' } }, self)).toEqual(far);
+    });
+
+    it('attaque de jet (allonge et portée) : la distance décide', () => {
+      const thrown = described('reach 5 ft or range 20/60 ft');
+      aim(at(1));
+      expect(from(thrown, self)).toEqual(advantage);
+      targets.clear();
+      aim(at(4));
+      expect(from(thrown, self)).toEqual(far);
+    });
+
+    it('le jeton contrôlé compte parmi ceux de l’acteur', () => {
+      aim(at(5));
+      expect(from(MELEE, self, placed(4, { object: { controlled: true } }))).toEqual(advantage);
+    });
+
+    it('sans jeton de l’attaquant : comme sans distance', () => {
+      aim(at(9));
+      expect(from(MELEE)).toEqual(advantage);
+      expect(from(described('reach 5 ft or range 20/60 ft'))).toEqual([
+        { name: 'Prone', message: key('proneUnknown') },
+      ]);
+    });
+  });
+
   it('arme à distance : message, pas d’avantage', () => {
     aim(token(true));
     expect(attack(weapon('ranged'))).toEqual([{ name: 'Prone', message: key('proneRanged') }]);

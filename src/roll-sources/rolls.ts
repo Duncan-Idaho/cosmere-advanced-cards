@@ -20,6 +20,8 @@ export interface RollingActor {
   statuses: Set<string>;
   appliedEffects: Iterable<{ statuses: Set<string>; system: { stacks?: number | null } }>;
   uuid?: string;
+  /** Les jetons de l'acteur sur la scène affichée. */
+  getActiveTokens?(linked: boolean, document: boolean): unknown[];
 }
 
 export interface RollContext {
@@ -40,7 +42,10 @@ export interface RollItem {
     damage?: { type?: string | null };
     description?: { value?: string | null };
   };
-  parent?: { system?: { attack?: { type?: string } } } | null;
+  parent?: {
+    system?: { attack?: { type?: string; range?: { value?: number | null } | null } };
+    isTraitActive?(trait: string): boolean;
+  } | null;
 }
 
 /** Une source d'un jet : son nom et son effet. */

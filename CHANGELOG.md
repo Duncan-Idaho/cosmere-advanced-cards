@@ -29,7 +29,7 @@
   default and movable or removable in the roll window, and a wider opportunity range for Blood (attacks and physical
   skill tests). The card says why. Can be turned off in the module settings.
 - Conditions change rolls: disadvantage for Restrained (all tests) and Disoriented (Perception; a note on other
-  tests), advantage for Empowered, and advantage on a melee attack when every target is Prone. Placed by default,
+  tests), advantage for Empowered, and advantage on a melee attack when every target is Prone and within reach. Placed by default,
   explained and changeable. One module setting.
 - Focused: an action that costs focus costs 1 less, shown in the consumption window, also with Vigilant Stance and
   off-hand Strikes. Same setting as the other conditions.
@@ -70,7 +70,7 @@
   d20 par défaut, déplaçable ou retirable dans la fenêtre de jet, et plage d'opportunité élargie pour Blood (attaques et
   tests des compétences physiques). La carte dit pourquoi. Se désactive dans les réglages du module.
 - Les états changent les jets : désavantage pour Restrained (tous les tests) et Disoriented (Perception ; simple message
-  ailleurs), avantage pour Empowered, et avantage sur une attaque de mêlée quand toutes les cibles sont Prone. Posés par
+  ailleurs), avantage pour Empowered, et avantage sur une attaque de mêlée quand toutes les cibles sont Prone et à portée d'allonge. Posés par
   défaut, expliqués et modifiables. Un seul réglage du module.
 - Focused : une action qui coûte du focus en coûte 1 de moins, ce que montre la fenêtre de consommation, aussi avec la
   posture Vigilant et la Strike en main secondaire. Même réglage que les autres états.
