@@ -78,7 +78,7 @@ A personal module, shared publicly in case it helps someone else. It is written 
   the result of skill, item and attack tests, which never goes below 0. It shows in the roll formula and on the card; a
   box in the roll window, checked by default, turns it off for one roll. Damage and injury rolls are not concerned.
 - **Injury effects** (on by default): the *Apply Injury* arrow of an injury card (GM, or whoever rolled it) adds the
-  system's injury with its duration and type, rolls the effects table and puts the matching condition *in the injury*:
+  system's injury with its duration, type and icon, rolls the effects table and puts the matching condition *in the injury*:
   removing the injury removes the condition, and levels of *Exhausted* add up. A card says what was added. One injury per
   card. Death has no effect roll; "one hand only" adds the injury without a condition. To choose the effect yourself,
   create the injury on the sheet instead. The system does not count days down: change the duration on the sheet.

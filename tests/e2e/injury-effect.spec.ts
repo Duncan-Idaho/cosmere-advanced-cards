@@ -96,6 +96,16 @@ test('la flèche de la carte ajoute la blessure avec son état, que la retirer e
     await expect
       .poll(() => state(gm.page).then((s) => s.injuries))
       .toContainEqual(['permanent_injury', 0]);
+    // La blessure porte l'icône de son type, celle de la table du système.
+    const icons = await gm.page.evaluate(
+      ({ name, id }) => [
+        game.actors.getName(name).items.find((item: any) => item.system.type === 'permanent_injury')
+          .img as string,
+        game.messages.get(id).getFlag('cosmere-rpg', 'injury.details').img as string,
+      ],
+      { name: WORLD.character, id: permanent },
+    );
+    expect(icons[0]).toBe(icons[1]);
     await openSidebarTab(gm.page, 'actors');
     await gm.page.locator('#actors .directory-item.actor', { hasText: WORLD.character }).click();
     const gmSheet = gm.page.locator('.application.sheet.actor');
