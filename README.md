@@ -48,6 +48,8 @@ A personal module, shared publicly in case it helps someone else. It is written 
     required, or that *Prone* allows it without cover; nothing is blocked). Attacks against a braced target get a
     disadvantage, removable, with a note that it only holds against attacks from the other side of the cover. Attacking,
     moving the token or the end of the combat ends it;
+  - *Enhanced*: the attribute bonus it grants (`system.attributes.<attr>.bonus`) counts in `@attr.<attribute>` of
+    talent, action and weapon formulas; defenses and maximums stay on the attribute value;
   - *Prone* targets: advantage on a melee or unarmed attack when every target is prone; a note when only some are, or
     on a ranged attack, or when a target is out of reach (a thrown weapon). Reach is 5 ft, more with the *reach* trait
     or a “reach” written in the action. Actions without a weapon (adversary attacks) carry no attack type: reach and
@@ -82,6 +84,8 @@ A personal module, shared publicly in case it helps someone else. It is written 
 - **Conditions on rolls** (on by default): the *Exhausted* penalty, added up over the character's effects, is taken off
   the result of skill, item and attack tests, which never goes below 0. It shows in the roll formula and on the card; a
   box in the roll window, checked by default, turns it off for one roll. Damage and injury rolls are not concerned.
+  After a long rest, the level of *Exhausted* drops by 1 (the effect placed directly on the character, the highest
+  one), and the condition is removed at 0; a message says so. A cancelled rest or a short rest changes nothing.
 - **Injury effects** (on by default): the *Apply Injury* arrow of an injury card (GM, or whoever rolled it) adds the
   system's injury with its duration, type and icon, rolls the effects table and puts the matching condition *in the injury*:
   removing the injury removes the condition, and levels of *Exhausted* add up. A card says what was added. One injury per

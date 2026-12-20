@@ -5,10 +5,22 @@
 ### English
 
 - *Brace* now does something: using it puts a *Braced* effect (module icon) on the character, and a message recalls that cover within 5 feet is required, or that *Prone* allows it without cover. Attacks against a braced target get a disadvantage in the roll window (removable), with a note about the side of the cover. Attacking, moving the token or the end of the combat removes the effect. Governed by the *Conditions* setting.
+- *Exhausted* drops by 1 after each long rest, and the condition is removed at 0 (the system does not do it). The level
+  of the effect placed directly on the character goes down; an effect held by an item (an injury) is left to it. A
+  message says so. Governed by the *Conditions: rolls and focus* setting.
+- *Enhanced*: an attribute bonus (`system.attributes.<attr>.bonus`, set by *Enhanced* effects) now counts in the
+  formulas of talents, actions and weapons that read `@attr.<attribute>` (damage, range, number of targets…). Defenses
+  and maximum health, focus and investiture are unchanged. Governed by the conditions setting.
 
 ### Français
 
 - *Brace* a maintenant un effet : l'utiliser pose l'effet *Braced* (icône du module) sur le personnage, et un message rappelle qu'un couvert à 5 pieds ou moins est requis, ou que *Prone* le permet sans couvert. Les attaques contre une cible à couvert ont un désavantage dans la fenêtre de jet (retirable), avec une note sur le côté du couvert. Attaquer, déplacer le jeton ou la fin du combat retire l'effet. Réglage *États*.
+- *Exhausted* baisse de 1 après chaque repos long, et l'état est retiré à 0 (le système ne le fait pas). Le niveau de
+  l'effet posé directement sur le personnage baisse ; un effet rangé dans un objet (une blessure) est laissé à l'objet.
+  Un message le dit. Réglage « États : jets et focus ».
+- *Enhanced* : le bonus d'un attribut (`system.attributes.<attr>.bonus`, posé par les effets *Enhanced*) compte
+  désormais dans les formules des talents, actions et armes qui lisent `@attr.<attribut>` (dégâts, portée, nombre de
+  cibles…). Les défenses et les maximums de santé, de focus et d'investiture ne changent pas. Même réglage que les états.
 
 ## 0.3.0
 

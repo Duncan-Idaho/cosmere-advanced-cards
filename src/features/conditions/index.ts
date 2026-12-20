@@ -16,6 +16,7 @@ import {
 } from './brace';
 import { showDetermined } from './determined';
 import { focusedCost } from './focused';
+import { watchRests } from './rest';
 import { conditionSources } from './rolls';
 import { logFeatureError } from '../log';
 
@@ -53,6 +54,7 @@ export function register(): void {
   hooks.on('deleteCombat', (combat: EndedCombat) => {
     if (isActive()) onDeleteCombat(combat);
   });
+  watchRests(isActive);
   addCostRule(SETTING, (...args) => (isActive() ? focusedCost(...args) : null), { last: true });
 }
 
