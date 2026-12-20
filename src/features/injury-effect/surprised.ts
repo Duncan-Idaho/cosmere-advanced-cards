@@ -6,8 +6,6 @@ import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
 
 const SETTING = 'injurySurprised';
-/** Drapeau de l'effet *Surprised* posé dans une blessure. */
-export const SURPRISED_FLAG = 'injurySurprised';
 
 declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   interface SettingConfig {
@@ -17,13 +15,13 @@ declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
 
 interface Effect {
   disabled: boolean;
-  getFlag(scope: string, key: string): unknown;
+  statuses: Set<string>;
   update(data: { disabled: boolean }): Promise<unknown>;
 }
 
 interface Actor {
   uuid: string;
-  items: Iterable<{ effects: Iterable<Effect> }>;
+  items: Iterable<{ type: string; effects: Iterable<Effect> }>;
 }
 
 interface Combat {
@@ -52,11 +50,15 @@ const atCombat = () => game.settings!.get(MODULE_ID, SETTING) === 'combat';
 /** Un seul client écrit : le MJ actif. */
 const writes = () => !!world().users.activeGM?.isSelf;
 
-/** Active ou désactive les *Surprised* de blessure d'un personnage. */
+/**
+ * Active ou désactive les *Surprised* portés par les blessures d'un personnage, d'où qu'ils viennent : posés par la
+ * flèche, avant ce réglage, ou à la main.
+ */
 async function setSurprised(actor: Actor | null | undefined, active: boolean): Promise<void> {
   for (const item of actor?.items ?? []) {
+    if (item.type !== 'injury') continue;
     for (const effect of item.effects) {
-      if (effect.getFlag(MODULE_ID, SURPRISED_FLAG) && effect.disabled === active) {
+      if (effect.statuses.has('surprised') && effect.disabled === active) {
         await effect.update({ disabled: !active });
       }
     }
@@ -104,6 +106,10 @@ export function register(): void {
     on(name: string, callback: (...args: never[]) => void): void;
   };
   const inCombatMode = () => atCombat() && writes();
+  // Qui était déjà au combat quand le réglage ou la blessure l'a désactivé.
+  hooks.on('combatStart', (combat: Combat) => {
+    if (inCombatMode()) run(setAll(fighters(combat), true));
+  });
   hooks.on('createCombatant', (combatant: { actor: Actor | null }) => {
     if (inCombatMode()) run(setSurprised(combatant.actor, true));
   });
