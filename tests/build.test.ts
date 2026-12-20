@@ -66,6 +66,7 @@ describe('module construit', () => {
       ['cosmere-advanced-cards', 'stancesRolls', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'stancesVigilant', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'stancesPositions', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'stancesStoneCost', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'offhandStrike', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'stanceReactions', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'zeroHealth', expect.objectContaining({ default: true })],

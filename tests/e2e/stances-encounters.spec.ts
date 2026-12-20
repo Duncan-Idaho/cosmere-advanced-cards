@@ -228,6 +228,59 @@ test('avec Advanced Encounters : action réservée de Flame et passage gratuit d
   }
 });
 
+test('avec Advanced Encounters : attaquer l’allié d’un gardien en Stonestance coûte une action de plus', async ({
+  browser,
+  baseURL,
+  gm,
+}) => {
+  test.setTimeout(240_000);
+  let player: Awaited<ReturnType<typeof join>> | undefined;
+  let initial: object[] = [];
+  const guardStance = (stance: string) =>
+    gm.page.evaluate(({ name, stance }) => game.actors.getName(name).setMode('stance', stance), {
+      name: WORLD.adversary,
+      stance,
+    });
+  try {
+    await toggleEncounters(gm.page, true);
+    test.skip(!(await hasApi(gm.page)), 'l’amont n’a pas l’API');
+    initial = await prepare(gm.page);
+    // Le personnage passe dans le camp adverse : il attaque l’allié, sous les yeux d’un gardien à son contact.
+    await gm.page.evaluate(async (names) => {
+      const scene = game.scenes.active;
+      const spot = (name: string, x: number, disposition: number) => ({
+        _id: scene.tokens.getName(name).id,
+        x: x * 100,
+        y: 500,
+        disposition,
+      });
+      await scene.updateEmbeddedDocuments(
+        'Token',
+        [spot(names.character, 7, -1), spot(names.adversary, 8, 1), spot(names.ally, 6, 1)],
+        { animate: false },
+      );
+    }, WORLD);
+    await guardStance('stonestance');
+    player = await join(browser, baseURL!, WORLD.player, { canvas: true });
+    const page = player.page;
+    await openChat(page);
+    // Le champ du chat ne doit pas garder le clavier : la touche de ciblage s'y écrirait.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await target(page, WORLD.ally);
+    await useFromSheet(page, CLAW, { extraMessages: 1 });
+    await expect.poll(() => actions(gm.page)).toMatchObject({ base: 1 });
+    await expect(page.locator('#chat .chat-message', { hasText: 'Stonestance' })).toBeVisible();
+
+    expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
+    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
+  } finally {
+    if (player) await leave(player);
+    await guardStance('end-stance');
+    await restore(gm.page, initial);
+    await toggleEncounters(gm.page, false);
+  }
+});
+
 /** Prend une posture depuis la fiche : l'action n'a ni fenêtre de jet ni de consommation. */
 async function useFromSheetStance(page: Page, name: string): Promise<void> {
   const { x, y } = await tokenPoint(page, WORLD.character);

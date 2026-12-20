@@ -186,8 +186,14 @@ export async function remind(): Promise<void> {
 
 /** Ce qu'on lit de l'objet d'une carte d'action du système (`item.ts:1451` du système 3.1.2). */
 interface UsedItem {
-  system?: { damage?: { formula?: string | null; type?: string | null } };
+  system?: {
+    activation?: { cost?: { type?: string } };
+    damage?: { formula?: string | null; type?: string | null };
+  };
 }
+
+const isAttack = (item: UsedItem | null) =>
+  Boolean(item?.system?.damage?.formula) && item?.system?.damage?.type !== 'heal';
 
 /** Une attaque : une carte d'action avec un jet, dont l'objet fait des dégâts (pas un soin). */
 function attackTargets(message: Message): string[] {
@@ -200,13 +206,34 @@ function attackTargets(message: Message): string[] {
   const item = (
     globalThis as unknown as { fromUuidSync(uuid: string): UsedItem | null }
   ).fromUuidSync(card.item);
-  const damage = item?.system?.damage;
-  if (!damage?.formula || damage.type === 'heal') return [];
+  if (!isAttack(item)) return [];
+  // Le surcoût ne pèse que sur des actions : une réaction n'est pas concernée.
+  const cost = item?.system?.activation?.cost?.type;
+  if (cost && cost !== 'act') return [];
   return card.targets.map((target) => target.uuid);
 }
 
-/** Le message de Stonestance, au MJ et à l'attaquant. */
-export async function warnStone(message: Message): Promise<void> {
+/**
+ * Cette attaque du jeton `attackerId` contre `targetIds` doit-elle une action de plus à une Stonestance ? Lu chez qui
+ * attaque, avant le jet : ses cibles disent qui est visé.
+ */
+export function owesStone(
+  scene: unknown,
+  attackerId: string,
+  targetIds: readonly string[],
+  item: unknown,
+): boolean {
+  if (!isAttack(item as UsedItem) || targetIds.length === 0) return false;
+  const entries = board(scene as Scene);
+  const attacker = entries.get(attackerId);
+  if (!attacker) return false;
+  const targets = targetIds.flatMap((id) => entries.get(id)?.piece ?? []);
+  const pieces = [...entries.values()].map((entry) => entry.piece);
+  return stoneGuards(attacker.piece, targets, pieces).length > 0;
+}
+
+/** Le message de Stonestance, au MJ et à l'attaquant ; `counted` : Advanced Encounters décompte le surcoût. */
+export async function warnStone(message: Message, counted = false): Promise<void> {
   const targets = attackTargets(message);
   const { scene: sceneId, token: tokenId, actor: actorId } = message.speaker ?? {};
   if (targets.length === 0 || !sceneId) return;
@@ -230,7 +257,7 @@ export async function warnStone(message: Message): Promise<void> {
   const whisper = [...gmIds(), ...(message.author ? [message.author.id] : [])];
   for (const { guard, victims } of guards) {
     await post(
-      'stonestance',
+      counted ? 'stonestanceCounted' : 'stonestance',
       {
         guard: nameOf(guard),
         attacker: attacker.token.name,
@@ -244,7 +271,10 @@ export async function warnStone(message: Message): Promise<void> {
 }
 
 /** Le réglage et les écoutes. `stancesActive` est le réglage général des postures. */
-export function registerPositions(stancesActive: () => boolean): void {
+export function registerPositions(
+  stancesActive: () => boolean,
+  surchargeCounted: () => boolean = () => false,
+): void {
   const key = `${MODULE_ID}.settings.${SETTING}`;
   game.settings!.register(MODULE_ID, SETTING, {
     name: `${key}.name`,
@@ -286,6 +316,6 @@ export function registerPositions(stancesActive: () => boolean): void {
     hooks.on(name, schedule);
   }
   hooks.on('createChatMessage', (message: Message) => {
-    if (active()) warnStone(message).catch(report);
+    if (active()) warnStone(message, surchargeCounted()).catch(report);
   });
 }

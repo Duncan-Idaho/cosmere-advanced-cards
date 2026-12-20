@@ -37,11 +37,14 @@ A personal module, shared publicly in case it helps someone else. It is written 
 - **Stance position reminders** (on by default, part of *Stances*): in combat, Flamestance and Windstance remind the
   player and the GM of the free action when token positions seem to allow it, once per round. When an enemy in reach of a
   character in Stonestance attacks one of their allies, the GM and the attacker are told about the surcharge. Reach is
-  read from token distances (one square, two with a *reach* weapon); nothing is blocked or counted.
+  read from token distances (one square, two with a *reach* weapon); nothing is blocked, and only the Stonestance
+  surcharge below is counted.
 - **With the Advanced Encounters fork** (1.3.1.6 or later, optional): the Flamestance or Windstance reminder has a button
   that reserves one action until the character's next turn, for *Gain Advantage* (Flame), *Disengage* (Wind) or an attack
   against an enemy named by the reminder (targeting nobody is accepted). Leaving Vigilant Stance for another stance uses
-  no action in the tracker.
+  no action in the tracker. When an enemy in reach of a character in Stonestance targets one of their allies and
+  attacks, the tracker counts one more action (can be turned off on its own; one extra action even with several
+  characters in Stonestance).
 - **Off-hand Strike** (on by default): a *Strike* with the weapon held in the off hand costs 2 focus, 1 with its
   *Offhand* trait when active. The cost is added by default to the system's consumption window, with the reason; you
   can change the amount or uncheck it. Only the weapon's *Strike* is concerned: if you use it as a *Reactive Strike*,
@@ -49,7 +52,7 @@ A personal module, shared publicly in case it helps someone else. It is written 
 - **Stance reactions** (on by default): when an attack card targets a character in a stance, a button reminds its owner
   and the GM of the reaction and launches it, never on its own. Ironstance: after a miss, *Reactive Strike* against the
   attacker. Vinestance: after a melee attack, an Athletics test against the attacker's Cognitive defense; on a success,
-  the card offers the focus loss (pushing is done by hand). The attack is compared with the Physical defense. With
+  the card offers the focus loss (pushing is done by hand, and the card says how far). The attack is compared with the Physical defense. With
   Advanced Encounters, only while a reaction is left.
 - **Injury effect roll** (on by default): an injury card, unless the result is death, gets an *Effect roll* button for
   the owner of the character and the GM, once per card. It rolls the system's injury effects table with the visibility
