@@ -237,10 +237,7 @@ test('sans rang en Médecine, la fiche ne propose pas « Soigner »', async ({ g
     );
   try {
     await addFromPack(player.page, `${MODULE_ID}.actions`, 'cacTreatMedicine');
-    const { x, y } = await tokenPoint(player.page, WORLD.character);
-    await player.page.mouse.move(x, y, { steps: 5 });
-    await player.page.mouse.dblclick(x, y);
-    const sheet = player.page.locator('.application.sheet.actor');
+    const sheet = await openSheet(player.page);
     await sheet.locator('nav [data-tab="actions"]').click();
     const entry = sheet.locator('app-actor-actions-list-entry li.item', {
       hasText: 'Treat (Medicine)',

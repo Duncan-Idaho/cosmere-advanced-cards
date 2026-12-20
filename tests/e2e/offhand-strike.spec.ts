@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { moduleErrors } from './foundry';
-import { tokenPoint } from './gestures';
+import { openSheet } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 const WEAPON = 'Couteau d’essai';
@@ -68,11 +68,7 @@ const focus = (page: Page) =>
 const messageCount = (page: Page) => page.evaluate(() => game.messages.size as number);
 
 async function clickStrike(page: Page): Promise<Locator> {
-  const { x, y } = await tokenPoint(page, WORLD.character);
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.dblclick(x, y);
-  const sheet = page.locator('.application.sheet.actor');
-  await expect(sheet).toBeVisible();
+  const sheet = await openSheet(page);
   await sheet.locator('nav [data-tab="actions"]').click();
   await sheet
     .locator('app-actor-actions-list-entry li.item.usable', {
