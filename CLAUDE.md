@@ -45,6 +45,12 @@ npm run test:e2e   # banc dans Foundry, sur le poste seulement (licence) : voir 
 - Système `cosmere-rpg` 3.0.0 minimum ; vérifier dans les clones de l'atelier (tag du manifeste) que ce qu'on utilise
   existe. Ne jamais recopier de code du système ni de Foundry : les citer (fichier, ligne).
 
+### Versions visées
+
+Le banc vise la **dernière release** de chaque module de Duncan-Idaho dont ce module dépend (aujourd'hui : le fork
+d'Advanced Encounters, résolu à chaque lancement par l'API des releases). Quand l'un d'eux publie, une issue de ce
+dépôt aligne le banc, le rejoue et publie si le code a dû changer ; sinon, pas de release vide, et l'issue le dit.
+
 ### Architecture
 
 - Une fonction par dossier `src/features/<fonction>/` : `register()` (ses réglages, au hook `init`), `isActive()` et
@@ -77,9 +83,12 @@ release**. Méthode : `notes/methode-essais.md` de l'atelier.
   touche à un enrobage.
 - `E2E_HANDBOOK_MODULE` désigne le dossier du Stormlight Handbook (sous licence : un dossier installé sur le poste,
   jamais copié dans le dépôt) : `shardblade-injury.spec.ts` l'active le temps de l'essai et est sauté sans lui.
-- `E2E_ENCOUNTERS_MODULE` désigne le dossier d'un fork d'Advanced Encounters (zip d'une release, extrait hors du
-  dépôt) : il prend la place de l'amont, qui n'a pas l'API des actions réservées. `stances-encounters.spec.ts` essaie
-  alors le fork, et sans lui le rappel seul. Rejouer les deux quand on touche à cette API.
+- Advanced Encounters : le banc installe par défaut la **dernière release** du fork `Duncan-Idaho/cosmere-advanced-encounters`
+  (`tests/e2e/encounters.ts` : zip téléchargé dans un cache, somme SHA-256 vérifiée contre celle de GitHub). Il prend la
+  place de l'amont. `E2E_ENCOUNTERS_MODULE=<dossier>` essaie à la place un fork construit ; `E2E_ENCOUNTERS_MODULE=upstream`
+  joue avec l'amont, qui n'a pas l'API des actions réservées : variante gardée pour le rappel seul de
+  `stances-encounters.spec.ts`, la réaction de Vine de `stance-reactions.spec.ts` y est sautée (#96). Rejouer les deux
+  quand on touche à cette API.
 - Une fonction visible en jeu a au moins un essai qui la déclenche comme le joueur ; chaque essai qui change le monde
   le restaure.
 

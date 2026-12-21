@@ -229,6 +229,14 @@ test('avec Advanced Encounters : la réaction de Vine est décomptée, puis le b
   let player: Awaited<ReturnType<typeof join>> | undefined;
   try {
     await toggleEncounters(gm.page, true);
+    // Sans l'API du fork (l'amont, variante `E2E_ENCOUNTERS_MODULE=upstream`), la réaction ne se décompte pas (#96).
+    test.skip(
+      !(await gm.page.evaluate(
+        (id) => typeof (game.modules.get(id) as any)?.api?.getRemainingReactions === 'function',
+        ENCOUNTERS,
+      )),
+      'l’amont n’a pas l’API du fork',
+    );
     await prepare(gm.page);
     player = await join(browser, baseURL!, WORLD.player, { canvas: true });
     await openChat(gm.page);

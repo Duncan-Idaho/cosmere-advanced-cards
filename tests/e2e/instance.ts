@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { encountersModule } from './encounters';
 import { instanceName } from './instance-name';
 
 const ATELIER =
@@ -46,7 +47,9 @@ function runInstanceScript(atelier: string, args: string): void {
 }
 
 /** Repart d'une instance neuve, lie le module et démarre Foundry sur un port libre de 127.0.0.1. */
-export function startInstance(moduleDir: string): Instance {
+export async function startInstance(moduleDir: string): Promise<Instance> {
+  // Avant tout lancement : un téléchargement qui échoue n'a rien à arrêter.
+  const encounters = await encountersModule();
   const atelier = extractAtelier();
   const name = `-Nom ${quote(INSTANCE_NAME)}`;
   const stop = () => {
@@ -62,8 +65,8 @@ export function startInstance(moduleDir: string): Instance {
     // La licence signée de l'atelier suffit ; le fichier de secrets ne sert qu'à la première activation.
     const secretsFile = process.env.FOUNDRY_SECRETS_FILE;
     const secrets = secretsFile ? ` -Secrets ${quote(path.resolve(secretsFile))}` : '';
-    // Le fork d'Advanced Encounters (dossier extrait de sa release) prend la place de l'amont, qui n'a pas son API.
-    const extra = process.env.E2E_ENCOUNTERS_MODULE;
+    // Le fork d'Advanced Encounters (sa dernière release, voir encounters.ts) prend la place de l'amont.
+    const extra = encounters;
     // Le module d'essai de l'API reste désactivé hors de son essai.
     // Le Stormlight Handbook (sous licence, hors du dépôt) : désactivé hors de son essai.
     const handbook = process.env.E2E_HANDBOOK_MODULE;
