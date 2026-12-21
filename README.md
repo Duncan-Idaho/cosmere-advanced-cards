@@ -75,6 +75,9 @@ A personal module, shared publicly in case it helps someone else. It is written 
   *Offhand* trait when active. The cost is added by default to the system's consumption window, with the reason; you
   can change the amount or uncheck it. Only the weapon's *Strike* is concerned: if you use it as a *Reactive Strike*,
   uncheck the cost. *Unarmed Attack* has no hand in the system, so it costs nothing.
+- **Roll window: chat roll mode** (on by default): the system's roll window has no roll mode field and always made the roll
+  public. A roll validated through it (skill test, attack, action with a test) now takes the mode chosen under the chat
+  (public, private GM, blind, self), or the explicit mode it was given. Rolls without the window (Alt-click) are unchanged.
 - **Stance reactions** (on by default): when an attack card targets a character in a stance, a button reminds its owner
   and the GM of the reaction and launches it, never on its own. Ironstance: after a miss, *Reactive Strike* against the
   attacker. Vinestance: after a melee attack, an Athletics test against the attacker's Cognitive defense; on a success,

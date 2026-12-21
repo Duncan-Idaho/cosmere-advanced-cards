@@ -110,6 +110,8 @@
   "cosmere-advanced-cards.stances.positions.stonestanceCounted": "Stonestance de {guard} : l'attaque de {attacker} contre {allies} coûte 1 action de plus, décomptée par Advanced Encounters.",
   "cosmere-advanced-cards.settings.offhandStrike.name": "Strike en main secondaire : coût en focus",
   "cosmere-advanced-cards.settings.offhandStrike.hint": "Une Strike avec l'arme tenue en main secondaire coûte 2 focus, 1 avec le trait Offhand actif : le coût est ajouté par défaut à la fenêtre de consommation du système, où il peut être changé ou décoché.",
+  "cosmere-advanced-cards.settings.dialogRollMode.name": "Fenêtre de jet : mode de jet du chat",
+  "cosmere-advanced-cards.settings.dialogRollMode.hint": "Un jet lancé par la fenêtre de jet du système suit le mode de jet choisi en bas du chat (public, MJ privé, aveugle, soi seul), au lieu d'être toujours public. Les jets sans fenêtre (Alt + clic) et un mode explicite ne changent pas.",
   "cosmere-advanced-cards.offhandStrike.reason": "{name} frappe de la main secondaire : {amount} focus.",
   "cosmere-advanced-cards.offhandStrike.reasonTrait": "{name} frappe de la main secondaire : {amount} focus au lieu de 2, grâce au trait Offhand.",
   "cosmere-advanced-cards.settings.stanceReactions.name": "Réactions de posture",
