@@ -1,5 +1,15 @@
 # Release notes / Notes de version
 
+## À venir / Upcoming
+
+### English
+
+- *Surprised* at the start of a combat: when the combat starts, the weapons held in hand by a *Surprised* player character are stowed (take them back with *Interact*), and a message says which. Adversaries: reminder only. A *Surprised* received later does not touch weapons, and starting investiture is left to the spheres module. Setting *Surprised at the start of a combat: weapons* (stow, reminder only, nothing; default: stow).
+
+### Français
+
+- *Surprised* au début d'un combat : au lancement du combat, les armes tenues en main d'un personnage joueur *Surprised* sont rangées (il les reprend par *Interact*), et un message dit lesquelles. Adversaires : rappel seulement. Un *Surprised* reçu ensuite n'y touche pas ; l'investiture de départ relève du module des sphères. Réglage « Surprised au début d'un combat : armes » (ranger, rappel seulement, rien ; défaut : ranger).
+
 ## 0.4.0
 
 ### English

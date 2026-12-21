@@ -9,6 +9,7 @@ import * as offhandStrike from './offhand-strike';
 import * as shardbladeInjury from './shardblade-injury';
 import * as plotReroll from './plot-reroll';
 import * as recoverySplit from './recovery-split';
+import * as surprisedWeapons from './surprised-weapons';
 import * as stanceReactions from './stance-reactions';
 import * as stances from './stances';
 import * as zeroHealth from './zero-health';
@@ -42,6 +43,7 @@ export const features: FeatureRegistry = {
   offhandStrike,
   stanceReactions,
   zeroHealth,
+  surprisedWeapons,
   // Après les fonctions : les sources des autres modules suivent les leurs sur la carte.
   externalSources,
 };
