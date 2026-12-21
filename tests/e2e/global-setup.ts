@@ -7,7 +7,7 @@ import { WORLD } from './world';
 
 export default async function globalSetup(): Promise<() => void> {
   // dist/ : le module construit (`npm run build`, fait par `npm run test:e2e`).
-  const instance = startInstance('dist');
+  const instance = await startInstance('dist');
   try {
     // Lu par la configuration dans les processus des essais.
     process.env.E2E_BASE_URL = instance.url;
