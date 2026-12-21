@@ -110,6 +110,8 @@
   "cosmere-advanced-cards.stances.positions.stonestanceCounted": "Stonestance of {guard}: the attack of {attacker} against {allies} costs 1 more action, counted by Advanced Encounters.",
   "cosmere-advanced-cards.settings.offhandStrike.name": "Off-hand Strike: focus cost",
   "cosmere-advanced-cards.settings.offhandStrike.hint": "A Strike with the weapon held in the off hand costs 2 focus, 1 with the active Offhand trait: the cost is added by default to the system's consumption window, where it can be changed or unchecked.",
+  "cosmere-advanced-cards.settings.dialogRollMode.name": "Roll window: chat roll mode",
+  "cosmere-advanced-cards.settings.dialogRollMode.hint": "A roll made through the system's roll window follows the roll mode chosen under the chat (public, private GM, blind, self), instead of always being public. Alt-click rolls and an explicit mode are unchanged.",
   "cosmere-advanced-cards.offhandStrike.reason": "{name} strikes with the off hand: {amount} focus.",
   "cosmere-advanced-cards.offhandStrike.reasonTrait": "{name} strikes with the off hand: {amount} focus instead of 2, thanks to the Offhand trait.",
   "cosmere-advanced-cards.settings.stanceReactions.name": "Stance reactions",

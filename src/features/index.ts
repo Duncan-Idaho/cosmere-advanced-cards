@@ -1,4 +1,5 @@
 import * as conditions from './conditions';
+import * as dialogRollMode from './dialog-roll-mode';
 import * as expandTargets from './expand-targets';
 import * as externalSources from './external-sources';
 import * as focusButtons from './focus-buttons';
@@ -40,6 +41,7 @@ export const features: FeatureRegistry = {
   stances,
   conditions,
   offhandStrike,
+  dialogRollMode,
   stanceReactions,
   zeroHealth,
   // Après les fonctions : les sources des autres modules suivent les leurs sur la carte.

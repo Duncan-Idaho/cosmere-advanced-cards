@@ -1,5 +1,15 @@
 # Release notes / Notes de version
 
+## À venir
+
+### English
+
+- Roll window: a roll made through the system's roll window (skill test, attack, action with a test) now follows the roll mode chosen under the chat (public, private GM, blind, self), instead of always being public. Rolls without the window (Alt-click) and an explicit mode are unchanged. Setting *Roll window: chat roll mode* (default: on).
+
+### Français
+
+- Fenêtre de jet : un jet lancé par la fenêtre de jet du système (test de compétence, attaque, action à test) suit désormais le mode de jet choisi en bas du chat (public, MJ privé, aveugle, soi seul), au lieu d'être toujours public. Les jets sans fenêtre (Alt + clic) et un mode explicite ne changent pas. Réglage « Fenêtre de jet : mode de jet du chat » (défaut : activé).
+
 ## 0.4.0
 
 ### English

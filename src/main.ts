@@ -1,5 +1,6 @@
 import { registerApi } from './api';
 import { wrapCardRendering } from './card-rendering';
+import { wrapConfigureDialog } from './features/dialog-roll-mode';
 import { wrapRollData } from './features/conditions/enhanced';
 import { features, logFeatureError, registerFeatures } from './features';
 import { registerFocusCost } from './focus-cost';
@@ -20,5 +21,10 @@ Hooks.once('setup', () => {
     installPenaltyFloor(CONFIG.Dice.rolls);
   } catch (error) {
     logFeatureError('rollSources', error);
+  }
+  try {
+    wrapConfigureDialog(CONFIG.Dice.rolls);
+  } catch (error) {
+    logFeatureError('dialogRollMode', error);
   }
 });
