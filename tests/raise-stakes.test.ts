@@ -42,13 +42,13 @@ function test(item: object | undefined) {
   return config.plotDie;
 }
 
-describe('Cheap Shot : « Raise the Stakes » coché d’office', () => {
-  it('coche la case des deux fenêtres', () => {
-    expect(attack(action('cheap-shot'))).toBe(true);
-    expect(test(action('cheap-shot'))).toBe(true);
+describe('Cheap Shot et Subtle Takedown : « Raise the Stakes » coché d’office', () => {
+  it.each(['cheap-shot', 'subtle-takedown'])('coche la case des deux fenêtres : %s', (id) => {
+    expect(attack(action(id))).toBe(true);
+    expect(test(action(id))).toBe(true);
   });
 
-  it.each([action('subtle-takedown'), action('unarmed-attack'), action('cheap-shot', 'talent')])(
+  it.each([action('unarmed-attack'), action('cheap-shot', 'talent')])(
     'laisse la fenêtre de $system.id ($type) telle quelle',
     (item) => {
       expect(attack(item)).toBe(false);

@@ -71,9 +71,9 @@ A personal module, shared publicly in case it helps someone else. It is written 
   the condition has a button for the author of the roll and the GM. Use it when the test failed: it adds an opportunity
   to the card (with its +1 focus button) and removes the condition from the character, once. If the condition is already
   gone, nothing is added.
-- **Cheap Shot** (on by default): the roll window of *Cheap Shot* opens with *Raise the Stakes* checked; you can still
-  uncheck it. It applies to the Handbook action: the system's own *Cheap Shot* opens no roll window in 3.1.2. A roll
-  made without the window (skip-dialog key) is not changed.
+- **Raise the stakes** (on by default): the roll window of *Cheap Shot* and *Subtle Takedown* opens with *Raise the
+  Stakes* checked; you can still uncheck it. It applies to the Handbook actions: the system's own ones open no roll
+  window in 3.1.2. A roll made without the window (skip-dialog key) is not changed.
 - **Off-hand Strike** (on by default): a *Strike* with the weapon held in the off hand costs 2 focus, 1 with its
   *Offhand* trait when active. The cost is added by default to the system's consumption window, with the reason; you
   can change the amount or uncheck it. Only the weapon's *Strike* is concerned: if you use it as a *Reactive Strike*,

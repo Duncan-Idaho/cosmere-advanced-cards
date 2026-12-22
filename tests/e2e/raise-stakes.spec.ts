@@ -1,4 +1,4 @@
-// *Cheap Shot* (#120), par les gestes du joueur : action utilisée depuis la fiche, fenêtre de jet du système.
+// *Cheap Shot* (#120) et *Subtle Takedown* (#125), par les gestes du joueur : action utilisée depuis la fiche, fenêtre de jet du système.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { openSheet } from './gestures';
@@ -58,6 +58,22 @@ test(
     await expect(unchecked.dialog.locator('.roll-config.plot')).toHaveCount(0);
     await expect(unchecked.box).not.toBeChecked();
     expect(await rollAndReadPlotDie(player.page, unchecked)).toBe(false);
+  },
+);
+
+test(
+  'Subtle Takedown du Handbook : case cochée, dé d’intrigue sur la carte',
+  { tag: '@handbook' },
+  async ({ gm, player }) => {
+    await gm.page.evaluate(async (name) => {
+      const pack = 'cosmere-rpg-stormlight-handbook.heroic-paths';
+      const talent = await game.packs.get(pack).getDocument('K7xoqesNtEPWEUKk');
+      await game.actors.getName(name).createEmbeddedDocuments('Item', [talent.toObject()]);
+    }, WORLD.character);
+
+    const window = await openRollWindow(player.page, 'Subtle Takedown');
+    await expect(window.box).toBeChecked();
+    expect(await rollAndReadPlotDie(player.page, window)).toBe(true);
   },
 );
 

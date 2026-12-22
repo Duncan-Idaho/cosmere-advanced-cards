@@ -1,12 +1,12 @@
 /**
- * *Cheap Shot* (#120) : sa règle relève toujours les enjeux, la case de la fenêtre de jet est cochée d'office. Même
- * `system.id` dans le système et dans le Handbook.
+ * *Cheap Shot* (#120) et *Subtle Takedown* (#125) : leur règle relève toujours les enjeux, la case de la fenêtre de jet
+ * est cochée d'office. Même `system.id` dans le système et dans le Handbook.
  */
 import { MODULE_ID } from '../../constants';
 import { addStakesRule } from '../../roll-sources';
 
 const SETTING = 'raiseStakes';
-const ACTIONS = ['cheap-shot'];
+const ACTIONS = ['cheap-shot', 'subtle-takedown'];
 
 declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   interface SettingConfig {

@@ -4,15 +4,15 @@
 
 ### English
 
-- *Cheap Shot*: the roll window opens with *Raise the Stakes* checked; it can still be unchecked. Covers the Handbook
-  action (the system's own *Cheap Shot* opens no roll window in 3.1.2). Setting *Cheap Shot: raise the stakes*
-  (default: on).
+- *Cheap Shot* and *Subtle Takedown*: the roll window opens with *Raise the Stakes* checked; it can still be unchecked.
+  Covers the Handbook actions (the system's own ones open no roll window in 3.1.2). Setting *Raise the stakes: Cheap Shot
+  and Subtle Takedown* (default: on).
 
 ### Français
 
-- *Cheap Shot* : la fenêtre de jet s'ouvre avec *Raise the Stakes* coché ; on peut toujours le décocher. Vaut pour
-  l'action du Handbook (le *Cheap Shot* du système n'ouvre aucune fenêtre de jet en 3.1.2). Réglage
-  « Cheap Shot : relever les enjeux » (défaut : activé).
+- *Cheap Shot* et *Subtle Takedown* : la fenêtre de jet s'ouvre avec *Raise the Stakes* coché ; on peut toujours le
+  décocher. Vaut pour les actions du Handbook (celles du système n'ouvrent aucune fenêtre de jet en 3.1.2). Réglage
+  « Relever les enjeux : Cheap Shot et Subtle Takedown » (défaut : activé).
 
 ## 0.5.2
 
