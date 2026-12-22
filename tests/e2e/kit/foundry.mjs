@@ -26,18 +26,24 @@ export async function attendrePret(page, delaiMs = 90_000) {
  */
 export async function connecter(navigateur, url, utilisateur, { canvas = false } = {}) {
   const context = await navigateur.newContext({ baseURL: url, viewport: VUE });
-  // Réglage client posé avant le chargement : évite un rechargement.
-  await context.addInitScript((sansCanvas) => localStorage.setItem('core.noCanvas', sansCanvas), String(!canvas));
-  const page = await context.newPage();
-  const erreurs = [];
-  page.on('pageerror', (e) => erreurs.push(e.stack ?? e.message));
-  page.on('console', (m) => { if (m.type() === 'error') erreurs.push(`${m.text()} (${m.location().url})`); });
-  await page.goto('/join');
-  // `userid` en V13, `userId` en V14.
-  await page.selectOption('select[name="userid" i]', { label: utilisateur });
-  await page.click('button[name="join"]');
-  await attendrePret(page);
-  return { context, page, utilisateur, erreurs };
+  try {
+    // Réglage client posé avant le chargement : évite un rechargement.
+    await context.addInitScript((sansCanvas) => localStorage.setItem('core.noCanvas', sansCanvas), String(!canvas));
+    const page = await context.newPage();
+    const erreurs = [];
+    page.on('pageerror', (e) => erreurs.push(e.stack ?? e.message));
+    page.on('console', (m) => { if (m.type() === 'error') erreurs.push(`${m.text()} (${m.location().url})`); });
+    await page.goto('/join');
+    // `userid` en V13, `userId` en V14.
+    await page.selectOption('select[name="userid" i]', { label: utilisateur });
+    await page.click('button[name="join"]');
+    await attendrePret(page);
+    return { context, page, utilisateur, erreurs };
+  } catch (e) {
+    // Connexion manquée : l'utilisateur reste libre pour une autre.
+    await context.close().catch(() => {});
+    throw e;
+  }
 }
 
 /** Quitte : fermer le contexte libère l'utilisateur pour une autre connexion. */
@@ -59,8 +65,28 @@ export async function activerModules(page, ids) {
   if (!aRecharger) return;
   await page.reload();
   await attendrePret(page);
-  const inactifs = await page.evaluate((modules) => modules.filter((id) => !game.modules.get(id)?.active), ids);
-  if (inactifs.length) throw new Error(`modules toujours inactifs : ${inactifs.join(', ')} (dépendances ? compatibilité ?)`);
+  // Avec ce que chacun exige et que l'instance n'a pas : c'est presque toujours la cause.
+  const inactifs = await page.evaluate((modules) => {
+    const manque = ({ id, compatibility: c }, present) => {
+      if (!present) return `${id} absent`;
+      const trop = c?.minimum && foundry.utils.isNewerVersion(c.minimum, present.version) ? `${c.minimum} au moins`
+        : c?.maximum && foundry.utils.isNewerVersion(present.version, c.maximum) ? `${c.maximum} au plus` : null;
+      if (trop) return `${id} ${trop}, ${present.version} dans l'instance`;
+      return present.active === false ? `${id} inactif` : null;
+    };
+    return modules.filter((id) => !game.modules.get(id)?.active).map((id) => {
+      const m = game.modules.get(id);
+      const systemes = [...(m?.relationships?.systems ?? [])];
+      // Un module peut accepter plusieurs systèmes : celui du monde compte.
+      const systeme = systemes.find((s) => s.id === game.system.id);
+      const causes = [
+        systemes.length && !systeme ? `prévu pour ${systemes.map((s) => s.id).join(', ')}` : systeme && manque(systeme, game.system),
+        ...[...(m?.relationships?.requires ?? [])].map((r) => manque(r, r.type === 'system' ? game.system : game.modules.get(r.id))),
+      ].filter(Boolean);
+      return `${id} ${m?.version ?? ''}`.trim() + (causes.length ? ` (exige : ${causes.join(' ; ')})` : '');
+    });
+  }, ids);
+  if (inactifs.length) throw new Error(`modules toujours inactifs : ${inactifs.join(', ')}`);
 }
 
 /** Crée l'utilisateur s'il n'existe pas (MJ) ; rôle : PLAYER, TRUSTED, ASSISTANT ou GAMEMASTER. */
@@ -108,16 +134,54 @@ export async function oublierAttentes(page) {
   await page.evaluate(() => globalThis[Symbol.for('banc.repos')]?.oublier());
 }
 
-/** Ferme les fenêtres ouvertes (fiches, dialogues) d'une session, sans toucher à l'interface fixe. */
-export async function fermerFenetres(page) {
-  await page.evaluate(async () => {
-    const fermer = [];
-    for (const app of Object.values(ui.windows ?? {})) fermer.push(app.close?.({ force: true }));
-    for (const app of foundry.applications?.instances?.values?.() ?? []) {
-      if (app.hasFrame && app.rendered) fermer.push(app.close?.({ force: true }));
+/**
+ * Ferme les fenêtres ouvertes (fiches, dialogues) d'une session, sans toucher à l'interface fixe, et attend la fin des
+ * fermetures. Une fenêtre en cours de rendu ou de fermeture compte aussi, comme celle qui s'ouvre pendant ce temps.
+ * Au plus `limite` ms : une fenêtre qui refuse de se fermer n'arrête pas le banc.
+ */
+export async function fermerFenetres(page, { limite = 5000 } = {}) {
+  await page.evaluate(async (limite) => {
+    // États communs aux deux générations de fenêtres (RENDER_STATES).
+    const FERMETURE = -2;
+    const RENDU = 1;
+    // performance.now : un essai peut avancer Date.now.
+    const jusque = performance.now() + limite;
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+    const anciennes = () => Object.values(ui.windows ?? {});
+    const nouvelles = () => [...(foundry.applications?.instances?.values?.() ?? [])].filter((app) => app.hasFrame);
+
+    const fermer = async (app, ancienne) => {
+      // Une ancienne fenêtre (Application) fermée pendant son rendu reviendrait à la fin de celui-ci. Une nouvelle
+      // (ApplicationV2) met elle-même sa fermeture à la suite du rendu ou de la fermeture en cours.
+      while (ancienne && [RENDU, FERMETURE].includes(app._state) && performance.now() < jusque) await pause(20);
+      if (!ancienne || anciennes().includes(app)) await app.close?.({ force: true });
+    };
+
+    // Une fenêtre encore là après sa fermeture la refuse : on ne la lui redemande pas.
+    const demandees = new Set();
+    for (let calmes = 0; calmes < 2 && performance.now() < jusque;) {
+      const v1 = anciennes();
+      const ouvertes = [...v1, ...nouvelles()];
+      for (const app of demandees) if (!ouvertes.includes(app)) demandees.delete(app);
+      const restantes = ouvertes.filter((app) => !demandees.has(app));
+      if (restantes.length) {
+        calmes = 0;
+        for (const app of restantes) demandees.add(app);
+        let minuterie;
+        await Promise.race([
+          Promise.allSettled(restantes.map((app) => fermer(app, v1.includes(app)))),
+          new Promise((r) => { minuterie = setTimeout(r, Math.max(0, jusque - performance.now())); }),
+        ]);
+        clearTimeout(minuterie);
+        continue;
+      }
+      // Un premier rendu n'est inscrit nulle part avant sa fin : laisser finir ce que la page a en cours, puis revoir.
+      if (++calmes < 2) {
+        await pause(20);
+        await globalThis[Symbol.for('banc.repos')]?.attendre?.(500);
+      }
     }
-    await Promise.allSettled(fermer);
-  });
+  }, limite);
 }
 
 /** Retire les notifications affichées ou en file d'une session : un essai qui les compte ne voit que les siennes. */

@@ -36,7 +36,8 @@ export function poserReglage<T = any>(page: Page, cle: string, valeur: unknown):
 /** Rend false si le repos n'est pas venu dans la limite (ms, 10 s par défaut). */
 export function attendreRepos(page: Page, options?: { limite?: number }): Promise<boolean>;
 export function oublierAttentes(page: Page): Promise<void>;
-export function fermerFenetres(page: Page): Promise<void>;
+/** Attend la fin des rendus et des fermetures en cours, au plus `limite` ms (5 s par défaut). */
+export function fermerFenetres(page: Page, options?: { limite?: number }): Promise<void>;
 export function viderNotifications(page: Page): Promise<void>;
 /** Rend le message de l'échec, ou null. */
 export function remettreModuleEssai(page: Page, moduleEssai: string, options?: { limite?: number }): Promise<string | null>;

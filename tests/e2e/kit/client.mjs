@@ -31,7 +31,7 @@ const RENOUVELLEMENT_MS = 15_000;
 const INJOIGNABLE_MAX_MS = 2 * 60 * 1000;
 const ATTENTE_MAX_MS = 60 * 60 * 1000;
 
-/** Adresse et jeton du service, lus dans l'environnement ; BancIndisponible s'il en manque un. */
+/** Adresse et jeton du service, lus dans l'environnement ; { erreur } s'il manque le jeton. */
 export function adresseService(env = process.env) {
   // Sans adresse, le port de départ du service (47300, sur 127.0.0.1) : le jeton seul suffit.
   const base = env.FOUNDRY_BANCS_URL || `http://127.0.0.1:${env.FOUNDRY_BANCS_PORT || PORT_DEFAUT}`;
