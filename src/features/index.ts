@@ -12,6 +12,7 @@ import * as plotReroll from './plot-reroll';
 import * as raiseStakes from './raise-stakes';
 import * as recoverySplit from './recovery-split';
 import * as surprisedWeapons from './surprised-weapons';
+import * as valuedConditions from './valued-conditions';
 import * as stanceReactions from './stance-reactions';
 import * as stances from './stances';
 import * as zeroHealth from './zero-health';
@@ -47,6 +48,7 @@ export const features: FeatureRegistry = {
   stanceReactions,
   zeroHealth,
   surprisedWeapons,
+  valuedConditions,
   raiseStakes,
   // Après les fonctions : les sources des autres modules suivent les leurs sur la carte.
   externalSources,

@@ -1,5 +1,19 @@
 # Release notes / Notes de version
 
+## 0.5.4
+
+### English
+
+- Placing *Afflicted*, *Enhanced*, *Diminished* or *Depleted* by hand (actor sheet or token HUD) now asks for the value
+  the rules write in brackets. Several can be added, and removed one by one. Setting *Conditions with a value* (default:
+  on).
+
+### Français
+
+- Poser *Afflicted*, *Enhanced*, *Diminished* ou *Depleted* à la main (fiche ou palette du jeton) demande désormais la
+  valeur que la règle écrit entre crochets. On peut en ajouter plusieurs, et les retirer un à un. Réglage « États à
+  valeur » (défaut : activé).
+
 ## 0.5.3
 
 ### English
