@@ -201,5 +201,15 @@
   "cosmere-advanced-cards.valuedConditions.add": "Ajouter",
   "cosmere-advanced-cards.valuedConditions.remove": "Retirer les cochés",
   "cosmere-advanced-cards.valuedConditions.cancel": "Annuler",
-  "cosmere-advanced-cards.valuedConditions.invalid": "Saisissez une valeur valide (des dégâts comme 1d4, 2d6+1 ou 3)."
+  "cosmere-advanced-cards.valuedConditions.invalid": "Saisissez une valeur valide (des dégâts comme 1d4, 2d6+1 ou 3).",
+  "cosmere-advanced-cards.settings.afflictedButton.name": "Bouton Afflicted sur les cartes de pouvoir",
+  "cosmere-advanced-cards.settings.afflictedButton.hint": "Quand le texte d’un pouvoir annonce Afflicted, sa carte porte un bouton qui pose l’état avec son montant et son type, pour le MJ et le propriétaire du lanceur. Rien n’est posé sans clic. S’applique aux cartes affichées après le changement ; recharger pour les anciennes.",
+  "cosmere-advanced-cards.afflicted.focus": "{cost} focus",
+  "cosmere-advanced-cards.afflicted.focusPerTarget": "{cost} focus par cible",
+  "cosmere-advanced-cards.afflicted.placed": "{effect} : {targets}",
+  "cosmere-advanced-cards.afflicted.noHit": "Aucune cible de cette carte n’est touchée.",
+  "cosmere-advanced-cards.afflicted.warnings.noTarget": "Ciblez d’abord un jeton.",
+  "cosmere-advanced-cards.afflicted.warnings.noHit": "Aucune cible touchée : une éraflure ne pose rien.",
+  "cosmere-advanced-cards.afflicted.warnings.noFocus": "{name} n’a pas assez de focus.",
+  "cosmere-advanced-cards.afflicted.warnings.noGm": "Un MJ doit être connecté pour poser un état sur un jeton que vous ne possédez pas."
 }

@@ -61,6 +61,11 @@ A personal module, shared publicly in case it helps someone else. It is written 
   Clicking an active one adds another or removes the checked ones. *Enhanced* and *Diminished* change the attribute
   bonus; with the Advanced Encounters fork, *Afflicted* damage is taken at the end of the turn; *Depleted* has no
   automated effect yet. Actions, items, macros and other modules apply conditions as before.
+- **Afflicted button on power cards** (on by default): when the text of the action used announces *Afflicted*, the card
+  gets a button, for the GM and the owner of the caster, that places the condition with its amount and type, as above.
+  With an attack roll, on the targets hit (a graze places nothing); otherwise on the targeted tokens. Ranks and surge
+  modifiers are computed on the caster, a missing type is asked (*vital* proposed), and an option paid with 1 focus
+  debits it. Nothing is placed without a click. The GM applies it for a player who does not own the target.
 - **Stance position reminders** (on by default, part of *Stances*): in combat, Flamestance and Windstance remind the
   player and the GM of the free action when token positions seem to allow it, once per round. When an enemy in reach of a
   character in Stonestance attacks one of their allies, the GM and the attacker are told about the surcharge. Reach is

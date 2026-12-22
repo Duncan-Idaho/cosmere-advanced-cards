@@ -108,7 +108,8 @@ button.cac-reroll-plot:focus-visible {
 }
 
 /* Réactions de posture : un bouton par cible, l'un sous l'autre. */
-.cac-reactions {
+.cac-reactions,
+.cac-afflictions {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;

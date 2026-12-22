@@ -201,5 +201,15 @@
   "cosmere-advanced-cards.valuedConditions.add": "Add",
   "cosmere-advanced-cards.valuedConditions.remove": "Remove checked",
   "cosmere-advanced-cards.valuedConditions.cancel": "Cancel",
-  "cosmere-advanced-cards.valuedConditions.invalid": "Enter a valid value (damage such as 1d4, 2d6+1 or 3)."
+  "cosmere-advanced-cards.valuedConditions.invalid": "Enter a valid value (damage such as 1d4, 2d6+1 or 3).",
+  "cosmere-advanced-cards.settings.afflictedButton.name": "Afflicted button on power cards",
+  "cosmere-advanced-cards.settings.afflictedButton.hint": "When the text of a power announces Afflicted, its card gets a button that places the condition with its amount and type, for the GM and the owner of the caster. Nothing is placed without a click. Applies to cards displayed after the change; reload to update older ones.",
+  "cosmere-advanced-cards.afflicted.focus": "{cost} focus",
+  "cosmere-advanced-cards.afflicted.focusPerTarget": "{cost} focus per target",
+  "cosmere-advanced-cards.afflicted.placed": "{effect}: {targets}",
+  "cosmere-advanced-cards.afflicted.noHit": "No target of this card was hit.",
+  "cosmere-advanced-cards.afflicted.warnings.noTarget": "Target a token first.",
+  "cosmere-advanced-cards.afflicted.warnings.noHit": "No target was hit: a graze places nothing.",
+  "cosmere-advanced-cards.afflicted.warnings.noFocus": "{name} does not have enough focus.",
+  "cosmere-advanced-cards.afflicted.warnings.noGm": "A GM must be connected to place a condition on a token you do not own."
 }
