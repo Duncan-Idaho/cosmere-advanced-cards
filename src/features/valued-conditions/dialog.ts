@@ -154,6 +154,7 @@ export async function askValue(
   const dialog = foundry.applications.api.DialogV2 as unknown as Dialog;
   const choice = await dialog.wait({
     window: { title },
+    position: { width: 400 },
     content: content.outerHTML,
     buttons,
     rejectClose: false,

@@ -34,7 +34,7 @@ export interface ValuedActor {
   system: { immunities?: { condition?: Record<string, boolean | undefined> } };
   /** Les effets posés sur l'acteur lui-même : ceux de ses objets ne se retirent pas d'ici. */
   effects: Iterable<SheetEffect>;
-  createEmbeddedDocuments(type: string, data: object[]): Promise<unknown>;
+  createEmbeddedDocuments(type: string, data: object[], operation: object): Promise<unknown>;
   deleteEmbeddedDocuments(type: string, ids: string[]): Promise<unknown>;
 }
 
@@ -93,9 +93,14 @@ export async function manage(
       const effect = buildEffect(status, choice.input, effectText);
       if (effect) {
         const overlaid = overlay ? { core: { overlay: true } } : {};
-        await actor.createEmbeddedDocuments('ActiveEffect', [
-          { ...effect, flags: { ...effect.flags, ...overlaid } },
-        ]);
+        // Le système 3.1.2 lit `this.id.startsWith` dès la création d'un effet à un seul état
+        // (`documents/active-effect.ts:27`) : sans identifiant, la création échoue.
+        const data = {
+          ...effect,
+          _id: foundry.utils.randomID(),
+          flags: { ...effect.flags, ...overlaid },
+        };
+        await actor.createEmbeddedDocuments('ActiveEffect', [data], { keepId: true });
         return;
       }
       // La fenêtre revient avec la saisie, pour la corriger.

@@ -22,7 +22,9 @@ const agility = (page: Page) =>
     WORLD.character,
   );
 
-const window_ = (page: Page) => page.locator('.application.dialog:has(.cac-valued-condition)');
+/** La dernière fenêtre ouverte : la précédente peut être encore en train de se fermer. */
+const window_ = (page: Page) =>
+  page.locator('.application.dialog:has(.cac-valued-condition)').last();
 
 async function conditionsTab(page: Page): Promise<Locator> {
   const sheet = await openSheet(page);
@@ -41,9 +43,9 @@ async function openPalette(page: Page): Promise<Locator> {
     await page.mouse.move(x, y - 150);
     await page.mouse.move(x, y, { steps: 5 });
     await page.mouse.click(x, y, { button: 'right' });
-    await expect(hud.locator('[data-palette="effects"]')).toBeVisible({ timeout: 3_000 });
+    await expect(hud.locator('button[data-palette="effects"]')).toBeVisible({ timeout: 3_000 });
   }).toPass({ timeout: 30_000 });
-  await hud.locator('[data-palette="effects"]').click();
+  await hud.locator('button[data-palette="effects"]').click();
   return hud;
 }
 
@@ -136,15 +138,16 @@ test('hors des gestes à la main et réglage coupé : le comportement du systèm
 test(
   'avec Advanced Encounters : Afflicted posé à la main blesse en fin de tour',
   { tag: '@encounters' },
-  async ({ gm }) => {
+  async ({ gm, player }) => {
+    // Le geste par le joueur : chez le MJ, les notes de version du fork couvrent le canevas.
     const health = () =>
       gm.page.evaluate(
         (name) => game.actors.getName(name).system.resources.hea.value as number,
         WORLD.character,
       );
-    const sheet = await conditionsTab(gm.page);
+    const sheet = await conditionsTab(player.page);
     await onSheet(sheet, 'afflicted');
-    await window_(gm.page).locator('[data-action="add"]').click();
+    await window_(player.page).locator('[data-action="add"]').click();
     await expect.poll(() => effects(gm.page, 'afflicted')).toEqual(['Afflicted [1d4 vital]']);
 
     await gm.page.evaluate(async (name) => {
