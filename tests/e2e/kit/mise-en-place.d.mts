@@ -15,6 +15,8 @@ export interface OptionsMiseEnPlace {
   modulesFacultatifs?: string[];
   /** Génération de Foundry (13 par défaut). */
   generation?: string | number;
+  /** Version du système Cosmere (« 3.2.0 ») ; sinon FOUNDRY_BANCS_SYSTEME, sinon celle du service. */
+  systeme?: string;
   /** Utilisateur MJ du monde. */
   mj?: string;
   /** Joueurs à créer s'ils n'existent pas. */
