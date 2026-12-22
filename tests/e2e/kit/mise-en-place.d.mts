@@ -23,3 +23,9 @@ export interface OptionsMiseEnPlace {
 
 /** Rend le global-setup de Playwright, qui rend lui-même le teardown (libère le banc). */
 export function miseEnPlace(options: OptionsMiseEnPlace): () => Promise<() => Promise<void>>;
+
+/** Prépare le monde d'une instance prête (modules, joueurs, `preparer`), pour un banc ou une recette. */
+export function preparerMonde(url: string, options: Pick<OptionsMiseEnPlace, 'module' | 'modules' | 'mj' | 'joueurs'> & {
+  preparer?: (page: Page, contexte: any) => unknown;
+  contexte?: Record<string, unknown>;
+}): Promise<void>;

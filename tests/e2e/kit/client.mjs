@@ -24,7 +24,7 @@ export class BancIndisponible extends Error {
 const PORT_DEFAUT = 47300;
 const DELAI_REQUETE_MS = 10_000;
 // Libérer répond une fois l'instance arrêtée, qui peut finir son lancement d'abord.
-const DELAI_LIBERER_MS = 180_000;
+export const DELAI_LIBERER_MS = 180_000;
 const SONDE_MS = 2_000;
 const RENOUVELLEMENT_MS = 15_000;
 // Service injoignable pendant l'attente d'une place : le temps d'un redémarrage, qui garde la demande et son rang.
@@ -40,7 +40,7 @@ export function adresseService(env = process.env) {
 }
 
 /** Appel au service ; erreur réseau ou délai : BancIndisponible. Rend { statut, corps }. */
-async function appel({ base, jeton, fetch }, methode, chemin, corps, delaiMs = DELAI_REQUETE_MS) {
+export async function appel({ base, jeton, fetch }, methode, chemin, corps, delaiMs = DELAI_REQUETE_MS) {
   let r;
   try {
     r = await fetch(`${base}${chemin}`, {
@@ -154,6 +154,18 @@ export async function reserver({
 
   const { statut, corps } = await appel(service, 'POST', '/bancs', { module, generation: String(generation), liens });
   if (statut !== 201) throw new Error(`réservation refusée (${statut}) : ${corps?.erreur ?? 'sans détail'}`);
+  return attendreBanc(service, corps, { surEtat, surPerte, attenteMaxMs, sondeMs, renouvelerMs, injoignableMaxMs });
+}
+
+/**
+ * Suit une demande déjà acceptée (la vue rendue par le service) jusqu'à l'instance prête, puis renouvelle son bail.
+ * En échec, la demande est rendue. Sert à reserver() et à la recette.
+ * @returns {Promise<Banc>}
+ */
+export async function attendreBanc(service, corps, {
+  surEtat, surPerte, attenteMaxMs = ATTENTE_MAX_MS, sondeMs = SONDE_MS, renouvelerMs = RENOUVELLEMENT_MS,
+  injoignableMaxMs = INJOIGNABLE_MAX_MS,
+} = {}) {
   const banc = new Banc(service, corps, { renouvelerMs, surPerte });
 
   let dernier = '';

@@ -58,3 +58,19 @@ export interface OptionsReservation {
 
 /** Réserve un banc et attend que son instance soit prête. */
 export function reserver(options: OptionsReservation): Promise<Banc>;
+
+/** Durée laissée aux demandes qui arrêtent une instance (libérer, déclarer une recette prête). */
+export const DELAI_LIBERER_MS: number;
+
+/** Appel au service, pour la commande de recette ; erreur réseau ou jeton refusé : BancIndisponible. */
+export function appel(
+  service: { base: string; jeton: string; fetch: typeof globalThis.fetch },
+  methode: string, chemin: string, corps?: unknown, delaiMs?: number,
+): Promise<{ statut: number; corps: any }>;
+
+/** Suit une demande déjà acceptée jusqu'à l'instance prête, puis renouvelle son bail. */
+export function attendreBanc(
+  service: Parameters<typeof appel>[0],
+  vue: Record<string, any>,
+  options?: Pick<OptionsReservation, 'surEtat' | 'surPerte' | 'attenteMaxMs' | 'sondeMs' | 'renouvelerMs' | 'injoignableMaxMs'>,
+): Promise<Banc>;

@@ -17,6 +17,24 @@ import { CLE_FILE } from './reporter.mjs';
 import { activerModules, assurerUtilisateur, connecter, quitter } from './foundry.mjs';
 
 /**
+ * Prépare le monde d'une instance prête, en session MJ : modules actifs, joueurs, puis la fonction du module.
+ * Sert à la mise en place d'un banc et à la recette.
+ */
+export async function preparerMonde(url, { module, modules = [], mj = 'Gamemaster', joueurs = ['Joueur'], preparer, contexte = {} }) {
+  // Une place = un Foundry + un navigateur : le navigateur s'ouvre une fois la place prête.
+  const navigateur = await chromium.launch();
+  try {
+    const session = await connecter(navigateur, url, mj);
+    await activerModules(session.page, [module, ...modules]);
+    for (const joueur of joueurs) await assurerUtilisateur(session.page, joueur);
+    if (preparer) await preparer(session.page, { ...contexte, url });
+    await quitter(session);
+  } finally {
+    await navigateur.close();
+  }
+}
+
+/**
  * @param {object} o
  * @param {string} o.module identifiant du module essayé (premier activé)
  * @param {string[]} o.liens dossiers liés dans l'instance (module construit, module d'essai), relatifs au dossier courant
@@ -43,17 +61,7 @@ export function miseEnPlace({
     env.FOUNDRY_BANCS_INSTANCE = banc.url;
     journal(`${banc.nom} prêt`);
     try {
-      // Une place = un Foundry + un navigateur : le navigateur s'ouvre une fois la place prête.
-      const navigateur = await chromium.launch();
-      try {
-        const session = await connecter(navigateur, banc.url, mj);
-        await activerModules(session.page, [module, ...modules]);
-        for (const joueur of joueurs) await assurerUtilisateur(session.page, joueur);
-        if (preparer) await preparer(session.page, { url: banc.url });
-        await quitter(session);
-      } finally {
-        await navigateur.close();
-      }
+      await preparerMonde(banc.url, { module, modules, mj, joueurs, preparer });
     } catch (e) {
       await banc.liberer();
       throw e;

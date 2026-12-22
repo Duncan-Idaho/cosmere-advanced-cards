@@ -157,8 +157,8 @@ test('la fiche affiche le bouton', async ({ mj, joueur, marque, reglages }) => {
 });
 ```
 
-Dans un module en TypeScript, `client.d.mts`, `fixtures.d.mts`, `foundry.d.mts` et `mise-en-place.d.mts` (même dossier)
-typent ces quatre fichiers : ni retypage, ni `allowJs`. `creerFixtures` garde les fixtures de Playwright (`browser`,
+Dans un module en TypeScript, `client.d.mts`, `fixtures.d.mts`, `foundry.d.mts`, `mise-en-place.d.mts` et `recette.d.mts`
+(même dossier) typent ces fichiers : ni retypage, ni `allowJs`. `creerFixtures` garde les fixtures de Playwright (`browser`,
 `page`, `baseURL`…).
 
 `mj.erreurs` et `joueur.erreurs` (console et page) **s'accumulent pendant tout le worker**. Pour contrôler les erreurs à
@@ -343,6 +343,82 @@ Pendant qu'il tourne, le banc envoie son avancement (le reporter du kit). Avec l
 - `GET /suivi/<nom>` : un banc (son nom est affiché par la mise en place) ;
 - `GET /suivi/termines` : derniers bancs finis, avec leur résultat ;
 - `GET /etat` : places, file d'attente, mémoire.
+
+### Recette : faire vérifier un travail par l'humain
+
+Une **recette** est un monde préparé que l'humain ouvre, vérifie et juge, depuis la page de suivi du service. La session
+la demande avec une **fiche**, puis attend le verdict.
+
+**Quand en demander une** : le travail est fini (essais verts) et il reste ce que seul un humain peut dire : un rendu,
+une ergonomie, un geste agréable ou non, un choix de goût. Pas pour ce qu'un essai vérifie, et pas pour un travail
+encore en cours. Le projet peut dire qu'une recette est obligatoire : sa règle l'emporte.
+
+**La fiche** est un fichier JSON, courte : quelques points, chacun **un geste et un résultat attendu**, dits avec ce que
+l'humain **voit** (boutons, fenêtres, textes), jamais avec des noms de code.
+
+```json
+{
+  "titre": "Bouton de repos sur la fiche",
+  "issue": "https://github.com/<compte>/<dépôt>/issues/12",
+  "pr": "https://github.com/<compte>/<dépôt>/pull/13",
+  "version": "a1b2c3d",
+  "changements": "La fiche a un bouton « Repos ».",
+  "enPlace": "Le personnage « Héros », blessé, ouvert chez le joueur.",
+  "points": [
+    { "geste": "Chez le joueur, cliquer « Repos » sur la fiche", "attendu": "La santé remonte au maximum" },
+    { "geste": "Regarder le chat du MJ", "attendu": "Un message annonce le repos" }
+  ]
+}
+```
+
+`titre`, `issue` (lien `https`) et `points` (1 à 50) sont requis. `comptes` (`{ "nom", "role": "mj" ou "joueur" }`) vaut
+par défaut le MJ et les joueurs préparés. Texte seulement, jamais de HTML.
+
+**La commande**, un seul script pour toutes les recettes du module (`tests/e2e/recette.mjs`), avec les mêmes options que
+la mise en place (`module`, `liens`, `modules`, `joueurs`, `preparer`) :
+
+```js
+import { recette } from './kit/recette.mjs';
+
+await recette(undefined, {
+  module: 'mon-module',
+  liens: ['dist'],
+  preparer: async (page, { fiche }) => {
+    // Comme pour un banc, par l'API (session MJ) : le monde dans l'état que la fiche décrit, prêt à vérifier.
+    await page.evaluate(async () => { /* ... */ });
+  },
+});
+```
+
+Construire le module d'abord : les dossiers de `liens` sont **copiés** au moment de la demande, la suite du travail ne
+change pas la recette.
+
+```
+node tests/e2e/recette.mjs <fiche.json>
+```
+
+- **La lancer en arrière-plan** : l'humain répond quand il veut. La session continue autre chose ou finit son tour ;
+  elle ne reste pas à attendre au premier plan. Lui dire qu'une recette l'attend, avec son titre.
+- **La relancer avec la même fiche** ne crée pas d'autre recette : elle retrouve le verdict, même dans une autre session.
+  `--sans-attendre` rend la main tout de suite (verdict s'il est là, sinon code 2).
+- Code de sortie : `0` verdict reçu (bon **ou** à revoir : lire la sortie), `2` pas de verdict (pas encore, recette
+  supprimée ou périmée), `1` erreur. « banc en jeu non disponible » : pas de repli, le dire.
+
+**Après le verdict**
+
+1. **Recopier mot pour mot** dans l'issue le bloc encadré « à recopier » : ni résumé, ni reformulation.
+2. **« À PRÉCISER »** : un problème sans explication. Demander à l'humain ce qu'il a vu, sans deviner, puis ranger sa
+   réponse **mot pour mot** sur le point, et la recopier aussi dans l'issue :
+
+   ```
+   node tests/e2e/recette.mjs <fiche.json> --preciser 2 - <<'FIN'
+   (ses mots)
+   FIN
+   ```
+
+3. **À revoir** : corriger, mettre à jour la fiche (`version` au moins ; au besoin les points), puis relancer la commande :
+   la nouvelle recette remplace l'ancienne (même module, même issue). Pour redemander sans rien changer à la fiche :
+   `--nouvelle`.
 
 ### Échecs
 
