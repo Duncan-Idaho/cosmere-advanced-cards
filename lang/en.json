@@ -211,5 +211,12 @@
   "cosmere-advanced-cards.afflicted.warnings.noTarget": "Target a token first.",
   "cosmere-advanced-cards.afflicted.warnings.noHit": "No target was hit: a graze places nothing.",
   "cosmere-advanced-cards.afflicted.warnings.noFocus": "{name} does not have enough focus.",
-  "cosmere-advanced-cards.afflicted.warnings.noGm": "A GM must be connected to place a condition on a token you do not own."
+  "cosmere-advanced-cards.afflicted.warnings.noGm": "A GM must be connected to place a condition on a token you do not own.",
+  "cosmere-advanced-cards.settings.standUp.name": "Stand Up action",
+  "cosmere-advanced-cards.settings.standUp.hint": "Gives a Prone character the \"Stand Up\" free action, and removes it when they are no longer Prone.",
+  "cosmere-advanced-cards.standUp.action.name": "Stand Up",
+  "cosmere-advanced-cards.standUp.action.description": "<p>Stand up from Prone. Your speed is reduced by 5 feet until the start of your next turn.</p>",
+  "cosmere-advanced-cards.standUp.reminder": "{name} stands up: speed reduced by 5 feet until their next turn.",
+  "cosmere-advanced-cards.standUp.forbidden": "{name} cannot stand up: a condition forbids them to move.",
+  "cosmere-advanced-cards.standUp.cannotRemove": "Prone could not be removed from {name}: remove the effect by hand."
 }

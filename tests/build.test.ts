@@ -96,6 +96,7 @@ describe('module construit', () => {
       ],
       ['cosmere-advanced-cards', 'valuedConditions', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'raiseStakes', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'standUp', expect.objectContaining({ default: true })],
     ]);
     expect(ChatMessageStub.prototype.renderHTML).toBe(original);
     call('setup');
