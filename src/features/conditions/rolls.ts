@@ -1,7 +1,7 @@
 /** Ce que les états apportent à un jet (#66, #67) : ceux de l'acteur qui le lance et *Prone* sur ses cibles. */
 import { MODULE_ID } from '../../constants';
 import type { RollContext, RollItem, RollProvider, RollSource } from '../../roll-sources';
-import { inReach, type Placed } from '../stances/position-rules';
+import { inReach, placeOf, type Placed } from '../stances/position-rules';
 import { braceSources } from './brace';
 import { determinedSources } from './determined';
 import { exhaustedLevel, hasCondition } from './state';
@@ -66,14 +66,7 @@ function reachOf(item: RollItem | null | undefined): number {
 
 function place(token: TokenPlace): Placed | null {
   const grid = token.parent?.grid;
-  if (!grid) return null;
-  return {
-    x: token.x / grid.size,
-    y: token.y / grid.size,
-    z: token.elevation / grid.distance,
-    width: token.width,
-    height: token.height,
-  };
+  return grid ? placeOf(token, grid) : null;
 }
 
 /** Le jeton de l'attaquant sur la scène affichée : celui qui est contrôlé, sinon le premier. */

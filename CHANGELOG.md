@@ -1,5 +1,21 @@
 # Release notes / Notes de version
 
+## 0.5.2
+
+### English
+
+- *Flamestance* and *Windstance*: the free action reminder no longer goes missing after a move of several squares, or a
+  diagonal one. Distances are now read at the token's destination, not during its animation.
+- *Resuscitation* also works on a *Dead* target: on a success the character returns to life with the health restored and
+  without *Dead* (the fatal injury stays). The card recalls the time limit, which is not tracked.
+
+### Français
+
+- *Flamestance* et *Windstance* : le rappel de l'action gratuite ne manque plus après un déplacement de plusieurs cases,
+  ou en diagonale. Les distances sont lues à l'arrivée du jeton, et non pendant son animation.
+- *Resuscitation* vaut aussi sur une cible *Dead* : en cas de réussite, le personnage revient à la vie avec sa santé et
+  sans l'état *Dead* (la blessure mortelle reste). La carte rappelle le délai, qui n'est pas suivi.
+
 ## 0.5.1
 
 ### English

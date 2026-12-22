@@ -21,6 +21,27 @@ export interface Piece {
 /** La place d'un jeton, en cases. */
 export type Placed = Pick<Piece, 'x' | 'y' | 'z' | 'width' | 'height'>;
 
+interface TokenPosition {
+  x: number;
+  y: number;
+  elevation: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * La place d'un jeton sur la grille de sa scène : la mesure de toutes les règles de distance du module. Elle lit les
+ * données enregistrées (`_source`) : pendant l'animation d'un déplacement, `x` et `y` du document sont en route, et la
+ * règle doit juger l'arrivée (#114).
+ */
+export function placeOf(
+  token: TokenPosition & { _source?: TokenPosition },
+  grid: { size: number; distance: number },
+): Placed {
+  const { x, y, elevation, width, height } = token._source ?? token;
+  return { x: x / grid.size, y: y / grid.size, z: elevation / grid.distance, width, height };
+}
+
 /** Une case vide entre deux jetons compte 1 : à portée si l'écart reste sous la portée. */
 function gap(a: Placed, b: Placed): number {
   const axis = (from: number, size: number, to: number, otherSize: number) =>
