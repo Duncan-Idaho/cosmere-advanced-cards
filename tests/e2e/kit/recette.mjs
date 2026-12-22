@@ -108,7 +108,7 @@ export function compteRendu({ id, fiche, notes, verdict }) {
 /**
  * Demande (ou retrouve) une recette et attend son verdict. Voir l'en-tête du fichier pour les options de la commande.
  * @param {object|string|URL} [fiche] la fiche, ou le chemin de son fichier JSON ; sinon le premier argument de la commande
- * @param {object} o options de la mise en place (module, liens, modules, generation, mj, joueurs, preparer), et :
+ * @param {object} o options de la mise en place (module, liens, modules, modulesFacultatifs, generation, mj, joueurs, preparer), et :
  * @returns {Promise<{ code: number, recette: object|null }>} le code est aussi posé dans process.exitCode
  */
 export async function recette(fiche, o) {
@@ -127,7 +127,7 @@ export async function recette(fiche, o) {
 
 async function derouler(source, o, sortie) {
   const {
-    module, liens = [], modules = [], generation = '13', mj = 'Gamemaster', joueurs = ['Joueur'], preparer,
+    module, liens = [], modules = [], modulesFacultatifs = [], generation = '13', mj = 'Gamemaster', joueurs = ['Joueur'], preparer,
     env = process.env, fetch = globalThis.fetch, args = process.argv.slice(2),
     monde = preparerMonde, lireEntree = lireEntreeStandard,
     sondeMs, renouvelerMs, repriseMs = REPRISE_MS, injoignableMaxMs = INJOIGNABLE_MAX_MS, attenteS = ATTENTE_REQUETE_S,
@@ -187,7 +187,7 @@ async function derouler(source, o, sortie) {
       surPerte: (raison) => { if (!finie) sortie(`recette ${id} : bail perdu (${raison}), préparation abandonnée`); },
     });
     try {
-      await monde(banc.url, { module, modules, mj, joueurs, preparer, contexte: { fiche } });
+      await monde(banc.url, { module, modules, modulesFacultatifs, mj, joueurs, preparer, contexte: { fiche }, journal: sortie });
       finie = true;
       const prete = await appel(service, 'POST', chemin(id, '/prete'), undefined, DELAI_LIBERER_MS);
       if (prete.statut !== 200) throw new Error(`recette non prête (${prete.statut}) : ${prete.corps?.erreur ?? 'sans détail'}`);

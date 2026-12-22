@@ -32,7 +32,7 @@ export interface Recette {
 }
 
 export interface OptionsRecette
-  extends Pick<OptionsMiseEnPlace, 'module' | 'liens' | 'modules' | 'generation' | 'mj' | 'joueurs' | 'env'> {
+  extends Pick<OptionsMiseEnPlace, 'module' | 'liens' | 'modules' | 'modulesFacultatifs' | 'generation' | 'mj' | 'joueurs' | 'env'> {
   /** Prépare le monde (session MJ), une fois par recette. */
   preparer?: (page: Page, contexte: { url: string; fiche: Fiche }) => unknown;
   /** Arguments de la commande (ceux du processus par défaut). */
