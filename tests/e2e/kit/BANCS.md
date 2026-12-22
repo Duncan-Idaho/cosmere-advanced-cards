@@ -10,6 +10,21 @@ prête (système, modules du manifeste, contenu premium déjà en cache, monde o
 lance jamais Foundry lui-même. Sans service : « banc en jeu non disponible », et rien d'autre (pas de repli).
 Une demande déjà en file survit à un redémarrage du service : le client réessaie jusqu'à 2 min et garde son rang.
 
+### Version du système Cosmere
+
+Sans rien demander, l'instance a la version du système du service (celle que l'API du module vise aujourd'hui). Pour en
+essayer une autre (avant une migration, par exemple) :
+
+- `FOUNDRY_BANCS_SYSTEME=3.2.0` dans l'environnement du banc ou de la recette : la même suite, sans rien modifier ;
+- ou `systeme: '3.2.0'` dans les options de `miseEnPlace`, `recette` ou `reserver` (il l'emporte).
+
+La version est celle d'une publication du système (`3.2.0`, `prerelease-3.2.0`) ; pas une branche ni un clone local. Les
+modules officiels sont servis dans une version compatible avec elle quand il y en a une ; sinon ils manquent : les
+déclarer dans `modulesFacultatifs` s'ils ne servent qu'à quelques essais. Le premier banc d'une version attend son
+contenu (plusieurs minutes, jusqu'à une heure au pire) ; les suivants partent aussi vite que d'habitude. Vérifier la
+version en jeu si l'essai en dépend : `game.system.version`. Deux versions se comparent par deux lancements ; une recette
+par version se demande avec la même fiche (chacune a son verdict).
+
 ### Quand un essai e2e est justifié
 
 Un essai e2e coûte une place (un Foundry et un navigateur, de 0,5 à 2,5 Go selon le banc) et des secondes par geste. Il est justifié
@@ -435,7 +450,10 @@ node tests/e2e/recette.mjs <fiche.json>
    FIN
    ```
 
-3. **À revoir** : corriger, mettre à jour la fiche (`version` au moins ; au besoin les points), puis relancer la commande :
+3. **Remarques** : ce que l'humain a écrit sans en faire un problème, sur un point (même OK) ou sur l'ensemble, sort à
+   part. Un problème se corrige ; **une remarque est une idée à lui proposer, jamais une correction faite d'office**. Un
+   « Problème » dont le texte dit le contraire (« ça marche très bien ») se demande à l'humain avant de corriger.
+4. **À revoir** : corriger, mettre à jour la fiche (`version` au moins ; au besoin les points), puis relancer la commande :
    la nouvelle recette remplace l'ancienne (même module, même issue). Pour redemander sans rien changer à la fiche :
    `--nouvelle`.
 

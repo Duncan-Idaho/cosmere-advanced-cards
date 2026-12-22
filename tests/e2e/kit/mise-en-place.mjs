@@ -46,6 +46,7 @@ export async function preparerMonde(url, {
  * @param {string[]} [o.modulesFacultatifs] modules à activer s'ils le peuvent : inactifs, ils sont annoncés et le banc
  *   continue (un essai qui en dépend appelle exigerModule, de foundry.mjs)
  * @param {string|number} [o.generation] génération de Foundry
+ * @param {string} [o.systeme] version du système Cosmere ; sinon FOUNDRY_BANCS_SYSTEME, sinon celle du service
  * @param {string} [o.mj] utilisateur MJ du monde
  * @param {string[]} [o.joueurs] joueurs à créer s'ils n'existent pas
  * @param {(page, contexte: { url: string }) => Promise<void>} [o.preparer] prépare le monde (session MJ), une fois par banc
@@ -53,12 +54,12 @@ export async function preparerMonde(url, {
  * @param {object} [o.env] environnement, où sont posés FOUNDRY_BANCS_BAIL et FOUNDRY_BANCS_INSTANCE
  */
 export function miseEnPlace({
-  module, liens = [], modules = [], modulesFacultatifs = [], generation = '13', mj = 'Gamemaster', joueurs = ['Joueur'], preparer,
+  module, liens = [], modules = [], modulesFacultatifs = [], generation = '13', mj = 'Gamemaster', joueurs = ['Joueur'], preparer, systeme,
   journal = (ligne) => console.log(`[banc] ${ligne}`), env = process.env,
 }) {
   return async function globalSetup() {
     const banc = await reserver({
-      module, generation, env,
+      module, generation, env, systeme,
       liens: liens.map((l) => path.resolve(l)),
       surEtat: ({ etat, rang, nom }) => journal(`${nom} : ${etat}${rang ? ` (rang ${rang})` : ''}`),
       surPerte: (raison) => journal(`bail perdu (${raison}) : l'instance est arrêtée par le service`),
