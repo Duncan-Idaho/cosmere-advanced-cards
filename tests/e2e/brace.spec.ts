@@ -27,6 +27,7 @@ async function braceFromSheet(page: Page): Promise<string> {
     .poll(() => page.evaluate(() => game.messages.size as number))
     .toBeGreaterThan(before);
   await sheet.locator('[data-action="close"]').click();
+  await expect(sheet).toHaveCount(0);
   return page.evaluate(() =>
     game.messages.contents.map((m: any) => m.content as string).join('\n'),
   );

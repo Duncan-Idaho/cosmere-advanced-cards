@@ -86,7 +86,7 @@ async function resetWorld(start) {
   await ChatMessage.deleteDocuments([], { deleteAll: true });
 }
 
-/** Ce que la page garde en mémoire, comme après un chargement : dés, cibles, sélection, vue, barre latérale. */
+/** Ce que la page garde en mémoire, comme après un chargement : dés, cibles, sélection, fiches, vue, barre latérale. */
 function resetPage() {
   CONFIG.Dice.randomUniform = page.randomUniform;
   for (const token of [...game.user.targets]) token.setTarget?.(false, { releaseOthers: false });
@@ -94,9 +94,11 @@ function resetPage() {
   document.activeElement?.blur();
   ui.sidebar.changeTab('chat', 'primary');
   if (ui.sidebar.expanded !== page.expanded) ui.sidebar.toggleExpanded(page.expanded);
+  // Une fiche se rouvre sur son dernier onglet : la prochaine sera neuve.
+  for (const actor of game.actors) actor._sheet = null;
   if (!canvas.ready) return;
   canvas.tokens.releaseAll();
-  canvas.pan(canvas.scene.initial);
+  if (page.view) canvas.pan(page.view);
 }
 
 /** Appelée par le kit après chaque essai, dans chaque session : le MJ d'abord. */
@@ -120,5 +122,6 @@ Hooks.once('ready', () => {
     randomUniform: CONFIG.Dice.randomUniform,
     rollMode: game.settings.get('core', 'rollMode'),
     expanded: ui.sidebar.expanded,
+    view: canvas.ready ? { ...canvas.scene._viewPosition } : null,
   };
 });

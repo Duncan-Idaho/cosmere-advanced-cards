@@ -3,9 +3,12 @@ import type { Locator, Page } from '@playwright/test';
 import { expect } from './fixtures';
 import { WORLD } from './world';
 
-/** Le point de l'écran où se trouve le centre d'un jeton. */
+/** Le point de l'écran où se trouve le centre d'un jeton, une fois la vue immobile. */
 export const tokenPoint = (page: Page, name: string) =>
-  page.evaluate((name) => {
+  page.evaluate(async (name) => {
+    // Foundry recentre la vue du joueur sur son jeton, en l'animant.
+    const { CanvasAnimation } = foundry.canvas.animation;
+    await CanvasAnimation.getAnimation('canvas.animatePan')?.promise;
     const token = canvas.tokens.placeables.find((t: any) => t.name === name);
     const { x, y } = canvas.clientCoordinatesFromCanvas(token.center);
     return { x: x as number, y: y as number };
@@ -16,12 +19,14 @@ export const tokenPoint = (page: Page, name: string) =>
  * y voie un double clic : on le refait.
  */
 export async function openSheet(page: Page, name: string = WORLD.character): Promise<Locator> {
-  const { x, y } = await tokenPoint(page, name);
   const sheet = page.locator('.application.sheet.actor');
-  // Foundry ne voit le jeton survolé qu'après un mouvement de la souris.
-  await page.mouse.move(x, y, { steps: 5 });
   await expect(async () => {
-    if (!(await sheet.isVisible())) await page.mouse.dblclick(x, y);
+    if (!(await sheet.isVisible())) {
+      const { x, y } = await tokenPoint(page, name);
+      // Foundry ne voit le jeton survolé qu'après un mouvement de la souris.
+      await page.mouse.move(x, y, { steps: 5 });
+      await page.mouse.dblclick(x, y);
+    }
     await expect(sheet).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 60_000 });
   return sheet;
@@ -32,8 +37,15 @@ export const targetNames = (page: Page) =>
 
 /** Cible un jeton comme au clavier : souris dessus, touche T. */
 export async function target(page: Page, name: string): Promise<void> {
-  const { x, y } = await tokenPoint(page, name);
-  await page.mouse.move(x, y, { steps: 5 });
+  await expect(async () => {
+    const { x, y } = await tokenPoint(page, name);
+    // De hors du jeton : Foundry ne voit que l'entrée du pointeur.
+    await page.mouse.move(x, y - 150);
+    await page.mouse.move(x, y, { steps: 5 });
+    await page.waitForFunction((name) => canvas.tokens.hover?.name === name, name, {
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 30_000 });
   await page.keyboard.press('t');
   await expect.poll(() => targetNames(page)).toEqual([name]);
 }
