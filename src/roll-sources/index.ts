@@ -1,5 +1,6 @@
 /** Branche les sources des jets sur les hooks du système. Une erreur est journalisée et n'empêche pas le jet. */
 import { logFeatureError } from '../features/log';
+import { raisesStakes } from './stakes';
 import {
   onPreAttackDialog,
   onPreRoll,
@@ -12,6 +13,7 @@ import {
 } from './rolls';
 
 export { installPenaltyFloor } from './penalty';
+export { addStakesRule, type StakesRule } from './stakes';
 export { showSources, type SourcesMessage } from './card';
 export {
   addRollProvider,
@@ -66,7 +68,16 @@ export function registerRollSources(): void {
   hooks.on(
     'cosmere-rpg.preAttackRollConfiguration',
     guarded((options: AttackOptions, item: Source) => {
+      // La fenêtre reprend `options.skillTest.plotDie` (`item.ts:1120`).
+      if (raisesStakes(item)) (options.skillTest ??= {}).plotDie = true;
       onPreAttackDialog(options, item, options.actor ?? item.actor ?? null);
+    }),
+  );
+  hooks.on(
+    'cosmere-rpg.preItemRollConfiguration',
+    guarded((config: { plotDie?: boolean }, item: unknown) => {
+      // La fenêtre d'un test sans dégâts reprend `config.plotDie` (`dice/index.ts:138`).
+      if (raisesStakes(item)) config.plotDie = true;
     }),
   );
   hooks.on('renderApplicationV2', guarded(onRenderDialog));

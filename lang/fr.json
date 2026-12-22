@@ -109,6 +109,8 @@
   "cosmere-advanced-cards.stances.positions.windstance": "{name} : l'action gratuite de Windstance semble disponible (au moins deux ennemis à portée).",
   "cosmere-advanced-cards.stances.positions.stonestance": "Stonestance de {guard} : l'attaque de {attacker} contre {allies} semble coûter un surcoût. Rien n'est décompté.",
   "cosmere-advanced-cards.stances.positions.stonestanceCounted": "Stonestance de {guard} : l'attaque de {attacker} contre {allies} coûte 1 action de plus, décomptée par Advanced Encounters.",
+  "cosmere-advanced-cards.settings.raiseStakes.name": "Cheap Shot : relever les enjeux",
+  "cosmere-advanced-cards.settings.raiseStakes.hint": "La fenêtre de jet de Cheap Shot s'ouvre avec « Relever les enjeux » coché ; on peut toujours le décocher.",
   "cosmere-advanced-cards.settings.offhandStrike.name": "Strike en main secondaire : coût en focus",
   "cosmere-advanced-cards.settings.offhandStrike.hint": "Une Strike avec l'arme tenue en main secondaire coûte 2 focus, 1 avec le trait Offhand actif : le coût est ajouté par défaut à la fenêtre de consommation du système, où il peut être changé ou décoché.",
   "cosmere-advanced-cards.settings.dialogRollMode.name": "Fenêtre de jet : mode de jet du chat",
