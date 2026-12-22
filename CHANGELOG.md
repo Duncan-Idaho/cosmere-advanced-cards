@@ -1,5 +1,22 @@
 # Release notes / Notes de version
 
+## 0.5.5
+
+### English
+
+- The card of a power whose text announces *Afflicted* gets a button that places the condition, with its amount and
+  type, on the targets hit (or the targeted tokens when there is no attack). Nothing is placed without a click. Ranks and
+  surge modifiers are computed, a missing type is asked, and an option paid with 1 focus debits it. Setting *Afflicted
+  button on power cards* (default: on). After updating, restart the world: the module now uses a socket.
+
+### Français
+
+- La carte d'un pouvoir dont le texte annonce *Afflicted* porte un bouton qui pose l'état, avec son montant et son type,
+  sur les cibles touchées (ou les jetons visés quand il n'y a pas d'attaque). Rien n'est posé sans clic. Rangs et
+  modificateurs de surge sont calculés, un type absent est demandé, et une option à 1 focus le débite. Réglage « Bouton
+  Afflicted sur les cartes de pouvoir » (défaut : activé). Après la mise à jour, relancer le monde : le module utilise
+  désormais un canal réseau.
+
 ## 0.5.4
 
 ### English

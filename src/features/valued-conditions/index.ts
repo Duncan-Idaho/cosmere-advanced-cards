@@ -11,6 +11,7 @@ import {
   isValuedStatus,
   type EffectText,
   type Input,
+  type ValuedEffect,
   type ValuedStatus,
 } from './effect';
 
@@ -50,11 +51,28 @@ interface CosmereConfig {
 
 const config = () => (CONFIG as unknown as { COSMERE: CosmereConfig }).COSMERE;
 
-const effectText: EffectText = {
+export const effectText: EffectText = {
   status: (status) => game.i18n!.localize(config().statuses[status]!.label),
   attribute: (id) => game.i18n!.localize(config().attributes[id]!.label),
   icon: (status) => config().statuses[status]!.icon,
 };
+
+/** Pose l'effet d'un état à valeur sur l'acteur : la saisie à la main et la carte d'un pouvoir (#126) passent ici. */
+export async function placeEffect(
+  actor: Pick<ValuedActor, 'createEmbeddedDocuments'>,
+  effect: ValuedEffect,
+  { overlay = false } = {},
+): Promise<void> {
+  const overlaid = overlay ? { core: { overlay: true } } : {};
+  // Le système 3.1.2 lit `this.id.startsWith` dès la création d'un effet à un seul état
+  // (`documents/active-effect.ts:27`) : sans identifiant, la création échoue.
+  const data = {
+    ...effect,
+    _id: foundry.utils.randomID(),
+    flags: { ...effect.flags, ...overlaid },
+  };
+  await actor.createEmbeddedDocuments('ActiveEffect', [data], { keepId: true });
+}
 
 /** Une seule fenêtre à la fois par acteur et par état. */
 const open = new Set<string>();
@@ -92,15 +110,7 @@ export async function manage(
       }
       const effect = buildEffect(status, choice.input, effectText);
       if (effect) {
-        const overlaid = overlay ? { core: { overlay: true } } : {};
-        // Le système 3.1.2 lit `this.id.startsWith` dès la création d'un effet à un seul état
-        // (`documents/active-effect.ts:27`) : sans identifiant, la création échoue.
-        const data = {
-          ...effect,
-          _id: foundry.utils.randomID(),
-          flags: { ...effect.flags, ...overlaid },
-        };
-        await actor.createEmbeddedDocuments('ActiveEffect', [data], { keepId: true });
+        await placeEffect(actor, effect, { overlay });
         return;
       }
       // La fenêtre revient avec la saisie, pour la corriger.

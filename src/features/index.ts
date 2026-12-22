@@ -1,3 +1,4 @@
+import * as afflicted from './afflicted';
 import * as conditions from './conditions';
 import * as dialogRollMode from './dialog-roll-mode';
 import * as expandTargets from './expand-targets';
@@ -46,6 +47,7 @@ export const features: FeatureRegistry = {
   offhandStrike,
   dialogRollMode,
   stanceReactions,
+  afflicted,
   zeroHealth,
   surprisedWeapons,
   valuedConditions,
