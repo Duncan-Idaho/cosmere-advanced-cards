@@ -1,4 +1,5 @@
 dist
+tests/e2e/kit
 .cache
 test-results
 playwright-report

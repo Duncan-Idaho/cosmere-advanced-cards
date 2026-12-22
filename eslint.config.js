@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/', '.cache/', 'test-results/', 'playwright-report/'] },
+  { ignores: ['dist/', '.cache/', 'test-results/', 'playwright-report/', 'tests/e2e/kit/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   // Les globales de la page Foundry ne sont pas typées dans le banc e2e (tests/e2e/globals.d.ts).
