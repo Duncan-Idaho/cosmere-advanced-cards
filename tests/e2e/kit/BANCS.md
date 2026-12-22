@@ -2,7 +2,8 @@
 
 Kit de banc, version dans `VERSION` (à côté de ce guide). Les fichiers du kit se copient tels quels dans le module,
 dans un dossier à lui (par exemple `tests/e2e/kit/`) ; on ne les modifie pas : un écart se corrige dans la source du
-kit, puis le kit est rediffusé.
+kit, puis le kit est rediffusé. Exclure du lint et du formatage du module ce dossier **et la copie de `repos.mjs`** dans
+le module d'essai (« Attente de repos ») : reformatés, ils ne sont plus des copies.
 
 Les essais e2e passent par le **service de bancs** du poste : il tient la file d'attente, lance une instance Foundry
 prête (système, modules du manifeste, contenu premium déjà en cache, monde ouvert), la suit et la nettoie. Le module ne
@@ -38,6 +39,8 @@ export default defineConfig({
   reporter: [['list'], ['./tests/e2e/kit/reporter.mjs']],
   // Traces gardées seulement pour un essai en échec.
   use: {
+    // Un clic bloqué échoue vite, au lieu de tenir la place jusqu'à la limite de l'essai.
+    actionTimeout: 15_000,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     // La carte graphique du poste, pour le canevas (voir « Le canevas sur la carte graphique »).
@@ -71,6 +74,12 @@ export default miseEnPlace({
 });
 ```
 
+Avec le canevas (`creerFixtures({ canvas: true })`), Foundry mesure aussi un coût de déplacement, qu'une session sans
+canevas ne voit pas : un essai peut changer de résultat en passant de l'un à l'autre.
+
+Un gestionnaire peut rester en attente pendant `preparer` (le dialogue d'accueil d'un module, par exemple) : le repos ne
+vient alors jamais. `oublierAttentes(page)` avant le geste à suivre.
+
 **Contrôler ce qui est vraiment actif, dans `preparer`.**
 
 - Un dossier lié prend la place du module installé de même identifiant dans l'instance (la doublure d'un module payant,
@@ -103,6 +112,16 @@ export { marquer } from './kit/foundry.mjs';
   le banc. Un banc tué sans teardown : le bail expire seul après 60 s et le service arrête l'instance.
 - **Worker** (une fois) : `mj` puis `joueur` se connectent, chacun dans son contexte de navigateur. Jamais une
   connexion par essai.
+- **Une session de plus** (un second joueur, par exemple) : `ouvrirSession(utilisateur)`, fixture de worker. Elle est
+  ouverte à la première demande, gardée jusqu'à la fin du worker, et remise à zéro après chaque essai comme `mj` et
+  `joueur`. L'utilisateur est à créer par la mise en place (`joueurs: ['Joueur', 'Témoin']`) :
+
+  ```js
+  export const test = creerFixtures({ moduleEssai: 'mon-module-essais' }).extend({
+    temoin: [async ({ ouvrirSession }, use) => { await use(await ouvrirSession('Témoin')); }, { scope: 'worker' }],
+  });
+  ```
+
 - **Essai** : utilise `mj.page` et `joueur.page`, marque ce qu'il crée, puis la remise à zéro passe.
 
 ### Remise à zéro par l'API
@@ -113,7 +132,8 @@ si l'essai porte justement sur eux) :
 - chaque document créé par un essai porte sa marque : `Actor.create(marquer({ name, type }, marque))` (drapeau
   `flags.world.banc`) ; jetons et objets embarqués aussi. Marquer `prototypeToken` (`prototypeToken: { flags }`) suffit
   pour tous les jetons de l'acteur : un jeton reprend les drapeaux de son prototype ;
-- après chaque essai, la fixture automatique, dans **chaque session ouverte**, ferme les fenêtres, appelle
+- après chaque essai, la fixture automatique, dans **chaque session ouverte**, ferme les fenêtres
+  (et attend la fin des rendus et des fermetures en cours), appelle
   `game.modules.get(<module d'essai>).api.remiseAZero()` si le module d'essai l'expose (état propre au module : ce
   qu'il garde hors des documents) et vide les notifications ; chez le MJ, elle supprime aussi tous les documents
   marqués et ferme tous les combats (`toutSupprimer`, par défaut `['combats']`) ;
@@ -122,6 +142,7 @@ si l'essai porte justement sur eux) :
   dit une fois dans sa sortie ; chez le MJ, il fait échouer l'essai ;
 - les messages de chat créés par le système ne portent pas la marque : si les essais en produisent,
   `toutSupprimer: ['combats', 'messages']` ;
+- un monde préparé avec un combat à garder : `toutSupprimer: []`, et le module d'essai remet ce combat au départ ;
 - un réglage changé par l'essai passe par `reglages.poser('mon-module.cle', valeur)` : remis à sa valeur d'avant.
 
 ```js
@@ -136,8 +157,9 @@ test('la fiche affiche le bouton', async ({ mj, joueur, marque, reglages }) => {
 });
 ```
 
-Dans un module en TypeScript, `fixtures.d.mts`, `foundry.d.mts` et `mise-en-place.d.mts` (même dossier) typent ces
-trois fichiers : ni retypage, ni `allowJs`.
+Dans un module en TypeScript, `client.d.mts`, `fixtures.d.mts`, `foundry.d.mts` et `mise-en-place.d.mts` (même dossier)
+typent ces quatre fichiers : ni retypage, ni `allowJs`. `creerFixtures` garde les fixtures de Playwright (`browser`,
+`page`, `baseURL`…).
 
 `mj.erreurs` et `joueur.erreurs` (console et page) **s'accumulent pendant tout le worker**. Pour contrôler les erreurs à
 chaque essai, retenir l'indice déjà contrôlé :
@@ -154,6 +176,66 @@ export function nouvellesErreurs(session) {
 La marque ne sert qu'à la **présence** : la remise à zéro supprime tout document qui en porte une. Quand les documents
 sont créés dans des aides qui tournent dans la page, une marque constante suffit ; la marque propre à l'essai
 (`marque`) n'est utile que pour distinguer des essais.
+
+**Documents gardés et modifiés par les essais.** La marque ne rend pas son état à un document préparé (un personnage
+commun, son jeton) qu'un essai modifie. Le module d'essai en garde un **relevé de départ**, pris à la fin de `preparer`,
+et `remiseAZero()` le restaure :
+
+```js
+// module d'essai ; le relevé est dans un réglage du monde : il survit à un rechargement
+const CHAMPS = ['name', 'system', 'flags', 'ownership'];
+const choisir = (donnees) => Object.fromEntries(CHAMPS.map((c) => [c, donnees[c]]));
+const pareil = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+Hooks.once('init', () => {
+  game.settings.register('mon-module-essais', 'depart', { scope: 'world', config: false, type: Object, default: {} });
+  game.modules.get('mon-module-essais').api = { relever, remiseAZero };
+});
+
+async function relever() {   // appelée à la fin de `preparer`
+  await game.settings.set('mon-module-essais', 'depart', { acteurs: game.actors.map((a) => a.toObject()) });
+}
+
+async function remiseAZero() {
+  if (!game.user.isGM) return;
+  for (const depart of game.settings.get('mon-module-essais', 'depart').acteurs ?? []) {
+    const acteur = game.actors.get(depart._id);
+    if (!acteur) continue;
+    const connus = new Set(depart.items.map((i) => i._id));
+    const ajoutes = acteur.items.filter((i) => !connus.has(i.id)).map((i) => i.id);
+    if (ajoutes.length) await acteur.deleteEmbeddedDocuments('Item', ajoutes);
+    // Seulement s'il a changé ; `recursive: false` retire aussi les clés ajoutées.
+    if (!pareil(choisir(acteur.toObject()), choisir(depart))) await acteur.update(choisir(depart), { recursive: false });
+  }
+}
+```
+
+De même pour ce que les essais changent d'autre : objets modifiés ou supprimés, effets, jetons (position, disposition),
+réglages du module, pause.
+
+**Ce qui reste dans les pages.** Elles ne sont pas rechargées : une fonction remplacée (`Math.random`, une méthode
+doublée) ou un gestionnaire de hook retiré par un essai le reste pour les suivants. L'état en mémoire des modules tiers reste aussi (un tiroir ouvert, un jeton pris) : `remiseAZero()` le remet. L'essai
+remet ce qu'il a remplacé dans un `finally` (ou une fixture), ou recharge la page (`page.reload()` puis `attendrePret(page)`). `repos.mjs` enveloppe les gestionnaires :
+pour en reconnaître un dans `Hooks.events`, la fonction d'origine est sous `Symbol.for('banc.repos.origine')` :
+
+```js
+const ORIGINE = Symbol.for('banc.repos.origine');
+const inscrit = Hooks.events.updateActor.find(({ fn }) => String(fn[ORIGINE] ?? fn).includes('monGeste'));
+```
+
+**Un essai « sans le MJ »** (ou sans un joueur) ne ferme jamais le contexte d'une session de worker : les essais suivants
+s'en servent. Envoyer sa page ailleurs, puis la ramener avant la fin de l'essai, même en échec :
+
+```js
+await mj.page.goto('about:blank');
+try {
+  await joueur.page.waitForFunction((nom) => !game.users.getName(nom).active, mj.utilisateur);
+  // ... l'essai, chez le joueur
+} finally {
+  await mj.page.goto('/game');
+  await attendrePret(mj.page);
+}
+```
 
 ### Liste de modules variable
 
@@ -174,13 +256,21 @@ du temps. On attend un **état** : assertion qui réessaie (`expect(...).toBeVis
 
 Un banc qui va plus vite découvre des courses. Les cas connus :
 
-- infobulle : Foundry l'active 500 ms après l'entrée du pointeur ; refaire le survol jusqu'à voir le texte ;
-- centrage de la vue : attendre la fin de l'animation (`CanvasAnimation.getAnimation('canvas.animatePan')`) ;
+- infobulle : Foundry l'active 500 ms après l'entrée du pointeur ; refaire le survol jusqu'à voir le texte. Inactif,
+  `#tooltip` garde son dernier texte : attendre un texte qui **change** entre les deux états, ou l'infobulle active
+  (`#tooltip.active`), sinon l'essai réussit sur l'ancienne ;
+- centrage de la vue : attendre la fin de l'animation (`CanvasAnimation.getAnimation('canvas.animatePan')`). La vue d'un
+  joueur se recentre d'elle-même sur son jeton : attendre **juste avant** de calculer le point à cliquer, et recalculer ce
+  point à chaque tentative ;
+- jeton animé (avec le canevas) : un geste fait avant la fin de son déplacement part d'une position intermédiaire ;
+  attendre `token.movementAnimationPromise` ;
 - glissé de jeton : venir de hors du jeton, attendre son aperçu, redonner le dernier mouvement (Foundry ignore celui
   qui suit le précédent de trop près) ;
 - délai mesuré par `Date.now()` : avancer l'horloge du client plutôt que d'attendre ;
 - dialogue : il se ferme en s'animant ; attendre sa disparition avant de rouvrir le même, sinon l'essai répond à
-  l'ancien ;
+  l'ancien. Une fiche aussi : en train de se fermer, elle compte encore comme visible ;
+- fiche rouverte : elle revient sur son dernier onglet. Pour une fiche neuve, `actor._sheet = null` une fois l'ancienne
+  fermée (dans `remiseAZero()`, par exemple), ou choisir l'onglet dans l'essai ;
 - « rien ne se passe » : attendre le repos de la page (ci-dessous).
 
 ### Attente de repos
@@ -219,6 +309,18 @@ await expect(bouton).toHaveCount(0);        // puis « rien d'autre ne s'est pas
   ouvert (la page est « au repos » pendant qu'il attend sa réponse) ; ce qu'un autre client fait en recevant le
   changement : attendre d'abord la page qui a fait le geste, puis celle qui observe.
 
+**Minuterie du module** (`setTimeout`, `debounce`), que le repos ne suit pas : après le repos, une minuterie un peu plus
+longue posée **dans la même page** (elle finit donc après celle du module, même sur un poste chargé), puis un second repos
+pour ce que celle du module a lancé :
+
+```js
+export async function attendreMinuterie(page, delaiDuModule) {
+  expect(await attendreRepos(page)).toBe(true);
+  await page.evaluate((ms) => new Promise((r) => setTimeout(r, ms)), delaiDuModule + 50);
+  expect(await attendreRepos(page)).toBe(true);
+}
+```
+
 ### Essais en série dans un monde
 
 Un banc = un monde = `workers: 1`. Un long banc peut se jouer en deux moitiés simultanées
@@ -248,4 +350,6 @@ Pendant qu'il tourne, le banc envoie son avancement (le reporter du kit). Avec l
   `npx playwright show-trace test-results/<essai>/trace.zip`.
 - « banc en jeu non disponible » : variables absentes, jeton refusé ou service arrêté ; rien à corriger dans le
   module.
-- « modules toujours inactifs » : dépendance absente du manifeste ou compatibilité de Foundry.
+- « lancement du banc … en échec » : l'erreur du lanceur, sans chemin du poste (`<instances>` : le dossier des instances de
+  test). Le détail complet est dans le journal du service.
+- « modules toujours inactifs » : le message dit la version ou la dépendance exigée ; sinon, compatibilité avec Foundry.

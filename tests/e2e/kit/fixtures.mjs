@@ -1,6 +1,8 @@
 // Kit de banc (version : fichier VERSION) : fixtures Playwright communes.
 //
 // - `mj` et `joueur` : sessions connectées une fois par worker (le MJ d'abord), jamais par essai.
+// - `ouvrirSession(utilisateur)` : une session de plus pour le worker (un second joueur, par exemple), remise à zéro
+//   comme les deux autres.
 // - `marque` : la marque de l'essai, à poser sur chaque document qu'il crée (marquer(donnees, marque)).
 // - `reglages.poser('module.cle', valeur)` : réglage remis à sa valeur d'avant à la fin de l'essai.
 // - remise à zéro automatique après chaque essai, par l'API : remise du module d'essai (dans chaque session), documents
@@ -38,8 +40,8 @@ export function creerFixtures({ mj = 'Gamemaster', joueur = 'Joueur', canvas = f
     dits.add(ligne);
     console.warn(ligne);
   };
-  const ouvrir = async (navigateur, utilisateur) => {
-    const session = await connecter(navigateur, adresseInstance(), utilisateur, { canvas });
+  const ouvrir = async (navigateur, utilisateur, options) => {
+    const session = await connecter(navigateur, adresseInstance(), utilisateur, { canvas, ...options });
     sessions.add(session);
     return session;
   };
@@ -61,6 +63,22 @@ export function creerFixtures({ mj = 'Gamemaster', joueur = 'Joueur', canvas = f
       const session = await ouvrir(browser, joueur);
       await use(session);
       await fermer(session);
+    }, { scope: 'worker' }],
+
+    // Fabrique : une session par utilisateur, ouverte à la première demande et gardée jusqu'à la fin du worker.
+    // eslint-disable-next-line no-unused-vars -- dépendance d'ordre seulement (le MJ d'abord)
+    ouvrirSession: [async ({ browser, mj: _mj }, use) => {
+      const ouvertes = new Map();
+      await use((utilisateur, options) => {
+        if (!ouvertes.has(utilisateur)) {
+          const ouverture = ouvrir(browser, utilisateur, options);
+          ouvertes.set(utilisateur, ouverture);
+          // Une connexion manquée se retente à la demande suivante.
+          ouverture.catch(() => ouvertes.delete(utilisateur));
+        }
+        return ouvertes.get(utilisateur);
+      });
+      for (const ouverture of ouvertes.values()) await fermer(await ouverture.catch(() => null));
     }, { scope: 'worker' }],
 
     // eslint-disable-next-line no-empty-pattern -- Playwright exige un motif d'objet
