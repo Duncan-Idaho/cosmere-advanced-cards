@@ -56,6 +56,11 @@ A personal module, shared publicly in case it helps someone else. It is written 
     distance decide, and a description that only mentions a range gets a note only. Hidden tokens never count;
   - *Focused*: an action that costs focus costs 1 less, never below 0, on top of *Vigilant Stance* and the off-hand
     cost. The consumption window says why; when you choose the amount, enter the reduced one.
+- **Conditions with a value** (on by default): placing *Afflicted* (damage and type), *Enhanced* or *Diminished*
+  (amount and attribute) or *Depleted* (power) by hand, from the actor sheet or the token HUD, asks for the value.
+  Clicking an active one adds another or removes the checked ones. *Enhanced* and *Diminished* change the attribute
+  bonus; with the Advanced Encounters fork, *Afflicted* damage is taken at the end of the turn; *Depleted* has no
+  automated effect yet. Actions, items, macros and other modules apply conditions as before.
 - **Stance position reminders** (on by default, part of *Stances*): in combat, Flamestance and Windstance remind the
   player and the GM of the free action when token positions seem to allow it, once per round. When an enemy in reach of a
   character in Stonestance attacks one of their allies, the GM and the attacker are told about the surcharge. Reach is

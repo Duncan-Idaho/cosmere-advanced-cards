@@ -186,5 +186,18 @@
   "cosmere-advanced-cards.brace.side": "{name}: disadvantage only if the attack comes from the other side of the cover; remove it otherwise.",
   "cosmere-advanced-cards.brace.some": "{name}: only some targets are braced; add the disadvantage depending on the target (and the side of the cover).",
   "cosmere-advanced-cards.brace.coverRequired": "{name} braces: cover within 5 feet is required. Attacking or moving ends the effect.",
-  "cosmere-advanced-cards.brace.pronePermitted": "{name} braces without cover (Prone). Attacking or moving ends the effect."
+  "cosmere-advanced-cards.brace.pronePermitted": "{name} braces without cover (Prone). Attacking or moving ends the effect.",
+  "cosmere-advanced-cards.settings.valuedConditions.name": "Conditions with a value",
+  "cosmere-advanced-cards.settings.valuedConditions.hint": "Clicking Afflicted, Enhanced, Diminished or Depleted on the actor sheet or the token HUD asks for the value the rules write in brackets, and lets you add several or remove them.",
+  "cosmere-advanced-cards.valuedConditions.title": "{condition}: {actor}",
+  "cosmere-advanced-cards.valuedConditions.current": "Current",
+  "cosmere-advanced-cards.valuedConditions.damage": "Damage",
+  "cosmere-advanced-cards.valuedConditions.damageType": "Damage type",
+  "cosmere-advanced-cards.valuedConditions.amount": "Amount",
+  "cosmere-advanced-cards.valuedConditions.attribute": "Attribute",
+  "cosmere-advanced-cards.valuedConditions.power": "Power",
+  "cosmere-advanced-cards.valuedConditions.add": "Add",
+  "cosmere-advanced-cards.valuedConditions.remove": "Remove checked",
+  "cosmere-advanced-cards.valuedConditions.cancel": "Cancel",
+  "cosmere-advanced-cards.valuedConditions.invalid": "Enter a valid value (damage such as 1d4, 2d6+1 or 3)."
 }
