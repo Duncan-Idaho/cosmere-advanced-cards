@@ -417,6 +417,21 @@ describe('Resuscitation', () => {
     expect(roll.options.cacResuscitation).toEqual({ dc: 25 });
   });
 
+  it('vaut aussi sur une cible morte, et le jet le retient', () => {
+    healer.items.push(talent);
+    ally.statuses.clear();
+    ally.statuses.add('dead');
+    targets.add({ actor: ally });
+    expect(cost()!.preset).toEqual({ index: 0, amount: 3 });
+    const roll = {
+      terms: [{ number: 1, modifiers: [] }],
+      options: {} as Record<string, unknown>,
+      evaluate: vi.fn(),
+    };
+    penalizeSelfTreatment(roll as never, field as never);
+    expect(roll.options.cacResuscitation).toEqual({ dc: 25, dead: true });
+  });
+
   it.each([
     ['sans le talent', () => healer.items.splice(0)],
     ['cible consciente', () => ally.statuses.delete('unconscious')],

@@ -111,9 +111,12 @@ A personal module, shared publicly in case it helps someone else. It is written 
     On a failed test the button is greyed out and marked *Failure*, but still heals: the GM can override the test.
   - the same button for the **Field Medicine** talent: one roll of the target's recovery die, plus the ranks in
     Medicine on a success.
-    With the **Resuscitation** talent, using it on an Unconscious target (targeted token) costs 3 focus, raises the DC
-    by 5 for each injury beyond the first, and the button then accepts the Unconscious target (on a failure it
-    heals nothing). Without the talent, Unconscious targets are still refused.
+    With the **Resuscitation** talent, using it on an Unconscious or *Dead* target (targeted token) costs 3 focus,
+    raises the DC by 5 for each injury beyond the first, and the button then accepts that target (on a failure nothing
+    changes). On a success a dead character returns to life: *Dead* is removed (the fatal injury stays on the sheet),
+    the combatant is no longer defeated, and the health is restored. The rule only allows it within as many rounds of
+    the death as ranks in Medicine: the module does not track this, the card recalls it. Without the talent,
+    Unconscious targets are still refused.
 
   Like the system's own buttons, the healing button applies to the tokens chosen by the system setting (by default the
   selected ones): the player who clicks must own the character healed, otherwise the GM clicks.

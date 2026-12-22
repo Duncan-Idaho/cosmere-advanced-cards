@@ -2,6 +2,7 @@
 // jeton, le bouton de la carte. L'allié appartient au joueur, comme le demandent la sélection et les boutons du système.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { settled } from './foundry';
 import { openChat, openSheet, target, tokenPoint } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
@@ -212,6 +213,76 @@ test('Resuscitation : Field Medicine sur une cible Unconscious coûte 3 focus et
 
   await expect.poll(async () => (await state(gm.page, ALLY)).health).toBeGreaterThan(1);
 });
+
+/** Le personnage meurt d'une blessure mortelle : l'état *Dead* sur l'objet, l'icône du Vaincu, le combattant marqué. */
+const kill = (gm: Page) =>
+  gm.evaluate(async (name) => {
+    const actor = game.actors.getName(name);
+    await actor.createEmbeddedDocuments('Item', [
+      {
+        name: 'Blessure mortelle d’essai',
+        type: 'injury',
+        system: { type: 'death' },
+        effects: [{ name: 'Dead', statuses: ['dead'], transfer: true }],
+      },
+    ]);
+    await actor.toggleStatusEffect('dead', { active: true });
+    await actor.update({ 'system.resources.hea.value': 0 });
+    const scene = game.scenes.active;
+    const combat = await (globalThis as any).Combat.create({ scene: scene.id });
+    const token = scene.tokens.getName(name);
+    await combat.createEmbeddedDocuments('Combatant', [
+      { tokenId: token.id, sceneId: scene.id, actorId: token.actorId, defeated: true },
+    ]);
+    await combat.activate();
+  }, ALLY);
+
+const fate = (page: Page) =>
+  page.evaluate((name) => {
+    const actor = game.actors.getName(name);
+    return {
+      dead: actor.statuses.has('dead') as boolean,
+      health: actor.system.resources.hea.value as number,
+      injuries: actor.items.filter((item: any) => item.type === 'injury').length as number,
+      defeated: game.combats.contents[0].combatants.contents[0].defeated as boolean,
+    };
+  }, ALLY);
+
+for (const [outcome, modifier] of [
+  ['réussie', 20],
+  ['manquée', -20],
+] as const) {
+  test(`Resuscitation ${outcome} sur une cible Dead`, async ({ gm, player }) => {
+    await prepare(gm.page);
+    await addFromPack(player.page, 'cosmere-rpg.heroic-paths', 'Aanofomkj7Z5WO9E');
+    await addFromPack(player.page, 'cosmere-rpg.heroic-paths', '6SEpc8Q7UTNQvthy');
+    await expect.poll(() => actionNames(player.page)).toContain('Field Medicine');
+    await kill(gm.page);
+
+    await target(player.page, ALLY);
+    const messageId = await useFromSheet(player.page, 'Field Medicine', modifier);
+    await expect.poll(() => state(gm.page, WORLD.character)).toMatchObject({ focus: 1 });
+    await openChat(player.page);
+    const card = player.page.locator(`#chat [data-message-id="${messageId}"]`);
+    // Le délai depuis la mort n'est pas suivi : la carte le rappelle.
+    await expect(card.locator('.cac-heal-delay')).toContainText(String(RANK));
+    await healFromCard(player.page, messageId, ALLY);
+
+    if (modifier < 0) {
+      await settled(player.page, gm.page);
+      expect(await fate(gm.page)).toEqual({ dead: true, health: 0, injuries: 1, defeated: true });
+      return;
+    }
+    await expect
+      .poll(() => fate(gm.page))
+      .toMatchObject({
+        dead: false,
+        injuries: 1,
+        defeated: false,
+      });
+    expect((await fate(gm.page)).health).toBeGreaterThan(0);
+  });
+}
 
 test('sans rang en Médecine, la fiche ne propose pas « Soigner »', async ({ gm, player }) => {
   const setRank = (rank: number) =>

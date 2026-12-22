@@ -1,7 +1,16 @@
 /** Le bouton de soin des cartes de « Soigner » et de *Field Medicine*. */
 import { MODULE_ID } from '../../constants';
 import { applyTargets, recoveryFormula, succeeds, type HealKind } from './rules';
-import { healKind, medicineRank, SYSTEM_ID, type SystemActor, type SystemItem } from './system';
+import { revive } from '../zero-health/defeat';
+import type { FallActor } from '../zero-health/system';
+import {
+  healKind,
+  medicineRank,
+  SYSTEM_ID,
+  type Resuscitation,
+  type SystemActor,
+  type SystemItem,
+} from './system';
 
 export interface HealMessage {
   id: string | null;
@@ -10,7 +19,7 @@ export interface HealMessage {
   itemSource: SystemItem | null;
   rolls: readonly {
     total?: number;
-    options: { cacSelf?: boolean; cacResuscitation?: { dc: number }; damageType?: string };
+    options: { cacSelf?: boolean; cacResuscitation?: Resuscitation; damageType?: string };
   }[];
   getFlag(scope: string, key: string): unknown;
   setFlag(scope: string, key: string, value: unknown): Promise<unknown>;
@@ -19,8 +28,10 @@ export interface HealMessage {
 interface Heal {
   kind: HealKind;
   success: boolean;
-  /** *Resuscitation* : le test visait une cible *Unconscious*, avec ce DD. */
+  /** *Resuscitation* : le test visait une cible *Unconscious* ou *Dead*. */
   resuscitation: boolean;
+  /** Une de ces cibles était morte : le délai depuis la mort est à vérifier. */
+  dead: boolean;
   /** Le test avait le désavantage de qui se soigne. */
   self: boolean;
   healer: SystemActor;
@@ -48,6 +59,7 @@ function healOf(message: HealMessage): Heal | null {
     kind,
     success: succeeds(roll.total, dc),
     resuscitation: dc !== undefined,
+    dead: !!roll.options.cacResuscitation?.dead,
     self: !!roll.options.cacSelf,
     healer,
     item,
@@ -92,6 +104,10 @@ async function heal(message: HealMessage, heal: Heal, actor: SystemActor): Promi
       : heal.resuscitation && !heal.success
         ? 0
         : await fieldAmount(message, heal, actor);
+  // *Resuscitation* réussie : un mort revient à la vie, avant de regagner sa santé.
+  if (heal.resuscitation && heal.success && actor.statuses.has('dead')) {
+    await revive(actor as unknown as FallActor);
+  }
   if (amount > 0) {
     await actor.applyDamage([{ amount, type: 'heal' }], { originatingItem: heal.item });
   }
@@ -151,5 +167,14 @@ export function addHealButton(message: HealMessage, html: HTMLElement): void {
     if (hooks.call(`${SYSTEM_ID}.chatMessageInteract`, message, event) === false) return;
     void onClick(message, offer);
   });
-  card.insertBefore(button, card.querySelector(':scope > .chat-card-tray'));
+  const tray = card.querySelector(':scope > .chat-card-tray');
+  card.insertBefore(button, tray);
+  if (!offer.dead) return;
+  // Le moment de la mort n'est pas suivi : la règle du délai est rappelée, au MJ et au joueur de la vérifier.
+  const delay = document.createElement('p');
+  delay.className = 'cac-heal-delay';
+  delay.textContent = game.i18n!.format(key('resuscitation.delay'), {
+    rank: String(medicineRank(offer.healer)),
+  });
+  card.insertBefore(delay, tray);
 }

@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { flurry, inReach, placeOf, stoneGuards, type Piece } from '../src/features/stances/position-rules';
+import {
+  flurry,
+  inReach,
+  placeOf,
+  stoneGuards,
+  type Piece,
+} from '../src/features/stances/position-rules';
 import { registerPositions, remind, warnStone } from '../src/features/stances/positions';
 
 let next = 0;

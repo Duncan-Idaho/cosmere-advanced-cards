@@ -10,6 +10,7 @@ import {
   knowsResuscitation,
   medicineRank,
   TREAT_ID,
+  type Resuscitation,
   type SystemActor,
   type SystemItem,
 } from './system';
@@ -31,25 +32,26 @@ export function checkMedicineRank(item: SystemItem, options: { actor?: SystemAct
 }
 
 /**
- * Le DD de *Field Medicine* utilisé avec *Resuscitation* sur une cible visée *Unconscious*, ou `null` : pas le talent,
- * pas une action de *Field Medicine*, ou aucune cible inconsciente.
+ * *Field Medicine* utilisé avec *Resuscitation* sur une cible visée *Unconscious* ou *Dead* : le DD, et `dead` si une
+ * cible est morte. `null` : pas le talent, pas une action de *Field Medicine*, ou aucune cible à terre.
  */
-export function resuscitation(item: SystemItem, actor: SystemActor): number | null {
+export function resuscitation(item: SystemItem, actor: SystemActor): Resuscitation | null {
   if (healKind(item) !== 'field' || !knowsResuscitation(actor)) return null;
   const fallen = [...game.user!.targets]
     .map((token) => token.actor as unknown as SystemActor | null)
-    .filter((target) => target?.statuses.has('unconscious'));
+    .filter((target) => target?.statuses.has('unconscious') || target?.statuses.has('dead'));
   if (!fallen.length) return null;
-  return Math.max(
+  const dc = Math.max(
     ...fallen.map((target) => resuscitationDifficulty(target!.system.injuries?.value ?? 0)),
   );
+  return { dc, ...(fallen.some((target) => target!.statuses.has('dead')) && { dead: true }) };
 }
 
 /** Règle de coût : 3 focus au lieu de 1 pour *Field Medicine* utilisé avec *Resuscitation*. */
 export const resuscitationCost: CostRule = (item, actor, consumption) => {
   const owner = actor as unknown as SystemActor;
-  const dc = resuscitation(item as unknown as SystemItem, owner);
-  if (dc === null) return null;
+  const dc = resuscitation(item as unknown as SystemItem, owner)?.dc;
+  if (dc === undefined) return null;
   const index = consumption.findIndex(
     (entry) => entry.type === 'resource' && entry.resource === 'foc',
   );
@@ -69,13 +71,13 @@ export const resuscitationCost: CostRule = (item, actor, consumption) => {
  * à l'évaluation, après le dialogue de jet, qui sinon l'effacerait (`rpg:src/system/dice/d20-roll.ts:252-288`).
  */
 export function penalizeSelfTreatment(
-  roll: D20 & { options: { cacSelf?: boolean; cacResuscitation?: { dc: number } } },
+  roll: D20 & { options: { cacSelf?: boolean; cacResuscitation?: Resuscitation } },
   item: SystemItem,
 ): void {
   const actor = item.actor;
   if (!healKind(item) || !actor) return;
-  const dc = resuscitation(item, actor);
-  if (dc !== null) roll.options.cacResuscitation = { dc };
+  const revival = resuscitation(item, actor);
+  if (revival) roll.options.cacResuscitation = revival;
   const self = [...game.user!.targets].some(
     (token) => (token.actor as { uuid?: string } | null)?.uuid === actor.uuid,
   );

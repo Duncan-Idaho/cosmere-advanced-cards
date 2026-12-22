@@ -31,6 +31,12 @@ export interface SystemActor {
   createEmbeddedDocuments(type: 'Item', data: object[]): Promise<unknown>;
 }
 
+/** Ce que le jet de *Resuscitation* retient : son DD, et si une cible visée était *Dead*. */
+export interface Resuscitation {
+  dc: number;
+  dead?: boolean;
+}
+
 export interface SystemItem {
   uuid: string;
   type: string;
