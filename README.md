@@ -134,6 +134,13 @@ A personal module, shared publicly in case it helps someone else. It is written 
   Like the system's own buttons, the healing button applies to the tokens chosen by the system setting (by default the
   selected ones): the player who clicks must own the character healed, otherwise the GM clicks.
 
+- **Stand Up** (on by default): when a character becomes Prone, the module adds the **Stand Up** free action to their
+  sheet, and removes it once they are no longer Prone; adversaries do not get it. It can be dragged to the hotbar while
+  the character is Prone: the macro keeps working after later falls (clicking it while standing raises a Foundry error).
+  Using it creates no roll and no action card. In a started combat with Advanced Encounters (Duncan-Idaho's fork,
+  1.3.1.19 or later) it does what the tracker's *Stand up* button does, and only warns when a condition forbids moving.
+  Otherwise (no Advanced Encounters, the upstream module, outside combat, or its conditions turned off) it removes Prone
+  and whispers to the owners that speed is reduced by 5 feet until their next turn; nothing is counted down.
 - **Health at 0** (on by default): when a player character drops to 0 health (damage, sheet or token bar), a card
   seen by the owner and the GM offers **Unconscious**, which also sets Prone, and the **injury roll**, made once per
   card. Damage taken at 0 health brings the card back with the injury roll only. The card shows the conditions already

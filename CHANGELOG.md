@@ -1,5 +1,21 @@
 # Release notes / Notes de version
 
+## 0.5.6
+
+### English
+
+- A Prone character gets a **Stand Up** free action (sheet, HUD, hotbar), removed once they are no longer Prone. With
+  Advanced Encounters (fork 1.3.1.19 or later) in a started combat it does what the tracker button does; otherwise it
+  removes Prone and reminds the owner that speed is reduced by 5 feet until their next turn. Setting *Stand Up action*
+  (default: on).
+
+### Français
+
+- Un personnage Prone reçoit une action gratuite **Se relever** (fiche, HUD, barre de raccourcis), retirée dès qu'il ne
+  l'est plus. Avec Advanced Encounters (fork 1.3.1.19 au moins), en combat démarré, elle fait ce que fait le bouton du
+  suivi ; sinon elle retire Prone et rappelle au propriétaire que la vitesse est réduite de 5 pieds jusqu'à son prochain
+  tour. Réglage « Action Se relever » (défaut : activé).
+
 ## 0.5.5
 
 ### English

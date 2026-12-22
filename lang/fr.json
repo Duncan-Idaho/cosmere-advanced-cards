@@ -211,5 +211,12 @@
   "cosmere-advanced-cards.afflicted.warnings.noTarget": "Ciblez d’abord un jeton.",
   "cosmere-advanced-cards.afflicted.warnings.noHit": "Aucune cible touchée : une éraflure ne pose rien.",
   "cosmere-advanced-cards.afflicted.warnings.noFocus": "{name} n’a pas assez de focus.",
-  "cosmere-advanced-cards.afflicted.warnings.noGm": "Un MJ doit être connecté pour poser un état sur un jeton que vous ne possédez pas."
+  "cosmere-advanced-cards.afflicted.warnings.noGm": "Un MJ doit être connecté pour poser un état sur un jeton que vous ne possédez pas.",
+  "cosmere-advanced-cards.settings.standUp.name": "Action « Se relever »",
+  "cosmere-advanced-cards.settings.standUp.hint": "Donne à un personnage Prone l’action gratuite « Se relever », et la retire quand il ne l’est plus.",
+  "cosmere-advanced-cards.standUp.action.name": "Se relever",
+  "cosmere-advanced-cards.standUp.action.description": "<p>Se relever de Prone. Votre vitesse est réduite de 5 pieds jusqu’au début de votre prochain tour.</p>",
+  "cosmere-advanced-cards.standUp.reminder": "{name} se relève : vitesse réduite de 5 pieds jusqu’à son prochain tour.",
+  "cosmere-advanced-cards.standUp.forbidden": "{name} ne peut pas se relever : un état lui interdit de se déplacer.",
+  "cosmere-advanced-cards.standUp.cannotRemove": "Prone n’a pas pu être retiré de {name} : retirez l’effet à la main."
 }
