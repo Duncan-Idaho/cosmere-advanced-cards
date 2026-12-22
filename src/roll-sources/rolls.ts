@@ -101,6 +101,7 @@ export interface AttackOptions {
   skillTest?: {
     skill?: string | null;
     advantageMode?: Mode;
+    plotDie?: boolean;
     cacSources?: RollState | null;
   };
 }

@@ -1,6 +1,6 @@
 # Release notes / Notes de version
 
-## À venir
+## 0.5.4
 
 ### English
 
@@ -13,6 +13,20 @@
 - Poser *Afflicted*, *Enhanced*, *Diminished* ou *Depleted* à la main (fiche ou palette du jeton) demande désormais la
   valeur que la règle écrit entre crochets. On peut en ajouter plusieurs, et les retirer un à un. Réglage « États à
   valeur » (défaut : activé).
+
+## 0.5.3
+
+### English
+
+- *Cheap Shot* and *Subtle Takedown*: the roll window opens with *Raise the Stakes* checked; it can still be unchecked.
+  Covers the Handbook actions (the system's own ones open no roll window in 3.1.2). Setting *Raise the stakes: Cheap Shot
+  and Subtle Takedown* (default: on).
+
+### Français
+
+- *Cheap Shot* et *Subtle Takedown* : la fenêtre de jet s'ouvre avec *Raise the Stakes* coché ; on peut toujours le
+  décocher. Vaut pour les actions du Handbook (celles du système n'ouvrent aucune fenêtre de jet en 3.1.2). Réglage
+  « Relever les enjeux : Cheap Shot et Subtle Takedown » (défaut : activé).
 
 ## 0.5.2
 

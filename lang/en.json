@@ -109,6 +109,8 @@
   "cosmere-advanced-cards.stances.positions.windstance": "{name}: the free action of Windstance seems to be available (at least two enemies in reach).",
   "cosmere-advanced-cards.stances.positions.stonestance": "Stonestance of {guard}: the attack of {attacker} against {allies} seems to cost extra. Nothing is counted automatically.",
   "cosmere-advanced-cards.stances.positions.stonestanceCounted": "Stonestance of {guard}: the attack of {attacker} against {allies} costs 1 more action, counted by Advanced Encounters.",
+  "cosmere-advanced-cards.settings.raiseStakes.name": "Raise the stakes: Cheap Shot and Subtle Takedown",
+  "cosmere-advanced-cards.settings.raiseStakes.hint": "The roll window of Cheap Shot and Subtle Takedown opens with Raise the Stakes checked; it can still be unchecked.",
   "cosmere-advanced-cards.settings.offhandStrike.name": "Off-hand Strike: focus cost",
   "cosmere-advanced-cards.settings.offhandStrike.hint": "A Strike with the weapon held in the off hand costs 2 focus, 1 with the active Offhand trait: the cost is added by default to the system's consumption window, where it can be changed or unchecked.",
   "cosmere-advanced-cards.settings.dialogRollMode.name": "Roll window: chat roll mode",

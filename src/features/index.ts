@@ -9,6 +9,7 @@ import { logFeatureError } from './log';
 import * as offhandStrike from './offhand-strike';
 import * as shardbladeInjury from './shardblade-injury';
 import * as plotReroll from './plot-reroll';
+import * as raiseStakes from './raise-stakes';
 import * as recoverySplit from './recovery-split';
 import * as surprisedWeapons from './surprised-weapons';
 import * as valuedConditions from './valued-conditions';
@@ -48,6 +49,7 @@ export const features: FeatureRegistry = {
   zeroHealth,
   surprisedWeapons,
   valuedConditions,
+  raiseStakes,
   // Après les fonctions : les sources des autres modules suivent les leurs sur la carte.
   externalSources,
 };
