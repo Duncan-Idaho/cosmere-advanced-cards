@@ -93,6 +93,7 @@ describe('module construit', () => {
         'surprisedWeapons',
         expect.objectContaining({ default: 'unequip' }),
       ],
+      ['cosmere-advanced-cards', 'raiseStakes', expect.objectContaining({ default: true })],
     ]);
     expect(ChatMessageStub.prototype.renderHTML).toBe(original);
     call('setup');
