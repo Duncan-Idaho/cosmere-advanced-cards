@@ -8,7 +8,7 @@
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
 import type { Flurry } from './encounters';
-import { enemiesInReach, flurry, stoneGuards, type Piece } from './position-rules';
+import { enemiesInReach, flurry, placeOf, stoneGuards, type Piece } from './position-rules';
 import { currentStance, type StanceActor } from './stance';
 
 const SETTING = 'stancesPositions';
@@ -83,11 +83,7 @@ function piece(token: SceneToken, scene: Scene): Piece | null {
   return {
     id: token.id,
     disposition: token.disposition,
-    x: token.x / scene.grid.size,
-    y: token.y / scene.grid.size,
-    z: token.elevation / scene.grid.distance,
-    width: token.width,
-    height: token.height,
+    ...placeOf(token, scene.grid),
     reach: longReach ? 2 : 1,
     stance: currentStance(actor),
   };

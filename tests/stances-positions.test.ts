@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { flurry, inReach, stoneGuards, type Piece } from '../src/features/stances/position-rules';
+import { flurry, inReach, placeOf, stoneGuards, type Piece } from '../src/features/stances/position-rules';
 import { registerPositions, remind, warnStone } from '../src/features/stances/positions';
 
 let next = 0;
@@ -35,6 +35,35 @@ describe('portée', () => {
   it('une arme à allonge porte une case de plus', () => {
     expect(inReach(friend(5, 5, { reach: 2 }), piece(7, 5))).toBe(true);
     expect(inReach(friend(5, 5, { reach: 2 }), piece(8, 5))).toBe(false);
+  });
+});
+
+describe('mesure', () => {
+  const grid = { size: 100, distance: 5 };
+  const at = { x: 600, y: 600, elevation: 0, width: 1, height: 1 };
+
+  it('lit la position d’arrivée d’un jeton en cours d’animation (#114)', () => {
+    const moving = { ...at, x: 1130.5, y: 870.2, _source: at };
+    expect(placeOf(moving, grid)).toEqual({ x: 6, y: 6, z: 0, width: 1, height: 1 });
+  });
+});
+
+describe('diagonale', () => {
+  const self = (stance: string) => friend(5, 5, { stance });
+
+  it('Flame : un ennemi en diagonale compte, pas à deux cases ; un allié en diagonale l’empêche', () => {
+    const enemy = piece(6, 6);
+    expect(flurry(self('flamestance'), [enemy])).toBe('flamestance');
+    expect(flurry(self('flamestance'), [piece(7, 7)])).toBeNull();
+    expect(flurry(self('flamestance'), [enemy, friend(4, 4)])).toBeNull();
+    expect(flurry(self('flamestance'), [enemy, friend(7, 7)])).toBeNull();
+  });
+
+  it('Wind et Stone comptent la diagonale comme la face', () => {
+    expect(flurry(self('windstance'), [piece(6, 6), piece(4, 4)])).toBe('windstance');
+    const guard = self('stonestance');
+    const attacker = piece(6, 6);
+    expect(stoneGuards(attacker, [friend(7, 7)], [guard])).toHaveLength(1);
   });
 });
 
