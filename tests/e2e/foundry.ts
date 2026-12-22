@@ -1,56 +1,32 @@
-// Connexion à Foundry : un contexte de navigateur, donc une session, par utilisateur.
-import type { Browser, BrowserContext, Page } from '@playwright/test';
-import { MODULE_ID } from './world';
+// Attentes dans une page de Foundry.
+import type { Page } from '@playwright/test';
+import { attendrePret, attendreRepos } from './kit/foundry.mjs';
 
-/** Foundry refuse les écrans trop petits. */
-export const VIEWPORT = { width: 1600, height: 900 };
-
-export interface Session {
-  context: BrowserContext;
-  page: Page;
-  /** Erreurs de console et exceptions, avec l'adresse du fichier en cause. */
-  errors: string[];
+/** Recharge la page, canevas compris. */
+export async function reload(page: Page): Promise<void> {
+  await page.reload();
+  await attendrePret(page);
+  await page.waitForFunction(() => canvas.ready === true);
 }
 
-export const moduleErrors = ({ errors }: Session) =>
-  errors.filter((error) => error.includes(MODULE_ID));
+/** Le plus long délai du module : `DELAY` de `src/features/stances/positions.ts` ; les cartes se redessinent après 100. */
+const MODULE_DELAY = 200;
 
-export async function waitForReady(page: Page): Promise<void> {
-  await page.waitForFunction(() => typeof game !== 'undefined' && game.ready === true, null, {
-    timeout: 90_000,
-  });
-}
-
-/** Rejoint le monde, sans canvas sauf demande. */
-export async function join(
-  browser: Browser,
-  baseURL: string,
-  userName: string,
-  { canvas: withCanvas = false } = {},
-): Promise<Session> {
-  const context = await browser.newContext({ baseURL, viewport: VIEWPORT });
-  // Réglage client : posé avant le chargement, il évite un rechargement.
-  await context.addInitScript(
-    (noCanvas) => localStorage.setItem('core.noCanvas', noCanvas),
-    String(!withCanvas),
-  );
-  const page = await context.newPage();
-
-  const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.stack ?? error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`${message.text()} (${message.location().url})`);
-  });
-
-  await page.goto('/join');
-  await page.selectOption('select[name="userid"]', { label: userName });
-  await page.click('button[name="join"]');
-  await waitForReady(page);
-  if (withCanvas) await page.waitForFunction(() => canvas.ready === true);
-  return { context, page, errors };
-}
-
-/** Quitte proprement : sans déconnexion, l'utilisateur reste « pris » sur la page de connexion. */
-export async function leave({ context }: Session): Promise<void> {
-  await context.close();
+/**
+ * Pour vérifier que « rien ne se passe » : chaque page, dans l'ordre donné (celle du geste, puis celles qui observent),
+ * n'a plus rien en cours.
+ */
+export async function settled(...pages: Page[]): Promise<void> {
+  const quiet = async () => {
+    for (const page of pages) {
+      if (!(await attendreRepos(page))) throw new Error('pas de repos après 10 s');
+    }
+  };
+  await quiet();
+  // Attente fixe voulue : le module regroupe ses rappels et ses redessins par une minuterie, que repos.mjs ne suit pas.
+  // Une minuterie plus longue, posée après elle dans la même page, finit toujours après elle.
+  for (const page of pages) {
+    await page.evaluate((ms) => new Promise((done) => setTimeout(done, ms)), MODULE_DELAY + 50);
+  }
+  await quiet();
 }

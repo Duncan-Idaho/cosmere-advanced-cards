@@ -2,28 +2,26 @@
 
 Module Foundry VTT `cosmere-advanced-cards` : base des enrichissements des cartes de jet et des actions du système
 Cosmere RPG, chaque fonction activable dans les réglages. Première fonction : ouvrir automatiquement la section des
-cibles des cartes de jet. Cadrage et décisions : Duncan-Idaho/foundry-atelier#51 ; les enrichissements à venir
-(boutons de focus, suites d'un test…) sortent de l'analyse Duncan-Idaho/foundry-atelier#50. Le suivi du travail est
-dans les issues GitHub.
+cibles des cartes de jet. Le suivi du travail est dans les issues GitHub.
 
 @.claude/contract.md
 
-## Atelier Foundry
+## Versions visées
 
-Avant de travailler, lire le `CLAUDE.md` de l'atelier commun, puis ce qu'il indique (manifeste `references.json`,
-notes `notes/*.md`). Le clone de l'atelier n'a aucun fichier extrait : on le lit dans `origin/main`, par Git, sans
-rien y écrire (ni `checkout`, ni `pull`, ni `worktree`).
+| Dépendance | Version | Source |
+| --- | --- | --- |
+| Foundry VTT | 13.351 | code non public |
+| Système `cosmere-rpg` | 3.1.2 (minimum déclaré 3.0.0) | `the-metalworks/cosmere-rpg`, tag `release-3.1.2` |
+| libWrapper (facultatif) | 1.13.5.1 | `ruipin/fvtt-lib-wrapper`, tag `v1.13.5.1` |
+| Advanced Encounters (facultatif) | dernière release du fork | `Duncan-Idaho/cosmere-advanced-encounters` |
 
-```
-git -C C:\Users\edoua\gw\projects\foundry-atelier\repo fetch origin
-git -C C:\Users\edoua\gw\projects\foundry-atelier\repo show origin/main:CLAUDE.md
-```
+Lire le code d'une dépendance dans son dépôt public, à son tag (clone hors de ce dépôt), jamais sa branche principale.
+Le banc vise la **dernière release** de chaque module de Duncan-Idaho dont ce module dépend (aujourd'hui : le fork
+d'Advanced Encounters, résolu à chaque lancement par l'API des releases). Quand l'un d'eux publie, une issue de ce
+dépôt aligne le banc, le rejoue et publie si le code a dû changer ; sinon, pas de release vide, et l'issue le dit.
 
-Les autres fichiers se lisent de même (`show origin/main:references.json`, `show origin/main:notes/argon.md`).
-Si `fetch` échoue, lire quand même `origin/main` et le signaler : il peut être en retard.
-
-Une connaissance nouvelle sur Foundry, Argon ou le système Cosmere : la signaler par une issue dans
-`Duncan-Idaho/foundry-atelier`.
+Une connaissance nouvelle qui servirait au-delà de ce module (Foundry, système, modules tiers) s'écrit dans une section
+« Pour le pilote » de l'issue en cours.
 
 ## Développement
 
@@ -33,7 +31,7 @@ npm run build      # le module, dans dist/
 npm run typecheck
 npm run lint       # npm run format pour corriger
 npm test
-npm run test:e2e   # banc dans Foundry, sur le poste seulement (licence) : voir « Essai dans Foundry »
+npm run test:e2e   # banc dans Foundry, sur le poste seulement : voir « Bancs »
 ```
 
 - Vite, une entrée (`src/main.ts`) ; `dist/` est le dossier du module.
@@ -41,15 +39,8 @@ npm run test:e2e   # banc dans Foundry, sur le poste seulement (licence) : voir 
 - Tests Vitest dans `tests/**/*.test.ts` ; `tests/build.test.ts` construit le module et le charge avec une doublure.
 - Textes de l'interface dans `lang/en.json` et `lang/fr.json`, mêmes clés, préfixées par l'identifiant du module.
 - Classes CSS propres au module : préfixe `cac-`.
-- Foundry V13 est la version de travail ; rien qui casse en V14 (note `notes/foundry.md` de l'atelier).
-- Système `cosmere-rpg` 3.0.0 minimum ; vérifier dans les clones de l'atelier (tag du manifeste) que ce qu'on utilise
-  existe. Ne jamais recopier de code du système ni de Foundry : les citer (fichier, ligne).
-
-### Versions visées
-
-Le banc vise la **dernière release** de chaque module de Duncan-Idaho dont ce module dépend (aujourd'hui : le fork
-d'Advanced Encounters, résolu à chaque lancement par l'API des releases). Quand l'un d'eux publie, une issue de ce
-dépôt aligne le banc, le rejoue et publie si le code a dû changer ; sinon, pas de release vide, et l'issue le dit.
+- Foundry V13 est la version de travail ; rien qui casse en V14.
+- Système `cosmere-rpg` 3.0.0 minimum ; vérifier dans son code, au tag visé, que ce qu'on utilise existe. Ne jamais recopier de code du système ni de Foundry : les citer (fichier, ligne).
 
 ### Architecture
 
@@ -58,8 +49,7 @@ dépôt aligne le banc, le rejoue et publie si le code a dû changer ; sinon, pa
   Elle s'inscrit dans le registre `src/features/index.ts` (`<fonction>: import * as …`).
 - Un **seul** enrobage de `CONFIG.ChatMessage.documentClass.prototype.renderHTML`, posé au hook `setup`, passe chaque
   carte rendue aux fonctions actives. Le hook `renderChatMessageHTML` ne suffit pas : Foundry l'appelle dans
-  `ChatMessage#renderHTML`, avant que la classe du système n'ajoute ses sections (dont celle des cibles). Constat
-  détaillé, avec les sources : foundry-atelier#51.
+  `ChatMessage#renderHTML`, avant que la classe du système n'ajoute ses sections (dont celle des cibles).
 - Ce qui change un **jet** (avantage, désavantage, seuil d'opportunité, message) passe par `src/roll-sources/` : une
   fonction y apporte ses sources (`addRollProvider`) et les montre sur la carte (`showSources`) ; elles s'y combinent
   en un seul point. De même, `src/focus-cost.ts` pour les coûts en focus. Les états d'un acteur se lisent par
@@ -69,30 +59,58 @@ dépôt aligne le banc, le rejoue et publie si le code a dû changer ; sinon, pa
 - Une méthode ou un accesseur de Foundry ou du système s'enrobe par `src/wrap.ts` (libWrapper s'il est installé).
 - Une erreur d'une fonction est journalisée et n'empêche ni le rendu ni les autres fonctions.
 
-### Essai dans Foundry
+## Bancs
 
-`npm run test:e2e` construit le module, monte une instance neuve de l'atelier (`cac-e2e-<empreinte du dossier>`,
-scripts extraits d'`origin/main` par `git archive`), peuple le monde par l'API, joue `tests/e2e/*.spec.ts` (MJ puis
-joueur, geste réel) et arrête le serveur par son pid. Pas en CI (licence) : **le rejouer sur `main` à jour avant une
-release**. Méthode : `notes/methode-essais.md` de l'atelier.
+Kit de banc copié tel quel dans `tests/e2e/kit/` (version dans `VERSION`, guide complet dans `BANCS.md`) ; on ne le modifie
+pas ici : un écart se signale dans « Pour le pilote », et une nouvelle copie arrive par une issue de ce dépôt.
 
-- `E2E_KEEP=1` laisse le serveur en marche ; `FOUNDRY_SECRETS_FILE` désigne le fichier de licence à la première
-  activation ; en échec, la trace est dans `test-results/` (`npx playwright show-trace`). Première fois sur un poste :
-  `npx playwright install chromium`.
-- `E2E_LIBWRAPPER=1` active libWrapper (que l'instance de l'atelier installe) : rejouer le banc avec et sans quand on
-  touche à un enrobage.
-- `E2E_HANDBOOK_MODULE` désigne le dossier du Stormlight Handbook (sous licence : un dossier installé sur le poste,
-  jamais copié dans le dépôt) : `shardblade-injury.spec.ts` l'active le temps de l'essai et est sauté sans lui.
-- Advanced Encounters : le banc installe par défaut la **dernière release** du fork `Duncan-Idaho/cosmere-advanced-encounters`
-  (`tests/e2e/encounters.ts` : zip téléchargé dans un cache, somme SHA-256 vérifiée contre celle de GitHub). Il prend la
-  place de l'amont. `E2E_ENCOUNTERS_MODULE=<dossier>` essaie à la place un fork construit ; `E2E_ENCOUNTERS_MODULE=upstream`
-  joue avec l'amont, qui n'a pas l'API des actions réservées : variante gardée pour le rappel seul de
-  `stances-encounters.spec.ts`, la réaction de Vine de `stance-reactions.spec.ts` y est sautée (#96). Rejouer les deux
-  quand on touche à cette API.
-- Une fonction visible en jeu a au moins un essai qui la déclenche comme le joueur ; chaque essai qui change le monde
-  le restaure.
+`npm run test:e2e` construit le module et joue les essais Playwright, en MJ et en joueur, par le **service de bancs** du
+poste : il tient la file d'attente, lance une instance Foundry prête, la suit et la nettoie. Le banc ne lance jamais Foundry
+lui-même. Sans service ou sans jeton : « banc en jeu non disponible », et rien d'autre (pas de repli). Pas dans la CI :
+**le rejouer sur `main` à jour avant une release**. `npx playwright install chromium` au besoin. Environnement (jamais dans
+le dépôt) : `FOUNDRY_BANCS_JETON`, seul requis ; adresse `127.0.0.1:47300`, sauf `FOUNDRY_BANCS_URL` ou
+`FOUNDRY_BANCS_PORT`.
 
-À la main, après `npm run build` : extraire les scripts de l'atelier (voir son `CLAUDE.md`), puis
-`instance.ps1 lancer -Nom <nom> -Module <worktree>\dist`, et `arreter` ou `supprimer` à la fin. Jamais les données
-Foundry de l'humain ni `link-foundry.ps1`. Licence de test : secrets du coffre du projet (`secrets list`,
-`secrets write`), jamais lus ni écrits dans le dépôt.
+### Quand un essai e2e est justifié
+
+Seulement pour le **geste réel** (clic, menu, fiche) et ce que seul un vrai client Foundry montre (rendu, sockets entre MJ
+et joueur). La logique pure va dans **Vitest**. Une fonction visible en jeu a au moins un essai qui la déclenche comme le
+joueur.
+
+### Mise en place dans ce module
+
+- `playwright.config.ts` : un seul worker (un banc = un monde), reporter du kit, traces gardées en échec, canevas sur la
+  carte graphique (`launchOptions`), un **projet par liste de modules** (`GROUPS` de `modules.ts`). Changer les modules
+  actifs recharge les pages : les essais de même liste sont joués ensemble. Un essai qui demande d'autres modules porte
+  leur étiquette (`{ tag: '@encounters' }`, `@handbook`, `@api`) ; sans étiquette, il se joue avec notre module seul.
+- `global-setup.ts` : `miseEnPlace` du kit, puis le monde d'essai (`seed.ts`).
+- `fixtures.ts` : `gm` et `player`, une connexion de chaque **par worker**, avec le canevas. Après chaque essai, aucune
+  erreur de console ne doit venir de notre module, dans chaque session ouverte ; une erreur connue d'un autre module se
+  déclare par `knownErrors.push('…')`, avec la raison.
+- `bench-module/` (`cac-banc`, toujours actif) : attente du repos (`repos.mjs`, copie du kit, vérifiée par
+  `tests/kit.test.ts`) et remise à zéro. `test-module/` (`cac-essai`) : un autre module, vu de notre API.
+- **Advanced Encounters** : l'instance a l'amont. `encounters.ts` télécharge la dernière release du fork
+  `Duncan-Idaho/cosmere-advanced-encounters` dans `.cache/` (somme SHA-256 vérifiée contre celle de GitHub), la lie à sa
+  place, et la mise en place échoue si ce n'est pas elle qui est dans l'instance. `E2E_ENCOUNTERS_MODULE=<dossier>` essaie
+  un fork construit ; `E2E_ENCOUNTERS_MODULE=upstream` joue avec l'amont, sans l'API des actions réservées : les essais qui
+  la demandent sont sautés ou réduits au rappel (#96). Rejouer les deux quand on touche à cette API.
+- `E2E_LIBWRAPPER=1` active libWrapper dans tout le banc : rejouer avec et sans quand on touche à un enrobage.
+- Le Stormlight Handbook est dans l'instance, sous licence : rien de son contenu dans le dépôt.
+
+### Remise à zéro et attentes
+
+- Un essai ne restaure rien lui-même. Après chacun, `bench-module/bench.js` rend aux personnages, aux jetons et aux réglages
+  du module l'état relevé à la fin de la mise en place, supprime ce qui a été ajouté, et remet dans chaque page les dés, les
+  cibles, la sélection, la vue et la barre latérale ; le kit ferme fenêtres et combats. Ce qui sort de là (un utilisateur
+  créé, une autre session) se défait dans l'essai, par `finally`.
+- **Jamais d'attente fixe** : une assertion qui réessaie, ou, pour vérifier que « rien ne se passe »,
+  `settled(page du geste, page qui observe)` (`foundry.ts`), qui compte aussi les minuteries de regroupement du module.
+- Un dialogue ou une fiche se ferme en s'animant : attendre qu'il ait disparu avant d'en ouvrir un pareil.
+- Une course que la lenteur cachait se corrige par une attente d'état, jamais par une pause.
+
+### Pendant le travail et avant la PR
+
+- Pendant le travail : `npm run build`, puis un sous-ensemble (`npx playwright test --grep "<motif>"`, `--project base`).
+- Avant la PR : le banc complet, en arrière-plan.
+- Suivi, avec l'en-tête `Authorization: Bearer <jeton>` : `GET /suivi/encours`, `/suivi/<nom>`, `/suivi/termines`, `/etat`.
+- Échec : `npx playwright show-trace test-results/<essai>/trace.zip`.

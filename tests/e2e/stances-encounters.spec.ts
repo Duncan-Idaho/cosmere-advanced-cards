@@ -2,15 +2,9 @@
 // fiche. Avec le fork d'Advanced Encounters (`E2E_ENCOUNTERS_MODULE`, voir CLAUDE.md), ou sans : l'amont n'a pas l'API.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { join, leave, moduleErrors, waitForReady } from './foundry';
-import {
-  ENCOUNTERS,
-  openChat,
-  target,
-  tokenPoint,
-  toggleEncounters,
-  useFromSheet,
-} from './gestures';
+import { reload, settled } from './foundry';
+import { openChat, target, openSheet, useFromSheet } from './gestures';
+import { ENCOUNTERS } from './modules';
 import { MODULE_ID, WORLD } from './world';
 
 const CLAW = 'Griffe d’essai';
@@ -34,12 +28,6 @@ const prepare = (gm: Page) =>
   gm.evaluate(
     async ({ world, claw, talents }) => {
       const scene = game.scenes.active;
-      const initial = scene.tokens.map((token: any) => ({
-        _id: token.id,
-        x: token.x,
-        y: token.y,
-        disposition: token.disposition,
-      }));
       const spot = (name: string, x: number, y: number, disposition: number) => ({
         _id: scene.tokens.getName(name).id,
         x: x * 100,
@@ -79,7 +67,6 @@ const prepare = (gm: Page) =>
       await combat.activate();
       await combat.startCombat();
       await combatant.onTurnStart?.();
-      return initial as object[];
     },
     { world: WORLD, claw: CLAW, talents: TALENTS },
   );
@@ -94,22 +81,6 @@ const approach = (gm: Page) =>
       { animate: false },
     );
   }, WORLD.adversary);
-
-const restore = (gm: Page, initial: object[]) =>
-  gm.evaluate(
-    async ({ initial, name }) => {
-      for (const combat of [...game.combats]) await combat.delete();
-      await game.scenes.active.updateEmbeddedDocuments('Token', initial, { animate: false });
-      const actor = game.actors.getName(name);
-      await actor.unsetFlag('cosmere-rpg', 'mode.stance');
-      await actor.deleteEmbeddedDocuments(
-        'Item',
-        actor.items.map((item: any) => item.id),
-      );
-      await ChatMessage.deleteDocuments([], { deleteAll: true });
-    },
-    { initial, name: WORLD.character },
-  );
 
 /** Actions restantes : groupe ordinaire, et groupe réservé (`null` s'il n'y en a pas). */
 const actions = (page: Page) =>
@@ -135,20 +106,13 @@ const clearTargets = (page: Page) =>
     }
   });
 
-test('avec Advanced Encounters : action réservée de Flame et passage gratuit de Vigilant', async ({
-  browser,
-  baseURL,
-  gm,
-}) => {
-  test.setTimeout(360_000);
-  let player: Awaited<ReturnType<typeof join>> | undefined;
-  let initial: object[] = [];
-  try {
-    await toggleEncounters(gm.page, true);
+test(
+  'avec Advanced Encounters : action réservée de Flame et passage gratuit de Vigilant',
+  { tag: '@encounters' },
+  async ({ gm, player }) => {
     const api = await hasApi(gm.page);
     test.info().annotations.push({ type: 'API du fork', description: String(api) });
-    initial = await prepare(gm.page);
-    player = await join(browser, baseURL!, WORLD.player, { canvas: true });
+    await prepare(gm.page);
     const page = player.page;
     await openChat(page);
     await setStance(page, 'flamestance');
@@ -159,8 +123,6 @@ test('avec Advanced Encounters : action réservée de Flame et passage gratuit d
     // Sans l'API (amont) : le rappel seul, et rien de plus.
     if (!api) {
       await expect(button).toHaveCount(0);
-      expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
-      expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
       return;
     }
 
@@ -170,8 +132,7 @@ test('avec Advanced Encounters : action réservée de Flame et passage gratuit d
     await expect(button).toBeDisabled();
 
     // Le groupe et son filtre survivent à un rechargement.
-    await page.reload();
-    await waitForReady(page);
+    await reload(page);
     await openChat(page);
     await expect(button).toBeDisabled();
     expect(await actions(page)).toEqual({
@@ -212,39 +173,26 @@ test('avec Advanced Encounters : action réservée de Flame et passage gratuit d
         ),
       )
       .toBe('flamestance');
-    await page.waitForTimeout(1000);
+    await settled(page, gm.page);
     expect(await actions(gm.page)).toMatchObject({ base: 3 });
     // Hors de Vigilant, la même action coûte.
     await setStance(page, 'ironstance');
     await useFromSheetStance(page, 'Flamestance');
     await expect.poll(() => actions(gm.page)).toMatchObject({ base: 2 });
+  },
+);
 
-    expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
-    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
-  } finally {
-    if (player) await leave(player);
-    await restore(gm.page, initial);
-    await toggleEncounters(gm.page, false);
-  }
-});
-
-test('avec Advanced Encounters : attaquer l’allié d’un gardien en Stonestance coûte une action de plus', async ({
-  browser,
-  baseURL,
-  gm,
-}) => {
-  test.setTimeout(240_000);
-  let player: Awaited<ReturnType<typeof join>> | undefined;
-  let initial: object[] = [];
-  const guardStance = (stance: string) =>
-    gm.page.evaluate(({ name, stance }) => game.actors.getName(name).setMode('stance', stance), {
-      name: WORLD.adversary,
-      stance,
-    });
-  try {
-    await toggleEncounters(gm.page, true);
+test(
+  'avec Advanced Encounters : attaquer l’allié d’un gardien en Stonestance coûte une action de plus',
+  { tag: '@encounters' },
+  async ({ gm, player }) => {
+    const guardStance = (stance: string) =>
+      gm.page.evaluate(({ name, stance }) => game.actors.getName(name).setMode('stance', stance), {
+        name: WORLD.adversary,
+        stance,
+      });
     test.skip(!(await hasApi(gm.page)), 'l’amont n’a pas l’API');
-    initial = await prepare(gm.page);
+    await prepare(gm.page);
     // Le personnage passe dans le camp adverse : il attaque l’allié, sous les yeux d’un gardien à son contact.
     await gm.page.evaluate(async (names) => {
       const scene = game.scenes.active;
@@ -261,7 +209,6 @@ test('avec Advanced Encounters : attaquer l’allié d’un gardien en Stonestan
       );
     }, WORLD);
     await guardStance('stonestance');
-    player = await join(browser, baseURL!, WORLD.player, { canvas: true });
     const page = player.page;
     await openChat(page);
     // Le champ du chat ne doit pas garder le clavier : la touche de ciblage s'y écrirait.
@@ -270,24 +217,12 @@ test('avec Advanced Encounters : attaquer l’allié d’un gardien en Stonestan
     await useFromSheet(page, CLAW, { extraMessages: 1 });
     await expect.poll(() => actions(gm.page)).toMatchObject({ base: 1 });
     await expect(page.locator('#chat .chat-message', { hasText: 'Stonestance' })).toBeVisible();
-
-    expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
-    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
-  } finally {
-    if (player) await leave(player);
-    await guardStance('end-stance');
-    await restore(gm.page, initial);
-    await toggleEncounters(gm.page, false);
-  }
-});
+  },
+);
 
 /** Prend une posture depuis la fiche : l'action n'a ni fenêtre de jet ni de consommation. */
 async function useFromSheetStance(page: Page, name: string): Promise<void> {
-  const { x, y } = await tokenPoint(page, WORLD.character);
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.dblclick(x, y);
-  const sheet = page.locator('.application.sheet.actor');
-  await expect(sheet).toBeVisible();
+  const sheet = await openSheet(page);
   await sheet.locator('nav [data-tab="actions"]').click();
   await sheet
     .locator('app-actor-actions-list-entry li.item.usable', {

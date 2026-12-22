@@ -1,6 +1,6 @@
 /**
  * Soin par la Médecine : l'action « Soigner (Médecine) » du compendium du module, et le soin que l'action de *Field
- * Medicine* du système 3.1.2 ne calcule pas (foundry-atelier#50).
+ * Medicine* du système 3.1.2 ne calcule pas.
  */
 import { MODULE_ID } from '../../constants';
 import { addCostRule } from '../../focus-cost';

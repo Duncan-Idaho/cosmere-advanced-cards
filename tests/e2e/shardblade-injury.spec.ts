@@ -1,30 +1,10 @@
 // Jet de blessure de Shardblade (#86), par les gestes du MJ : le second bouton de la carte à 0 santé et celui de la
-// fiche, puis la flèche « Apply Injury » de la carte produite. Le Stormlight Handbook est sous licence : son dossier
-// (`E2E_HANDBOOK_MODULE`, voir CLAUDE.md) est extrait hors du dépôt ; sans lui, l'essai est sauté.
+// fiche, puis la flèche « Apply Injury » de la carte produite. Avec le Stormlight Handbook, que l'instance contient.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { moduleErrors, waitForReady } from './foundry';
+import { settled } from './foundry';
 import { openChat, openSidebarTab } from './gestures';
-import { MODULE_ID, WORLD } from './world';
-
-const HANDBOOK = 'cosmere-rpg-stormlight-handbook';
-
-test.skip(!process.env.E2E_HANDBOOK_MODULE, 'E2E_HANDBOOK_MODULE : le Handbook n’est pas fourni');
-
-/** Active ou coupe le Handbook, puis recharge la page du MJ. */
-async function toggleHandbook(gm: Page, active: boolean): Promise<void> {
-  await gm.evaluate(
-    async ({ id, active }) => {
-      await game.settings.set('core', 'moduleConfiguration', {
-        ...game.settings.get('core', 'moduleConfiguration'),
-        [id]: active,
-      });
-    },
-    { id: HANDBOOK, active },
-  );
-  await gm.reload();
-  await waitForReady(gm);
-}
+import { WORLD } from './world';
 
 const forceDice = (page: Page, u: number) =>
   page.evaluate((u) => {
@@ -55,12 +35,11 @@ const items = (page: Page) =>
     WORLD.character,
   );
 
-test('le MJ : jet de Shardblade depuis la carte à 0 santé, puis depuis la fiche', async ({
-  gm,
-}) => {
-  const { page } = gm;
-  try {
-    await toggleHandbook(page, true);
+test(
+  'le MJ : jet de Shardblade depuis la carte à 0 santé, puis depuis la fiche',
+  { tag: '@handbook' },
+  async ({ gm }) => {
+    const { page } = gm;
     await openChat(page);
 
     // La carte à 0 santé propose les deux jets, le Shardblade à côté du classique. Le monde garde le personnage à 0.
@@ -122,27 +101,8 @@ test('le MJ : jet de Shardblade depuis la carte à 0 santé, puis depuis la fich
       (name) => game.actors.getName(name).update({ 'system.resources.hea.value': 7 }),
       WORLD.character,
     );
-    await page.waitForTimeout(500);
+    await expect(sheet.locator('.resource.hea')).toContainText('7');
+    await settled(page);
     await expect(sheet.locator('.cac-shardblade-injury:visible')).toHaveCount(1);
-    expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
-  } finally {
-    await page.evaluate(
-      async ({ name, id }) => {
-        const actor = game.actors.getName(name);
-        await actor.deleteEmbeddedDocuments(
-          'Item',
-          actor.items.filter((item: any) => item.type === 'injury').map((item: any) => item.id),
-        );
-        for (const status of ['unconscious', 'prone']) {
-          await actor.toggleStatusEffect(status, { active: false });
-        }
-        await actor.update({ [`flags.-=${id}`]: null, 'system.resources.hea.value': 0 });
-        await ChatMessage.deleteDocuments([], { deleteAll: true });
-        for (const app of Object.values(ui.windows ?? {})) await (app as any).close();
-      },
-      { name: WORLD.character, id: MODULE_ID },
-    );
-    // Le rechargement rend aussi ses dés à la page.
-    await toggleHandbook(page, false);
-  }
-});
+  },
+);

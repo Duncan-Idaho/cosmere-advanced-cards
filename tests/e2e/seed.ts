@@ -1,30 +1,12 @@
 // Peuple le monde neuf par l'API de Foundry, depuis une session MJ.
 import type { Page } from '@playwright/test';
-import { waitForReady } from './foundry';
-import { MODULE_ID, WORLD } from './world';
-
-export async function enableModule(page: Page): Promise<void> {
-  // libWrapper, que l'instance de l'atelier installe, n'est activé que sur demande.
-  const libWrapper = !!process.env.E2E_LIBWRAPPER;
-  await page.evaluate(
-    async ({ id, libWrapper }) => {
-      if (!game.modules.get(id)) throw new Error(`module absent de l'instance : ${id}`);
-      const configuration = { ...game.settings.get('core', 'moduleConfiguration'), [id]: true };
-      if (libWrapper) {
-        if (!game.modules.get('lib-wrapper')) throw new Error('lib-wrapper absent de l’instance');
-        configuration['lib-wrapper'] = true;
-      }
-      await game.settings.set('core', 'moduleConfiguration', configuration);
-    },
-    { id: MODULE_ID, libWrapper },
-  );
-  await page.reload();
-  await waitForReady(page);
-}
+import { BENCH } from './modules';
+import { WORLD } from './world';
 
 export async function seedWorld(page: Page): Promise<void> {
   await page.evaluate(async (names) => {
-    const player = await User.create({ name: names.player, role: CONST.USER_ROLES.PLAYER });
+    // Créé par la mise en place du kit.
+    const player = game.users.getName(names.player);
     const character = await Actor.create({
       name: names.character,
       type: 'character',
@@ -62,4 +44,6 @@ export async function seedWorld(page: Page): Promise<void> {
       })),
     );
   }, WORLD);
+  // Le monde auquel chaque essai revient (bench-module/bench.js).
+  await page.evaluate((id) => game.modules.get(id).api.remember(), BENCH);
 }

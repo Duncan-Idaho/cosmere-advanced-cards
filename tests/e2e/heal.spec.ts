@@ -2,8 +2,7 @@
 // jeton, le bouton de la carte. L'allié appartient au joueur, comme le demandent la sélection et les boutons du système.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { moduleErrors } from './foundry';
-import { openChat, openSheet, target, targetNames, tokenPoint } from './gestures';
+import { openChat, openSheet, target, tokenPoint } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 const ALLY = WORLD.ally;
@@ -23,27 +22,6 @@ async function prepare(gm: Page): Promise<void> {
     },
     { names: WORLD, rank: RANK },
   );
-}
-
-async function restore(gm: Page, player: Page): Promise<void> {
-  await player.evaluate(() => {
-    for (const token of [...game.user.targets]) {
-      (token as any).setTarget(false, { releaseOthers: false });
-    }
-    canvas.tokens.releaseAll();
-    for (const app of foundry.applications.instances.values()) {
-      if (app.element?.matches('.roll-configuration, .item-consume, .sheet')) void app.close();
-    }
-  });
-  await gm.evaluate(async (names) => {
-    const healer = game.actors.getName(names.character);
-    await healer.deleteEmbeddedDocuments(
-      'Item',
-      healer.items.map((item: any) => item.id),
-    );
-    await healer.update({ 'system.skills.med.rank': 0 });
-    await ChatMessage.deleteDocuments([], { deleteAll: true });
-  }, WORLD);
 }
 
 const state = (page: Page, name: string) =>
@@ -113,119 +91,97 @@ test('Soigner (Médecine) : un allié regagne les rangs en Médecine, pour 2 foc
   gm,
   player,
 }) => {
-  try {
-    await prepare(gm.page);
-    // Le système donne ses actions de base par ce pack ; l'action du module l'accompagne.
-    await addFromPack(player.page, 'cosmere-rpg.actions', '9jWJDfNy3looIZYQ');
-    await expect.poll(() => actionNames(player.page)).toContain('Treat (Medicine)');
+  await prepare(gm.page);
+  // Le système donne ses actions de base par ce pack ; l'action du module l'accompagne.
+  await addFromPack(player.page, 'cosmere-rpg.actions', '9jWJDfNy3looIZYQ');
+  await expect.poll(() => actionNames(player.page)).toContain('Treat (Medicine)');
 
-    const messageId = await useFromSheet(player.page, 'Treat (Medicine)');
-    await expect.poll(() => state(gm.page, WORLD.character)).toMatchObject({ focus: 2 });
-    await healFromCard(player.page, messageId, ALLY);
+  const messageId = await useFromSheet(player.page, 'Treat (Medicine)');
+  await expect.poll(() => state(gm.page, WORLD.character)).toMatchObject({ focus: 2 });
+  await healFromCard(player.page, messageId, ALLY);
 
-    await expect.poll(() => state(gm.page, ALLY)).toMatchObject({ health: 1 + RANK });
-    expect((await state(gm.page, WORLD.character)).health).toBe(1);
-    expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
-    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
-  } finally {
-    await restore(gm.page, player.page);
-  }
+  await expect.poll(() => state(gm.page, ALLY)).toMatchObject({ health: 1 + RANK });
+  expect((await state(gm.page, WORLD.character)).health).toBe(1);
 });
 
 test('Soigner raté : le bouton est grisé avec « Échec » et soigne quand même', async ({
   gm,
   player,
 }) => {
-  try {
-    await prepare(gm.page);
-    await addFromPack(player.page, `${MODULE_ID}.actions`, 'cacTreatMedicine');
+  await prepare(gm.page);
+  await addFromPack(player.page, `${MODULE_ID}.actions`, 'cacTreatMedicine');
 
-    const messageId = await useFromSheet(player.page, 'Treat (Medicine)', -20);
-    await openChat(player.page);
-    const button = player.page.locator(`#chat [data-message-id="${messageId}"] button.cac-heal`);
-    await expect(button).toContainText('Failure');
-    await expect(button).toBeEnabled();
-    await expect(button).toHaveCSS('filter', 'grayscale(1)');
-    await healFromCard(player.page, messageId, ALLY);
+  const messageId = await useFromSheet(player.page, 'Treat (Medicine)', -20);
+  await openChat(player.page);
+  const button = player.page.locator(`#chat [data-message-id="${messageId}"] button.cac-heal`);
+  await expect(button).toContainText('Failure');
+  await expect(button).toBeEnabled();
+  await expect(button).toHaveCSS('filter', 'grayscale(1)');
+  await healFromCard(player.page, messageId, ALLY);
 
-    await expect.poll(() => state(gm.page, ALLY)).toMatchObject({ health: 1 + RANK });
-    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
-  } finally {
-    await restore(gm.page, player.page);
-  }
+  await expect.poll(() => state(gm.page, ALLY)).toMatchObject({ health: 1 + RANK });
 });
 
 test('Soigner sur soi : le jeton ciblé donne le désavantage', async ({ gm, player }) => {
-  try {
-    await prepare(gm.page);
-    await addFromPack(player.page, `${MODULE_ID}.actions`, 'cacTreatMedicine');
-    expect(
-      await player.page.evaluate(
-        ({ name, id }) =>
-          game.actors.getName(name).actions.some((action: any) => action.system.id === id),
-        { name: WORLD.character, id: TREAT },
-      ),
-    ).toBe(true);
+  await prepare(gm.page);
+  await addFromPack(player.page, `${MODULE_ID}.actions`, 'cacTreatMedicine');
+  expect(
+    await player.page.evaluate(
+      ({ name, id }) =>
+        game.actors.getName(name).actions.some((action: any) => action.system.id === id),
+      { name: WORLD.character, id: TREAT },
+    ),
+  ).toBe(true);
 
-    await target(player.page, WORLD.character);
-    const messageId = await useFromSheet(player.page, 'Treat (Medicine)');
-    const d20 = await player.page.evaluate(
-      (id) => game.messages.get(id).rolls[0].terms[0].results.length as number,
-      messageId,
-    );
-    expect(d20).toBe(2);
-    await healFromCard(player.page, messageId, WORLD.character);
+  await target(player.page, WORLD.character);
+  const messageId = await useFromSheet(player.page, 'Treat (Medicine)');
+  const d20 = await player.page.evaluate(
+    (id) => game.messages.get(id).rolls[0].terms[0].results.length as number,
+    messageId,
+  );
+  expect(d20).toBe(2);
+  await healFromCard(player.page, messageId, WORLD.character);
 
-    await expect.poll(() => state(gm.page, WORLD.character)).toMatchObject({ health: 1 + RANK });
-    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
-  } finally {
-    await restore(gm.page, player.page);
-    await expect.poll(() => targetNames(player.page)).toEqual([]);
-  }
+  await expect.poll(() => state(gm.page, WORLD.character)).toMatchObject({ health: 1 + RANK });
 });
 
 test('Field Medicine : un jet dé de la cible + rangs, pour 1 focus', async ({ gm, player }) => {
-  try {
-    await prepare(gm.page);
-    await addFromPack(player.page, 'cosmere-rpg.heroic-paths', 'Aanofomkj7Z5WO9E');
-    await expect.poll(() => actionNames(player.page)).toContain('Field Medicine');
+  await prepare(gm.page);
+  await addFromPack(player.page, 'cosmere-rpg.heroic-paths', 'Aanofomkj7Z5WO9E');
+  await expect.poll(() => actionNames(player.page)).toContain('Field Medicine');
 
-    const messageId = await useFromSheet(player.page, 'Field Medicine');
-    await expect.poll(() => state(gm.page, WORLD.character)).toMatchObject({ focus: 3 });
-    await healFromCard(player.page, messageId, ALLY);
+  const messageId = await useFromSheet(player.page, 'Field Medicine');
+  await expect.poll(() => state(gm.page, WORLD.character)).toMatchObject({ focus: 3 });
+  await healFromCard(player.page, messageId, ALLY);
 
-    // Un seul jet, « dé de la cible + rangs », lancé au clic et posté dans le journal.
-    const clickRolls = () =>
-      player.page.evaluate(
-        (card) =>
-          game.messages.contents
-            .filter((m: any) => m.id !== card)
-            .flatMap((m: any) =>
-              m.rolls.map((roll: any) => ({
-                formula: roll.formula as string,
-                total: roll.total as number,
-              })),
-            ),
-        messageId,
-      );
-    await expect.poll(async () => (await clickRolls()).length).toBeGreaterThan(0);
-    const rolls = await clickRolls();
-    const formulas = rolls.map((roll: { formula: string }) => roll.formula);
-    const recovery = rolls[0]!.total;
-    expect(formulas).toHaveLength(1);
-    expect(formulas[0]).toMatch(new RegExp(`^1?d\\d+ \\+ ${RANK}$`));
-    expect(recovery).toBeGreaterThan(RANK);
-    const max = await gm.page.evaluate(
-      (name) => game.actors.getName(name).system.resources.hea.max.value as number,
-      ALLY,
+  // Un seul jet, « dé de la cible + rangs », lancé au clic et posté dans le journal.
+  const clickRolls = () =>
+    player.page.evaluate(
+      (card) =>
+        game.messages.contents
+          .filter((m: any) => m.id !== card)
+          .flatMap((m: any) =>
+            m.rolls.map((roll: any) => ({
+              formula: roll.formula as string,
+              total: roll.total as number,
+            })),
+          ),
+      messageId,
     );
-    await expect
-      .poll(() => state(gm.page, ALLY))
-      .toMatchObject({ health: Math.min(max, 1 + recovery) });
-    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
-  } finally {
-    await restore(gm.page, player.page);
-  }
+  await expect.poll(async () => (await clickRolls()).length).toBeGreaterThan(0);
+  const rolls = await clickRolls();
+  const formulas = rolls.map((roll: { formula: string }) => roll.formula);
+  const recovery = rolls[0]!.total;
+  expect(formulas).toHaveLength(1);
+  expect(formulas[0]).toMatch(new RegExp(`^1?d\\d+ \\+ ${RANK}$`));
+  expect(recovery).toBeGreaterThan(RANK);
+  const max = await gm.page.evaluate(
+    (name) => game.actors.getName(name).system.resources.hea.max.value as number,
+    ALLY,
+  );
+  await expect
+    .poll(() => state(gm.page, ALLY))
+    .toMatchObject({ health: Math.min(max, 1 + recovery) });
 });
 
 test('Resuscitation : Field Medicine sur une cible Unconscious coûte 3 focus et la soigne', async ({
@@ -238,31 +194,23 @@ test('Resuscitation : Field Medicine sur une cible Unconscious coûte 3 focus et
         void (await game.actors.getName(name).toggleStatusEffect('unconscious', { active })),
       { name: ALLY, active },
     );
-  try {
-    await prepare(gm.page);
-    await addFromPack(player.page, 'cosmere-rpg.heroic-paths', 'Aanofomkj7Z5WO9E');
-    await addFromPack(player.page, 'cosmere-rpg.heroic-paths', '6SEpc8Q7UTNQvthy');
-    await expect.poll(() => actionNames(player.page)).toContain('Field Medicine');
-    await unconscious(true);
+  await prepare(gm.page);
+  await addFromPack(player.page, 'cosmere-rpg.heroic-paths', 'Aanofomkj7Z5WO9E');
+  await addFromPack(player.page, 'cosmere-rpg.heroic-paths', '6SEpc8Q7UTNQvthy');
+  await expect.poll(() => actionNames(player.page)).toContain('Field Medicine');
+  await unconscious(true);
 
-    await target(player.page, ALLY);
-    const messageId = await useFromSheet(player.page, 'Field Medicine');
-    // 4 focus au départ, 3 consommés au lieu de 1.
-    await expect.poll(() => state(gm.page, WORLD.character)).toMatchObject({ focus: 1 });
-    await openChat(player.page);
-    await expect(
-      player.page.locator(`#chat [data-message-id="${messageId}"] button.cac-heal`),
-    ).toContainText('Revive');
-    await healFromCard(player.page, messageId, ALLY);
+  await target(player.page, ALLY);
+  const messageId = await useFromSheet(player.page, 'Field Medicine');
+  // 4 focus au départ, 3 consommés au lieu de 1.
+  await expect.poll(() => state(gm.page, WORLD.character)).toMatchObject({ focus: 1 });
+  await openChat(player.page);
+  await expect(
+    player.page.locator(`#chat [data-message-id="${messageId}"] button.cac-heal`),
+  ).toContainText('Revive');
+  await healFromCard(player.page, messageId, ALLY);
 
-    await expect.poll(async () => (await state(gm.page, ALLY)).health).toBeGreaterThan(1);
-    expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
-    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
-  } finally {
-    await unconscious(false);
-    await restore(gm.page, player.page);
-    await expect.poll(() => targetNames(player.page)).toEqual([]);
-  }
+  await expect.poll(async () => (await state(gm.page, ALLY)).health).toBeGreaterThan(1);
 });
 
 test('sans rang en Médecine, la fiche ne propose pas « Soigner »', async ({ gm, player }) => {
@@ -272,21 +220,16 @@ test('sans rang en Médecine, la fiche ne propose pas « Soigner »', async ({ g
         void (await game.actors.getName(name).update({ 'system.skills.med.rank': rank })),
       { name: WORLD.character, rank },
     );
-  try {
-    await addFromPack(player.page, `${MODULE_ID}.actions`, 'cacTreatMedicine');
-    const sheet = await openSheet(player.page);
-    await sheet.locator('nav [data-tab="actions"]').click();
-    const entry = sheet.locator('app-actor-actions-list-entry li.item', {
-      hasText: 'Treat (Medicine)',
-    });
-    await expect(entry).toHaveCount(0);
-    // La fiche ouverte suit le rang.
-    await setRank(1);
-    await expect(entry).toBeVisible();
-    await setRank(0);
-    await expect(entry).toHaveCount(0);
-    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
-  } finally {
-    await restore(gm.page, player.page);
-  }
+  await addFromPack(player.page, `${MODULE_ID}.actions`, 'cacTreatMedicine');
+  const sheet = await openSheet(player.page);
+  await sheet.locator('nav [data-tab="actions"]').click();
+  const entry = sheet.locator('app-actor-actions-list-entry li.item', {
+    hasText: 'Treat (Medicine)',
+  });
+  await expect(entry).toHaveCount(0);
+  // La fiche ouverte suit le rang.
+  await setRank(1);
+  await expect(entry).toBeVisible();
+  await setRank(0);
+  await expect(entry).toHaveCount(0);
 });

@@ -2,8 +2,8 @@
 // les boutons de la carte. L'attaque du MJ passe par l'API : le geste essayé est celui des boutons.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { join, leave, moduleErrors } from './foundry';
-import { ENCOUNTERS, toggleEncounters, openChat, tokenPoint } from './gestures';
+import { openChat, openSheet } from './gestures';
+import { ENCOUNTERS } from './modules';
 import { MODULE_ID, WORLD } from './world';
 
 /** Un personnage en posture que le joueur ne possède pas. */
@@ -43,34 +43,6 @@ async function prepare(gm: Page): Promise<void> {
   );
 }
 
-async function restore(gm: Page): Promise<void> {
-  await gm.evaluate(
-    async ({ world, other, id }) => {
-      await game.settings.set(id, 'stanceReactions', true);
-      await game.actors.getName(other).delete();
-      for (const name of [world.character, world.adversary]) {
-        const actor = game.actors.getName(name);
-        await actor.deleteEmbeddedDocuments(
-          'Item',
-          actor.items.map((item: any) => item.id),
-        );
-      }
-      const character = game.actors.getName(world.character);
-      await character.unsetFlag('cosmere-rpg', 'mode.stance');
-      await character.update({
-        'system.defenses.phy.useOverride': false,
-        'system.resources.foc.value': 0,
-      });
-      await game.actors.getName(world.adversary).update({
-        'system.defenses.cog.useOverride': false,
-        'system.resources.foc.max.useOverride': false,
-      });
-      await ChatMessage.deleteDocuments([], { deleteAll: true });
-    },
-    { world: WORLD, other: OTHER, id: MODULE_ID },
-  );
-}
-
 const messageCount = (page: Page) => page.evaluate(() => game.messages.size as number);
 const lastMessage = (page: Page) => page.evaluate(() => game.messages.contents.at(-1).id as string);
 const card = (page: Page, id: string) =>
@@ -90,7 +62,7 @@ const setDefense = (gm: Page, actor: string, defense: 'phy' | 'cog', value: numb
   );
 
 /**
- * Le MJ, sans canvas, désigne les cibles et frappe avec l'épée de l'adversaire. Les cibles sont posées sans jeton
+ * Le MJ désigne les cibles et frappe avec l'épée de l'adversaire. Les cibles sont posées sans jeton
  * dessiné : le système n'en lit que l'acteur (`rpg:src/system/utils/generic.ts`, `getTargetDescriptors`).
  */
 async function attack(gm: Page, targets: string[]): Promise<string> {
@@ -118,14 +90,7 @@ async function attack(gm: Page, targets: string[]): Promise<string> {
 
 /** Le joueur prend une posture depuis sa fiche (une action sans jet ni consommation). */
 async function takeStance(page: Page, itemName: string): Promise<void> {
-  const sheet = page.locator('.application.sheet.actor');
-  // Deux canvas sur la machine : le double clic se perd parfois, on le refait.
-  await expect(async () => {
-    const { x, y } = await tokenPoint(page, WORLD.character);
-    await page.mouse.move(x, y, { steps: 5 });
-    await page.mouse.dblclick(x, y);
-    await expect(sheet).toBeVisible({ timeout: 3_000 });
-  }).toPass({ timeout: 45_000 });
+  const sheet = await openSheet(page);
   await sheet.locator('nav [data-tab="actions"]').click();
   const before = await messageCount(page);
   await sheet
@@ -146,89 +111,76 @@ test('Iron et Vine : boutons sur la carte d’attaque, chez le joueur et le MJ',
   gm,
   player,
 }) => {
-  test.setTimeout(360_000);
-  try {
-    await prepare(gm.page);
-    await openChat(gm.page);
-    await takeStance(player.page, 'Ironstance');
-    await openChat(player.page);
+  await prepare(gm.page);
+  await openChat(gm.page);
+  await takeStance(player.page, 'Ironstance');
+  await openChat(player.page);
 
-    // Iron, attaque ratée sur deux cibles : le joueur ne voit que le bouton de son personnage.
-    await setDefense(gm.page, WORLD.character, 'phy', 40);
-    await setDefense(gm.page, OTHER, 'phy', 40);
-    let id = await attack(gm.page, [WORLD.character, OTHER]);
-    await expect(buttons(gm.page, id)).toHaveText([
-      new RegExp(`Iron.*${WORLD.character}`),
-      new RegExp(`Iron.*${OTHER}`),
-    ]);
-    await expect(buttons(player.page, id)).toHaveText([new RegExp(`Iron.*${WORLD.character}`)]);
+  // Iron, attaque ratée sur deux cibles : le joueur ne voit que le bouton de son personnage.
+  await setDefense(gm.page, WORLD.character, 'phy', 40);
+  await setDefense(gm.page, OTHER, 'phy', 40);
+  let id = await attack(gm.page, [WORLD.character, OTHER]);
+  await expect(buttons(gm.page, id)).toHaveText([
+    new RegExp(`Iron.*${WORLD.character}`),
+    new RegExp(`Iron.*${OTHER}`),
+  ]);
+  await expect(buttons(player.page, id)).toHaveText([new RegExp(`Iron.*${WORLD.character}`)]);
 
-    // Le clic lance Reactive Strike contre l'attaquant : consommation du système, 1 focus.
-    const before = await messageCount(player.page);
-    await buttons(player.page, id).click();
-    await player.page.locator('.item-consume [data-action="continue"]').click();
-    await expect.poll(() => messageCount(player.page)).toBe(before + 1);
-    await expect.poll(() => focus(gm.page, WORLD.character)).toBe(1);
-    expect(
-      await gm.page.evaluate(() =>
-        game.messages.contents
-          .at(-1)
-          .getFlag('cosmere-rpg', 'message.targets')
-          .map((target: any) => target.name),
-      ),
-    ).toEqual([WORLD.adversary]);
+  // Le clic lance Reactive Strike contre l'attaquant : consommation du système, 1 focus.
+  const before = await messageCount(player.page);
+  await buttons(player.page, id).click();
+  await player.page.locator('.item-consume [data-action="continue"]').click();
+  await expect.poll(() => messageCount(player.page)).toBe(before + 1);
+  await expect.poll(() => focus(gm.page, WORLD.character)).toBe(1);
+  expect(
+    await gm.page.evaluate(() =>
+      game.messages.contents
+        .at(-1)
+        .getFlag('cosmere-rpg', 'message.targets')
+        .map((target: any) => target.name),
+    ),
+  ).toEqual([WORLD.adversary]);
 
-    // Attaque réussie : rien pour Iron.
-    await setDefense(gm.page, WORLD.character, 'phy', 0);
-    id = await attack(gm.page, [WORLD.character]);
-    await expect(card(player.page, id)).toBeVisible();
-    await expect(buttons(player.page, id)).toHaveCount(0);
+  // Attaque réussie : rien pour Iron.
+  await setDefense(gm.page, WORLD.character, 'phy', 0);
+  id = await attack(gm.page, [WORLD.character]);
+  await expect(card(player.page, id)).toBeVisible();
+  await expect(buttons(player.page, id)).toHaveCount(0);
 
-    // Changement de posture : la carte déjà affichée suit.
-    await takeStance(player.page, 'Vinestance');
-    await expect(buttons(player.page, id)).toHaveText([
-      /Vine.*(Athletics test|test d'Athlétisme)\s*$/,
-    ]);
+  // Changement de posture : la carte déjà affichée suit.
+  await takeStance(player.page, 'Vinestance');
+  await expect(buttons(player.page, id)).toHaveText([
+    /Vine.*(Athletics test|test d'Athlétisme)\s*$/,
+  ]);
 
-    await setDefense(gm.page, WORLD.character, 'phy', 40);
-    const missed = await attack(gm.page, [WORLD.character]);
-    await expect(buttons(player.page, missed)).toHaveText([/Vine.*éraflé|Vine.*grazed/]);
+  await setDefense(gm.page, WORLD.character, 'phy', 40);
+  const missed = await attack(gm.page, [WORLD.character]);
+  await expect(buttons(player.page, missed)).toHaveText([/Vine.*éraflé|Vine.*grazed/]);
 
-    // Vine : test d'Athlétisme contre la défense cognitive, puis perte de focus appliquée par le MJ.
-    await setDefense(gm.page, WORLD.adversary, 'cog', 0);
-    const count = await messageCount(player.page);
-    await buttons(player.page, missed).click();
-    const dialog = player.page.locator('dialog.roll-configuration');
-    await dialog.locator('[data-action="submit"]').click();
-    await expect.poll(() => messageCount(player.page)).toBe(count + 1);
-    const test = await lastMessage(player.page);
-    await expect(buttons(gm.page, test)).toHaveText([new RegExp(WORLD.adversary)]);
-    await buttons(gm.page, test).click();
-    await expect.poll(() => focus(gm.page, WORLD.adversary)).toBeLessThan(8);
-    await expect(buttons(gm.page, test)).toBeDisabled();
+  // Vine : test d'Athlétisme contre la défense cognitive, puis perte de focus appliquée par le MJ.
+  await setDefense(gm.page, WORLD.adversary, 'cog', 0);
+  const count = await messageCount(player.page);
+  await buttons(player.page, missed).click();
+  const dialog = player.page.locator('dialog.roll-configuration');
+  await dialog.locator('[data-action="submit"]').click();
+  await expect.poll(() => messageCount(player.page)).toBe(count + 1);
+  const test = await lastMessage(player.page);
+  await expect(buttons(gm.page, test)).toHaveText([new RegExp(WORLD.adversary)]);
+  await buttons(gm.page, test).click();
+  await expect.poll(() => focus(gm.page, WORLD.adversary)).toBeLessThan(8);
+  await expect(buttons(gm.page, test)).toBeDisabled();
 
-    // Réglage coupé : plus de bouton sur une nouvelle carte.
-    await gm.page.evaluate((id) => game.settings.set(id, 'stanceReactions', false), MODULE_ID);
-    id = await attack(gm.page, [WORLD.character]);
-    await expect(card(player.page, id)).toBeVisible();
-    await expect(buttons(player.page, id)).toHaveCount(0);
-
-    expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
-    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
-  } finally {
-    await restore(gm.page);
-  }
+  // Réglage coupé : plus de bouton sur une nouvelle carte.
+  await gm.page.evaluate((id) => game.settings.set(id, 'stanceReactions', false), MODULE_ID);
+  id = await attack(gm.page, [WORLD.character]);
+  await expect(card(player.page, id)).toBeVisible();
+  await expect(buttons(player.page, id)).toHaveCount(0);
 });
 
-test('avec Advanced Encounters : la réaction de Vine est décomptée, puis le bouton disparaît', async ({
-  browser,
-  baseURL,
-  gm,
-}) => {
-  test.setTimeout(360_000);
-  let player: Awaited<ReturnType<typeof join>> | undefined;
-  try {
-    await toggleEncounters(gm.page, true);
+test(
+  'avec Advanced Encounters : la réaction de Vine est décomptée, puis le bouton disparaît',
+  { tag: '@encounters' },
+  async ({ gm, player }) => {
     // Sans l'API du fork (l'amont, variante `E2E_ENCOUNTERS_MODULE=upstream`), la réaction ne se décompte pas (#96).
     test.skip(
       !(await gm.page.evaluate(
@@ -238,7 +190,6 @@ test('avec Advanced Encounters : la réaction de Vine est décomptée, puis le b
       'l’amont n’a pas l’API du fork',
     );
     await prepare(gm.page);
-    player = await join(browser, baseURL!, WORLD.player, { canvas: true });
     await openChat(gm.page);
     await takeStance(player.page, 'Vinestance');
     await openChat(player.page);
@@ -272,15 +223,5 @@ test('avec Advanced Encounters : la réaction de Vine est décomptée, puis le b
     await expect.poll(remaining).toBe(0);
     await expect(buttons(player.page, id)).toHaveCount(0);
     await expect(buttons(gm.page, id)).toHaveCount(0);
-
-    expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
-    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
-  } finally {
-    if (player) await leave(player);
-    await gm.page.evaluate(async () => {
-      for (const combat of [...game.combats]) await combat.delete();
-    });
-    await restore(gm.page);
-    await toggleEncounters(gm.page, false);
-  }
-});
+  },
+);

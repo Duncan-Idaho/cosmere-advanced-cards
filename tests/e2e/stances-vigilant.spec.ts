@@ -2,9 +2,9 @@
 // système, avec les talents et l'action des packs du système.
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { moduleErrors } from './foundry';
-import { tokenPoint } from './gestures';
-import { MODULE_ID, WORLD } from './world';
+import { settled } from './foundry';
+import { openSheet } from './gestures';
+import { WORLD } from './world';
 
 /** Flamestance et Vigilant Stance (`heroic-paths`), Dodge (`actions`). */
 const ITEMS = [
@@ -27,21 +27,6 @@ const prepare = (gm: Page) =>
     { name: WORLD.character, ids: ITEMS },
   );
 
-const restore = (gm: Page) =>
-  gm.evaluate(
-    async ({ id, name }) => {
-      await game.settings.set(id, 'stancesVigilant', true);
-      const actor = game.actors.getName(name);
-      await actor.unsetFlag('cosmere-rpg', 'mode.stance');
-      await actor.deleteEmbeddedDocuments(
-        'Item',
-        actor.items.map((item: any) => item.id),
-      );
-      await ChatMessage.deleteDocuments([], { deleteAll: true });
-    },
-    { id: MODULE_ID, name: WORLD.character },
-  );
-
 /** Le focus, et le coût enregistré dans *Dodge*. */
 const state = (page: Page) =>
   page.evaluate((name) => {
@@ -57,12 +42,8 @@ const state = (page: Page) =>
 const messages = (page: Page) =>
   page.evaluate(() => game.messages.contents.map((message: any) => message.content as string));
 
-async function openSheet(page: Page): Promise<Locator> {
-  const { x, y } = await tokenPoint(page, WORLD.character);
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.dblclick(x, y);
-  const sheet = page.locator('.application.sheet.actor');
-  await expect(sheet).toBeVisible();
+async function openActions(page: Page): Promise<Locator> {
+  const sheet = await openSheet(page);
   await sheet.locator('nav [data-tab="actions"]').click();
   return sheet;
 }
@@ -81,7 +62,7 @@ const clickUse = (page: Page, sheet: Locator, name: string) =>
     .click();
 
 async function takeStance(page: Page, name: string, mode: string): Promise<void> {
-  const sheet = await openSheet(page);
+  const sheet = await openActions(page);
   await clickUse(page, sheet, name);
   await expect
     .poll(() =>
@@ -103,47 +84,39 @@ test('Vigilant : Dodge à 0 focus, coût expliqué, puis changement de posture g
   const note = consume.locator('.cac-cost-note');
   const free = async () =>
     (await messages(page)).filter((content: string) => /free|gratuit/.test(content)).length;
-  try {
-    await prepare(gm.page);
-    await takeStance(page, 'Vigilant Stance', 'vigilant-stance');
+  await prepare(gm.page);
+  await takeStance(page, 'Vigilant Stance', 'vigilant-stance');
 
-    let sheet = await openSheet(page);
-    let count = (await messages(page)).length;
-    await clickUse(page, sheet, 'Dodge');
-    await expect(consume).toContainText('0');
-    await expect(note).toHaveCount(1);
-    // Pendant que la fenêtre est ouverte, l'objet garde son coût : rien à enregistrer.
-    expect(await state(page)).toEqual({ focus: 0, cost: 1, liveCost: 1 });
-    // Décochée puis recochée : la raison reste, une seule fois.
-    await consume.locator('input[type="checkbox"]').click();
-    await consume.locator('input[type="checkbox"]').click();
-    await expect(consume.locator('input[type="checkbox"]')).toBeChecked();
-    await expect(note).toHaveCount(1);
-    await consume.locator('[data-action="continue"]').click();
-    await expect.poll(async () => (await messages(page)).length).toBe(count + 1);
-    expect(await state(page)).toEqual({ focus: 0, cost: 1, liveCost: 1 });
-    await closeSheet(sheet);
+  let sheet = await openActions(page);
+  let count = (await messages(page)).length;
+  await clickUse(page, sheet, 'Dodge');
+  await expect(consume).toContainText('0');
+  await expect(note).toHaveCount(1);
+  // Pendant que la fenêtre est ouverte, l'objet garde son coût : rien à enregistrer.
+  expect(await state(page)).toEqual({ focus: 0, cost: 1, liveCost: 1 });
+  // Décochée puis recochée : la raison reste, une seule fois.
+  await consume.locator('input[type="checkbox"]').click();
+  await consume.locator('input[type="checkbox"]').click();
+  await expect(consume.locator('input[type="checkbox"]')).toBeChecked();
+  await expect(note).toHaveCount(1);
+  await consume.locator('[data-action="continue"]').click();
+  await expect.poll(async () => (await messages(page)).length).toBe(count + 1);
+  expect(await state(page)).toEqual({ focus: 0, cost: 1, liveCost: 1 });
+  await closeSheet(sheet);
 
-    await takeStance(page, 'Flamestance', 'flamestance');
-    await expect.poll(free).toBe(1);
+  await takeStance(page, 'Flamestance', 'flamestance');
+  await expect.poll(free).toBe(1);
 
-    // Hors Vigilant : coût normal, refusé à 0 focus.
-    sheet = await openSheet(page);
-    count = (await messages(page)).length;
-    await clickUse(page, sheet, 'Dodge');
-    await expect(consume).toContainText('1');
-    await expect(note).toHaveCount(0);
-    await consume.locator('[data-action="continue"]').click();
-    await expect(consume).toHaveCount(0);
-    await page.waitForTimeout(1000);
-    expect((await messages(page)).length).toBe(count);
-    await closeSheet(sheet);
-    await expect.poll(free).toBe(1);
-
-    for (const session of [gm, player]) {
-      expect(moduleErrors(session), 'erreurs du module').toEqual([]);
-    }
-  } finally {
-    await restore(gm.page);
-  }
+  // Hors Vigilant : coût normal, refusé à 0 focus.
+  sheet = await openActions(page);
+  count = (await messages(page)).length;
+  await clickUse(page, sheet, 'Dodge');
+  await expect(consume).toContainText('1');
+  await expect(note).toHaveCount(0);
+  await consume.locator('[data-action="continue"]').click();
+  await expect(consume).toHaveCount(0);
+  await settled(page, gm.page);
+  expect((await messages(page)).length).toBe(count);
+  await closeSheet(sheet);
+  await expect.poll(free).toBe(1);
 });
