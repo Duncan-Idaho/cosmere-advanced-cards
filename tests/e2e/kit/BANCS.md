@@ -66,6 +66,7 @@ export default miseEnPlace({
   module: 'mon-module',
   liens: ['dist', 'tests/e2e/module-essais'],   // module construit, module d'essai
   modules: ['mon-module-essais'],              // à activer en plus (dépendances du manifeste comprises)
+  modulesFacultatifs: [],                      // restés inactifs, le banc continue (voir plus bas)
   joueurs: ['Joueur'],
   preparer: async (page) => {
     // Une fois par banc, par l'API (session MJ) : personnages, scène, réglages de départ.
@@ -79,6 +80,24 @@ canevas ne voit pas : un essai peut changer de résultat en passant de l'un à l
 
 Un gestionnaire peut rester en attente pendant `preparer` (le dialogue d'accueil d'un module, par exemple) : le repos ne
 vient alors jamais. `oublierAttentes(page)` avant le geste à suivre.
+
+**Modules facultatifs.** Un module de `module` ou `modules` resté inactif arrête le banc. S'il ne sert qu'à quelques
+essais (contenu officiel pas encore compatible avec le système de l'instance, par exemple), le mettre dans
+`modulesFacultatifs` **au lieu de** `modules` (laissé dans les deux, il est facultatif) : il est activé s'il peut
+l'être ; inactif ou absent, il est annoncé dans la sortie du banc avec la raison et le banc continue.
+
+- Chaque essai qui en dépend commence par `exigerModule` : il échoue alors avec la raison. Jamais de `test.skip` : un
+  essai sauté passe pour un banc vert.
+- `preparer` ne prépare ce qui en dépend que s'il est actif (`game.modules.get(id)?.active`).
+
+```js
+import { exigerModule } from './kit/foundry.mjs';
+
+test('le livre officiel a son bouton', async ({ mj }) => {
+  await exigerModule(mj.page, 'mon-livre');
+  // ...
+});
+```
 
 **Contrôler ce qui est vraiment actif, dans `preparer`.**
 
@@ -375,7 +394,7 @@ l'humain **voit** (boutons, fenêtres, textes), jamais avec des noms de code.
 par défaut le MJ et les joueurs préparés. Texte seulement, jamais de HTML.
 
 **La commande**, un seul script pour toutes les recettes du module (`tests/e2e/recette.mjs`), avec les mêmes options que
-la mise en place (`module`, `liens`, `modules`, `joueurs`, `preparer`) :
+la mise en place (`module`, `liens`, `modules`, `modulesFacultatifs`, `joueurs`, `preparer`) :
 
 ```js
 import { recette } from './kit/recette.mjs';
@@ -429,3 +448,4 @@ node tests/e2e/recette.mjs <fiche.json>
 - « lancement du banc … en échec » : l'erreur du lanceur, sans chemin du poste (`<instances>` : le dossier des instances de
   test). Le détail complet est dans le journal du service.
 - « modules toujours inactifs » : le message dit la version ou la dépendance exigée ; sinon, compatibilité avec Foundry.
+  Si quelques essais seulement en dépendent : `modulesFacultatifs` (« Mise en place »).
