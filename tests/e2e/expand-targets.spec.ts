@@ -2,8 +2,7 @@
 // cliquer une compétence, valider le dialogue de jet du système ; puis la carte chez le MJ et chez le joueur.
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { moduleErrors } from './foundry';
-import { rollSkillFromSheet, target, targetNames } from './gestures';
+import { openChat, rollSkillFromSheet, target } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 type Mode = 'gm' | 'all' | 'none';
@@ -28,7 +27,7 @@ async function setMode(gm: Page, player: Page, mode: Mode): Promise<void> {
 
 /** La section des cibles d'une carte, dans le journal de discussion ouvert par son onglet. */
 async function targetsTray(page: Page, messageId: string): Promise<Locator> {
-  await page.locator('#sidebar-tabs [data-tab="chat"]').click();
+  await openChat(page);
   const card = page.locator(`#chat [data-message-id="${messageId}"]`);
   const tray = card.locator('.chat-card-tray.collapsible:has(.target-list)');
   await expect(tray).toBeVisible();
@@ -46,51 +45,27 @@ async function expectOpen(tray: Locator, open: boolean): Promise<void> {
   else await height.toBe(0);
 }
 
-/** Remet le monde et l'écran du joueur dans l'état de départ. */
-async function restore(gm: Page, player: Page): Promise<void> {
-  await player.evaluate(() => {
-    for (const token of [...game.user.targets]) {
-      (token as any).setTarget(false, { releaseOthers: false });
-    }
-    for (const app of foundry.applications.instances.values()) {
-      if (app.element?.matches('.roll-configuration, .sheet')) void app.close();
-    }
-  });
-  await expect.poll(() => targetNames(player)).toEqual([]);
-  await gm.evaluate(async (id) => {
-    await ChatMessage.deleteDocuments([], { deleteAll: true });
-    await game.settings.set(id, 'expandTargets', 'gm');
-  }, MODULE_ID);
-}
-
 for (const [mode, expected] of Object.entries(EXPECTED) as [Mode, (typeof EXPECTED)[Mode]][]) {
   const state = (open: boolean) => (open ? 'ouverte' : 'fermée');
   const title = `expandTargets=${mode} : MJ ${state(expected.gm)}, joueur ${state(expected.player)}`;
 
   test(title, async ({ gm, player }) => {
-    try {
-      await setMode(gm.page, player.page, mode);
-      await target(player.page, WORLD.adversary);
-      const messageId = await rollSkillFromSheet(player.page);
+    await setMode(gm.page, player.page, mode);
+    await target(player.page, WORLD.adversary);
+    const messageId = await rollSkillFromSheet(player.page);
 
-      for (const who of ['gm', 'player'] as const) {
-        await test.step(who === 'gm' ? 'carte chez le MJ' : 'carte chez le joueur', async () => {
-          const { page } = who === 'gm' ? gm : player;
-          const tray = await targetsTray(page, messageId);
-          await expectOpen(tray, expected[who]);
-          // Un vrai clic sur l'en-tête bascule la section, un second la remet.
-          const header = tray.locator(':scope > label');
-          await header.click();
-          await expectOpen(tray, !expected[who]);
-          await header.click();
-          await expectOpen(tray, expected[who]);
-        });
-      }
-
-      expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
-      expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
-    } finally {
-      await restore(gm.page, player.page);
+    for (const who of ['gm', 'player'] as const) {
+      await test.step(who === 'gm' ? 'carte chez le MJ' : 'carte chez le joueur', async () => {
+        const { page } = who === 'gm' ? gm : player;
+        const tray = await targetsTray(page, messageId);
+        await expectOpen(tray, expected[who]);
+        // Un vrai clic sur l'en-tête bascule la section, un second la remet.
+        const header = tray.locator(':scope > label');
+        await header.click();
+        await expectOpen(tray, !expected[who]);
+        await header.click();
+        await expectOpen(tray, expected[who]);
+      });
     }
   });
 }

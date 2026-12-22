@@ -1,7 +1,6 @@
 // Gestes du joueur partagés par les bancs : cibler un jeton, jeter une compétence depuis la fiche.
 import type { Locator, Page } from '@playwright/test';
 import { expect } from './fixtures';
-import { waitForReady } from './foundry';
 import { WORLD } from './world';
 
 /** Le point de l'écran où se trouve le centre d'un jeton. */
@@ -83,12 +82,7 @@ export async function useFromSheet(
     extraMessages = 0,
   }: { temporaryMod?: number; actorName?: string; extraMessages?: number } = {},
 ): Promise<string> {
-  const { x, y } = await tokenPoint(page, actorName);
-  // Foundry ne voit le jeton survolé qu'après un mouvement de la souris.
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.dblclick(x, y);
-  const sheet = page.locator('.application.sheet.actor');
-  await expect(sheet).toBeVisible();
+  const sheet = await openSheet(page, actorName);
   await sheet.locator('nav [data-tab="actions"]').click();
 
   const before = await page.evaluate(() => game.messages.size as number);
@@ -118,20 +112,4 @@ export async function useFromSheet(
   await sheet.locator('[data-action="close"]').click();
   await expect(sheet).toHaveCount(0);
   return id;
-}
-
-export const ENCOUNTERS = 'cosmere-advanced-encounters';
-
-/** Active ou coupe Advanced Encounters et ce qu'il demande, puis recharge la page du MJ. */
-export async function toggleEncounters(gm: Page, active: boolean): Promise<void> {
-  await gm.evaluate(
-    async ({ ids, active }) => {
-      const configuration = { ...game.settings.get('core', 'moduleConfiguration') };
-      for (const id of ids) if (game.modules.get(id)) configuration[id] = active;
-      await game.settings.set('core', 'moduleConfiguration', configuration);
-    },
-    { ids: ['socketlib', 'lib-wrapper', ENCOUNTERS], active },
-  );
-  await gm.reload();
-  await waitForReady(gm);
 }

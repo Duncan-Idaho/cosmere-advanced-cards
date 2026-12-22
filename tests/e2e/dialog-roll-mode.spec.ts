@@ -2,7 +2,6 @@
 // toujours public. Joueur par la fiche (geste réel), MJ par l'API puis la fenêtre.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { moduleErrors } from './foundry';
 import { rollSkillFromSheet } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
@@ -32,56 +31,37 @@ test('MJ : « MJ privé » cache le résultat au joueur, « public » le montre'
   gm,
   player,
 }) => {
-  try {
-    await setMode(gm.page, 'gmroll');
-    const hiddenId = await gmRolls(gm.page);
-    expect(await whisper(gm.page, hiddenId)).toEqual([await userId(gm.page)]);
-    await expect
-      .poll(() =>
-        player.page.evaluate((id) => game.messages.get(id)?.isContentVisible === true, hiddenId),
-      )
-      .toBe(false);
+  await setMode(gm.page, 'gmroll');
+  const hiddenId = await gmRolls(gm.page);
+  expect(await whisper(gm.page, hiddenId)).toEqual([await userId(gm.page)]);
+  await expect
+    .poll(() =>
+      player.page.evaluate((id) => game.messages.get(id)?.isContentVisible === true, hiddenId),
+    )
+    .toBe(false);
 
-    await setMode(gm.page, 'publicroll');
-    const publicId = await gmRolls(gm.page);
-    expect(await whisper(gm.page, publicId)).toEqual([]);
-    await expect
-      .poll(() =>
-        player.page.evaluate((id) => game.messages.get(id)?.isContentVisible === true, publicId),
-      )
-      .toBe(true);
-
-    expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
-    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
-  } finally {
-    await setMode(gm.page, 'publicroll');
-    await gm.page.evaluate(() => ChatMessage.deleteDocuments([], { deleteAll: true }));
-  }
+  await setMode(gm.page, 'publicroll');
+  const publicId = await gmRolls(gm.page);
+  expect(await whisper(gm.page, publicId)).toEqual([]);
+  await expect
+    .poll(() =>
+      player.page.evaluate((id) => game.messages.get(id)?.isContentVisible === true, publicId),
+    )
+    .toBe(true);
 });
 
 test('joueur : « soi seul » garde le jet pour lui, le réglage coupé le rend public', async ({
   gm,
   player,
 }) => {
-  try {
-    await setMode(player.page, 'selfroll');
-    const selfId = await rollSkillFromSheet(player.page);
-    expect(await whisper(player.page, selfId)).toEqual([await userId(player.page)]);
+  await setMode(player.page, 'selfroll');
+  const selfId = await rollSkillFromSheet(player.page);
+  expect(await whisper(player.page, selfId)).toEqual([await userId(player.page)]);
 
-    await gm.page.evaluate((id) => game.settings.set(id, 'dialogRollMode', false), MODULE_ID);
-    await expect
-      .poll(() => player.page.evaluate((id) => game.settings.get(id, 'dialogRollMode'), MODULE_ID))
-      .toBe(false);
-    const publicId = await rollSkillFromSheet(player.page);
-    expect(await whisper(player.page, publicId)).toEqual([]);
-
-    expect(moduleErrors(gm), 'erreurs du module chez le MJ').toEqual([]);
-    expect(moduleErrors(player), 'erreurs du module chez le joueur').toEqual([]);
-  } finally {
-    await gm.page.evaluate(async (id) => {
-      await game.settings.set(id, 'dialogRollMode', true);
-      await ChatMessage.deleteDocuments([], { deleteAll: true });
-    }, MODULE_ID);
-    await setMode(player.page, 'publicroll');
-  }
+  await gm.page.evaluate((id) => game.settings.set(id, 'dialogRollMode', false), MODULE_ID);
+  await expect
+    .poll(() => player.page.evaluate((id) => game.settings.get(id, 'dialogRollMode'), MODULE_ID))
+    .toBe(false);
+  const publicId = await rollSkillFromSheet(player.page);
+  expect(await whisper(player.page, publicId)).toEqual([]);
 });

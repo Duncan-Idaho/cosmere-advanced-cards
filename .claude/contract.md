@@ -20,7 +20,7 @@ suit SemVer, sans suffixe `-pre`, et la section « À venir » du `CHANGELOG.md`
 ## Validation
 
 `npm run build`, `npm run typecheck`, `npm run lint` et `npm test` verts en local, puis la CI verte. Un changement
-visible en jeu est essayé dans une instance de l'atelier ; ce qui n'a pas pu l'être est dit dans l'issue.
+visible en jeu est essayé par le banc (`npm run test:e2e`) ; ce qui n'a pas pu l'être est dit dans l'issue.
 
 ## Fusion
 

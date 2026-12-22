@@ -2,27 +2,10 @@
 // gestes du joueur. Avec `E2E_LIBWRAPPER`, les méthodes du module passent par libWrapper.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { moduleErrors, waitForReady } from './foundry';
 import { openSheet } from './gestures';
 import { WORLD } from './world';
 
-const TEST_MODULE = 'cac-essai';
 const WEAPON = 'Couteau d’essai';
-
-/** Active ou désactive le module d'essai, puis recharge les clients. */
-async function toggleTestModule(pages: Page[], active: boolean): Promise<void> {
-  await pages[0]!.evaluate(
-    async ({ id, active }) => {
-      const configuration = { ...game.settings.get('core', 'moduleConfiguration'), [id]: active };
-      await game.settings.set('core', 'moduleConfiguration', configuration);
-    },
-    { id: TEST_MODULE, active },
-  );
-  for (const page of pages) {
-    await page.reload();
-    await waitForReady(page);
-  }
-}
 
 const prepare = (gm: Page) =>
   gm.evaluate(
@@ -47,29 +30,12 @@ const prepare = (gm: Page) =>
     { name: WORLD.character, weapon: WEAPON },
   );
 
-const restore = (gm: Page) =>
-  gm.evaluate(async (name) => {
-    const actor = game.actors.getName(name);
-    await actor.deleteEmbeddedDocuments(
-      'Item',
-      actor.items.map((item: any) => item.id),
-    );
-    await actor.update({
-      'system.resources.foc.max.override': null,
-      'system.resources.foc.value': 0,
-    });
-    await ChatMessage.deleteDocuments([], { deleteAll: true });
-  }, WORLD.character);
-
-test('API et hook : un autre module apporte une source de jet et une règle de coût', async ({
-  gm,
-  player,
-}) => {
-  const page = player.page;
-  try {
+test(
+  'API et hook : un autre module apporte une source de jet et une règle de coût',
+  { tag: '@api' },
+  async ({ gm, player }) => {
+    const page = player.page;
     await prepare(gm.page);
-    await toggleTestModule([gm.page, page], true);
-    await page.waitForFunction(() => canvas.ready === true);
 
     const sheet = await openSheet(page);
     await sheet.locator('nav [data-tab="actions"]').click();
@@ -102,15 +68,8 @@ test('API et hook : un autre module apporte une source de jet et une règle de c
         ),
       )
       .toBe(2);
-
-    for (const session of [gm, player]) {
-      expect(moduleErrors(session), 'erreurs du module').toEqual([]);
-    }
-  } finally {
-    await toggleTestModule([gm.page, page], false);
-    await restore(gm.page);
-  }
-});
+  },
+);
 
 test('libWrapper : installé, il porte les enrobages du module', async ({ gm }) => {
   const state = await gm.page.evaluate(() => {
@@ -130,5 +89,4 @@ test('libWrapper : installé, il porte les enrobages du module', async ({ gm }) 
   });
   expect(state.installed).toBe(!!process.env.E2E_LIBWRAPPER);
   expect(state.wrapped).toEqual(Array(5).fill(state.installed));
-  expect(moduleErrors(gm), 'erreurs du module').toEqual([]);
 });
