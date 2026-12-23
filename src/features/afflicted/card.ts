@@ -5,7 +5,14 @@ import { askValue } from '../valued-conditions/dialog';
 import { buildEffect, type Input } from '../valued-conditions/effect';
 import { effectText } from '../valued-conditions';
 import { actorOf, isImmune, send, users, type Target } from './apply';
-import { amountFormula, readAfflictions, type Affliction, type Resolver } from './parse';
+import {
+  amountFormula,
+  readAfflictions,
+  targetedDefense,
+  type Affliction,
+  type Defense,
+  type Resolver,
+} from './parse';
 
 const SYSTEM_ID = 'cosmere-rpg';
 
@@ -40,9 +47,6 @@ const SKILLS: Record<string, string> = {
   tension: 'tsn',
   progression: 'prg',
 };
-
-type Defense = 'phy' | 'cog' | 'spi';
-const DEFENSES: Record<string, Defense> = { physical: 'phy', cognitive: 'cog', spiritual: 'spi' };
 
 export type Caster = Target & {
   system: {
@@ -97,10 +101,7 @@ export function powerOf(message: AfflictingMessage): Power | null {
   for (const text of [value, chat, short]) {
     const afflictions = text ? readAfflictions(text) : [];
     if (!afflictions.length) continue;
-    const defense = /\b(physical|cognitive|spiritual) defense\b/i.exec(
-      text!.replace(/<[^>]*>/g, ''),
-    );
-    return { caster, afflictions, defense: DEFENSES[defense?.[1]?.toLowerCase() ?? ''] ?? 'phy' };
+    return { caster, afflictions, defense: targetedDefense(text!) };
   }
   return null;
 }

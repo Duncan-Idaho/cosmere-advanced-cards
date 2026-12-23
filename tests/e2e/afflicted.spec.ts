@@ -77,15 +77,15 @@ const aim = (page: Page, names: string[]) =>
     }
   }, names);
 
-const setDefense = (gm: Page, name: string, value: number) =>
+const setDefense = (gm: Page, name: string, value: number, defense: 'phy' | 'spi' = 'phy') =>
   gm.evaluate(
-    async ({ name, value }) => {
+    async ({ name, value, defense }) => {
       await game.actors.getName(name).update({
-        'system.defenses.phy.override': value,
-        'system.defenses.phy.useOverride': true,
+        [`system.defenses.${defense}.override`]: value,
+        [`system.defenses.${defense}.useOverride`]: true,
       });
     },
-    { name, value },
+    { name, value, defense },
   );
 
 const setFocus = (gm: Page, name: string, value: number) =>
@@ -118,6 +118,20 @@ test('attaque : la touche pose le montant de l’état, une éraflure ne pose ri
   await expect.poll(() => effects(gm.page, WORLD.adversary)).toEqual(['Afflicted [1d4 vital]']);
   await settled(gm.page);
   expect(await effects(gm.page, WORLD.ally)).toEqual([]);
+});
+
+test('la défense visée finit un paragraphe, une autre est citée plus loin (#132)', async ({
+  gm,
+}) => {
+  await openChat(gm.page);
+  await setDefense(gm.page, WORLD.adversary, 40);
+  await setDefense(gm.page, WORLD.adversary, 0, 'spi');
+  const text =
+    `${HIT} Attack their physical defense</p>` +
+    '<p>Escaping is a test against your spiritual defense.';
+  const id = await use(gm.page, WORLD.character, { text, attack: true }, [WORLD.adversary]);
+  await expect(buttons(gm.page, id)).toHaveText(['Afflicted [1d4 vital]']);
+  await expect(buttons(gm.page, id)).toBeDisabled();
 });
 
 test('sans jet : les jetons visés au clic, chacun son effet ; rangs calculés', async ({ gm }) => {

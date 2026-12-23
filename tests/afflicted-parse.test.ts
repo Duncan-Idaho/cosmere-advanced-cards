@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountFormula, readAfflictions } from '../src/features/afflicted/parse';
+import { amountFormula, readAfflictions, targetedDefense } from '../src/features/afflicted/parse';
 
 // Textes écrits pour les essais, aux formes rencontrées.
 const skills: Record<string, { rank: number; mod: number }> = {
@@ -101,5 +101,25 @@ describe('lecture de *Afflicted*', () => {
   it('un coût d’activation n’est pas une option', () => {
     const text = 'Spend 1 focus. The target becomes Afflicted [1d4 vital].';
     expect(read(text)[0]!.focus).toBeUndefined();
+  });
+});
+
+describe('défense visée par le pouvoir', () => {
+  it.each([
+    ['un paragraphe', '<p>Attack the target’s physical defense</p><p>The snare holds.</p>'],
+    ['une ligne', '<p>Attack the target’s physical defense<br>The snare holds.</p>'],
+    ['un élément de liste', '<ul><li>Attack their physical defense</li><li>Hold</li></ul>'],
+  ])('lue en fin d’%s, avant une autre défense', (_, start) => {
+    const text = `${start}<p>Escaping is a test against your spiritual defense.</p>`;
+    expect(targetedDefense(text)).toBe('phy');
+  });
+
+  it('lue à travers les balises et les espaces insécables', () => {
+    const text = '<p>Test against their <strong>cognitive</strong>&nbsp;<em>defense</em>.</p>';
+    expect(targetedDefense(text)).toBe('cog');
+  });
+
+  it('physique par défaut', () => {
+    expect(targetedDefense('<p>The target becomes Afflicted [1d4 vital].</p>')).toBe('phy');
   });
 });
