@@ -1,5 +1,19 @@
 # Release notes / Notes de version
 
+## À venir
+
+### English
+
+- Healing and focus buttons: they keep following the system's “Apply Button Options” setting under Cosmere 3.2.0, which
+  stores it as text once the settings window has been saved. An unreadable value now means the system default (selected
+  tokens) for both.
+
+### Français
+
+- Boutons de soin et de focus : ils suivent toujours le réglage du système sur les jetons visés sous Cosmere 3.2.0, qui
+  le range en texte dès que la fenêtre des réglages est enregistrée. Une valeur illisible vaut désormais le défaut du
+  système (jetons sélectionnés) pour les deux.
+
 ## 0.5.7
 
 ### English
