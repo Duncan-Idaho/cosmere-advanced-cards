@@ -1,5 +1,19 @@
 # Release notes / Notes de version
 
+## 0.5.7
+
+### English
+
+- *Afflicted* button: the attack is now compared with the defense the power targets when that mention ends a paragraph
+  and another defense is named further down. It could be compared with the wrong one (e.g. spiritual instead of
+  physical), placing the condition on a miss or greying out the button on a hit.
+
+### Français
+
+- Bouton *Afflicted* : l'attaque est bien comparée à la défense que le pouvoir vise quand sa mention finit un paragraphe
+  et qu'une autre défense est citée plus loin. Elle pouvait l'être à la mauvaise (spirituelle au lieu de physique), et
+  poser l'état sur une cible manquée ou griser le bouton d'une cible touchée.
+
 ## 0.5.6
 
 ### English

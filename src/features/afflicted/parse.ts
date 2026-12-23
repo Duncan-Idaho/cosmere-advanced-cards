@@ -49,6 +49,15 @@ function plain(html: string): string {
     .replace(/\s+/g, ' ');
 }
 
+export type Defense = 'phy' | 'cog' | 'spi';
+const DEFENSES: Record<string, Defense> = { physical: 'phy', cognitive: 'cog', spiritual: 'spi' };
+
+/** La première défense que le texte cite ; physique à défaut. */
+export function targetedDefense(html: string): Defense {
+  const found = /\b(physical|cognitive|spiritual) defense\b/i.exec(plain(html));
+  return DEFENSES[found?.[1]?.toLowerCase() ?? ''] ?? 'phy';
+}
+
 /** Le contenu du crochet ouvert en tête de `text`, et ce qui le suit. */
 function bracket(text: string): { inside: string; after: string } | null {
   if (!text.startsWith('[')) return null;
