@@ -24,16 +24,3 @@ export function recoveryFormula(
 ) {
   return success && rank ? `${die} + ${rank}` : die;
 }
-
-/**
- * Les jetons visés par un bouton d'application, selon le réglage `applyButtonsTo` du système
- * (`rpg:src/system/settings.ts:74-80`, `rpg:src/system/utils/generic.ts:247-275`) : 0 sélectionnés, 1 ciblés,
- * 2 les deux, 3 sélectionnés sinon ciblés, 4 ciblés sinon sélectionnés.
- */
-export function applyTargets<T>(mode: number, selected: readonly T[], targeted: readonly T[]): T[] {
-  if (mode === 0) return [...selected];
-  if (mode === 1) return [...targeted];
-  if (mode === 3) return [...(selected.length ? selected : targeted)];
-  if (mode === 4) return [...(targeted.length ? targeted : selected)];
-  return [...new Set([...selected, ...targeted])];
-}

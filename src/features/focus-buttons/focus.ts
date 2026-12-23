@@ -3,6 +3,7 @@
  * jetons (`applyButtonsTo`, d'après `getApplyTargets`, `utils/generic.ts:247`), même hook d'interaction, même fenêtre de
  * modificateur (réglage ou touche). Rien de tout cela n'est exposé par le système : on en relit les réglages.
  */
+import { applyTargets } from '../../apply-targets';
 import { MODULE_ID } from '../../constants';
 
 const SYSTEM = 'cosmere-rpg';
@@ -14,15 +15,6 @@ declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   }
 }
 
-/** Valeurs de `applyButtonsTo` (`TargetingOptions`, `settings.ts:74`). */
-const enum ApplyTo {
-  Selected = 0,
-  Targeted = 1,
-  Both = 2,
-  PreferSelected = 3,
-  PreferTargeted = 4,
-}
-
 interface FocusActor {
   isOwner: boolean;
   system: { resources: { foc: { value: number; max: { value: number } } } };
@@ -30,22 +22,11 @@ interface FocusActor {
 }
 
 function applyTokens(): { actor: unknown }[] {
-  const mode = game.settings!.get(SYSTEM, 'applyButtonsTo');
-  const selected = [...(canvas?.tokens?.controlled ?? [])] as { actor: unknown }[];
-  const targeted = [...game.user!.targets] as unknown as { actor: unknown }[];
-  switch (mode) {
-    case ApplyTo.Targeted:
-      return targeted;
-    case ApplyTo.Both:
-      return [...new Set([...selected, ...targeted])];
-    case ApplyTo.PreferSelected:
-      return selected.length ? selected : targeted;
-    case ApplyTo.PreferTargeted:
-      return targeted.length ? targeted : selected;
-    case ApplyTo.Selected:
-    default:
-      return selected;
-  }
+  return applyTargets<{ actor: unknown }>(
+    game.settings!.get(SYSTEM, 'applyButtonsTo'),
+    (canvas?.tokens?.controlled ?? []) as { actor: unknown }[],
+    [...game.user!.targets] as unknown as { actor: unknown }[],
+  );
 }
 
 /**
