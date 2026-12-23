@@ -1,6 +1,7 @@
 /** Le bouton de soin des cartes de « Soigner » et de *Field Medicine*. */
 import { MODULE_ID } from '../../constants';
-import { applyTargets, recoveryFormula, succeeds, type HealKind } from './rules';
+import { applyTargets } from '../../apply-targets';
+import { recoveryFormula, succeeds, type HealKind } from './rules';
 import { revive } from '../zero-health/defeat';
 import type { FallActor } from '../zero-health/system';
 import {
@@ -114,11 +115,9 @@ async function heal(message: HealMessage, heal: Heal, actor: SystemActor): Promi
 }
 
 async function onClick(message: HealMessage, offer: Heal): Promise<void> {
-  const tokens = applyTargets(
-    setting('applyButtonsTo') as number,
-    canvas?.tokens?.controlled ?? [],
-    [...game.user!.targets],
-  );
+  const tokens = applyTargets(setting('applyButtonsTo'), canvas?.tokens?.controlled ?? [], [
+    ...game.user!.targets,
+  ]);
   if (!tokens.length) return warn('noTarget');
   for (const token of tokens) {
     const actor = token.actor as unknown as SystemActor | null;

@@ -312,6 +312,13 @@ describe('clic', () => {
     ['les deux (2)', 2, ['selected', 'targeted']],
     ['sélection prioritaire (3)', 3, ['selected']],
     ['cible prioritaire (4)', 4, ['targeted']],
+    // Cosmere 3.2.0 range le réglage en texte une fois la fenêtre des réglages enregistrée.
+    ['sélectionnés, en texte', '0', ['selected']],
+    ['ciblés, en texte', '1', ['targeted']],
+    ['les deux, en texte', '2', ['selected', 'targeted']],
+    ['sélection prioritaire, en texte', '3', ['selected']],
+    ['cible prioritaire, en texte', '4', ['targeted']],
+    ['valeur illisible', 'abc', ['selected']],
   ])('suit applyButtonsTo : %s', async (_name, mode, expected) => {
     const actors = { selected: actor(3), targeted: actor(3) };
     values.set(APPLY_TO, mode);

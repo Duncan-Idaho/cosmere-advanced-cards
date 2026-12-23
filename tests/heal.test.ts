@@ -170,6 +170,32 @@ describe('bouton de soin', () => {
     expect(ally.applyDamage).toHaveBeenCalledOnce();
   });
 
+  // Cosmere 3.2.0 range le réglage en texte une fois la fenêtre des réglages enregistrée.
+  it.each([
+    [0, ['selected']],
+    [1, ['targeted']],
+    [2, ['selected', 'targeted']],
+    [3, ['selected']],
+    [4, ['targeted']],
+    ['abc', ['selected']],
+  ])('réglage %s, en nombre comme en texte', async (mode, expected) => {
+    for (const value of [mode, String(mode)]) {
+      const actors = {
+        selected: new ActorStub('Sélectionné', 0, 'd6'),
+        targeted: new ActorStub('Ciblé', 0, 'd6'),
+      };
+      values['cosmere-rpg.applyButtonsTo'] = value;
+      selected = [{ actor: actors.selected }];
+      targets.clear();
+      targets.add({ actor: actors.targeted });
+      await click(await render());
+      const healed = Object.entries(actors)
+        .filter(([, actor]) => actor.applyDamage.mock.calls.length)
+        .map(([name]) => name);
+      expect(healed).toEqual(expected);
+    }
+  });
+
   it('sans jeton, avertit sans rien soigner', async () => {
     await click(await render());
     expect(warn).toHaveBeenCalledOnce();
