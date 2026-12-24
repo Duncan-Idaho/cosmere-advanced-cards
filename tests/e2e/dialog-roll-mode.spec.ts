@@ -5,8 +5,13 @@ import { expect, test } from './fixtures';
 import { rollSkillFromSheet } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
-const setMode = (page: Page, mode: string) =>
-  page.evaluate((mode) => game.settings.set('core', 'rollMode', mode), mode);
+/** Le mode du chat : `core.rollMode` en V13, `core.messageMode` en V14, comme les boutons sous la saisie. */
+const setMode = (page: Page, mode: 'publicroll' | 'gmroll' | 'selfroll') =>
+  page.evaluate((mode) => {
+    if (game.release.generation < 14) return game.settings.set('core', 'rollMode', mode);
+    const modes = { publicroll: 'public', gmroll: 'gm', selfroll: 'self' };
+    return game.settings.set('core', 'messageMode', modes[mode]);
+  }, mode);
 
 const whisper = (page: Page, id: string) =>
   page.evaluate((id) => game.messages.get(id).whisper as string[], id);

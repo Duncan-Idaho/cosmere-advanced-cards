@@ -10,7 +10,7 @@ import { logFeatureError } from '../log';
 import { takeTalentStance, type UsedItem } from './activate';
 import { endStances, type EndedCombat } from './combat';
 import { addFlurryButton, countsCosts, registerEncounters, type FlurryMessage } from './encounters';
-import { showStanceIcon } from './icon';
+import { showStanceEffect, showStanceIcon } from './icon';
 import { registerPositions } from './positions';
 import { stanceSources } from './rolls';
 import type { StanceActor } from './stance';
@@ -85,6 +85,13 @@ export function register(): void {
   // Au `setup`, la classe des acteurs du système est en place dans CONFIG.
   hooks.once('setup', () => {
     showStanceIcon(CONFIG.Actor.documentClass as unknown as { prototype: object }, isActive);
+    const { release } = game as unknown as { release?: { generation: number } };
+    if ((release?.generation ?? 13) >= 14) {
+      showStanceEffect(
+        CONFIG.ActiveEffect.documentClass as unknown as { prototype: object },
+        isActive,
+      );
+    }
   });
   hooks.on('cosmere-rpg.useItem', (item: UsedItem) => {
     if (!isActive()) return;

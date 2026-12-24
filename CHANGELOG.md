@@ -1,15 +1,19 @@
 # Release notes / Notes de version
 
-## À venir
+## 0.5.8
 
 ### English
 
+- Foundry 14: tested with a ported build of the Cosmere RPG system (3.2.0.1). The stance icon now shows on the token,
+  and rolls made from the system's roll window follow the chat's visibility mode.
 - Healing and focus buttons: they keep following the system's “Apply Button Options” setting under Cosmere 3.2.0, which
   stores it as text once the settings window has been saved. An unreadable value now means the system default (selected
   tokens) for both.
 
 ### Français
 
+- Foundry 14 : essayé avec une version portée du système Cosmere RPG (3.2.0.1). L'icône de posture s'affiche sur le
+  jeton, et les jets de la fenêtre de jet du système suivent le mode de visibilité du chat.
 - Boutons de soin et de focus : ils suivent toujours le réglage du système sur les jetons visés sous Cosmere 3.2.0, qui
   le range en texte dès que la fenêtre des réglages est enregistrée. Une valeur illisible vaut désormais le défaut du
   système (jetons sélectionnés) pour les deux.

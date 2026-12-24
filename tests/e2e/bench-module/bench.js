@@ -34,14 +34,18 @@ async function remember() {
   });
 }
 
+/** Le mode du chat : `core.rollMode` en V13 ; en V14, `core.messageMode`, seul réglage qui le change vraiment. */
+const chatMode = () => (game.release.generation < 14 ? 'rollMode' : 'messageMode');
+
 async function resetSettings(start) {
   for (const { key, scope } of cardSettings()) {
     if (scope === 'world' && !game.user.isGM) continue;
     if (same(game.settings.get(CARDS, key), start.settings[key])) continue;
     await game.settings.set(CARDS, key, start.settings[key]);
   }
-  if (game.settings.get('core', 'rollMode') !== page.rollMode) {
-    await game.settings.set('core', 'rollMode', page.rollMode);
+  const mode = chatMode();
+  if (game.settings.get('core', mode) !== page.chatMode) {
+    await game.settings.set('core', mode, page.chatMode);
   }
 }
 
@@ -120,7 +124,7 @@ Hooks.once('init', () => {
 Hooks.once('ready', () => {
   page = {
     randomUniform: CONFIG.Dice.randomUniform,
-    rollMode: game.settings.get('core', 'rollMode'),
+    chatMode: game.settings.get('core', chatMode()),
     expanded: ui.sidebar.expanded,
     view: canvas.ready ? { ...canvas.scene._viewPosition } : null,
   };

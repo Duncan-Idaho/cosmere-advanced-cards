@@ -10,8 +10,8 @@ cibles des cartes de jet. Le suivi du travail est dans les issues GitHub.
 
 | Dépendance | Version | Source |
 | --- | --- | --- |
-| Foundry VTT | 13.351 | code non public |
-| Système `cosmere-rpg` | 3.1.2 (minimum déclaré 3.0.0) | `the-metalworks/cosmere-rpg`, tag `release-3.1.2` |
+| Foundry VTT | 13.351 et 14.371 | code non public |
+| Système `cosmere-rpg` | 3.1.2 (minimum déclaré 3.0.0) | `the-metalworks/cosmere-rpg`, tag `release-3.1.2` ; en V14, le système porté `3.2.0.1` que sert le banc |
 | libWrapper (facultatif) | 1.13.5.1 | `ruipin/fvtt-lib-wrapper`, tag `v1.13.5.1` |
 | Advanced Encounters (facultatif) | dernière release du fork | `Duncan-Idaho/cosmere-advanced-encounters` |
 
@@ -32,6 +32,7 @@ npm run typecheck
 npm run lint       # npm run format pour corriger
 npm test
 npm run test:e2e   # banc dans Foundry, sur le poste seulement : voir « Bancs »
+E2E_GENERATION=14 npm run test:e2e   # la même suite sur Foundry 14 (Bash)
 ```
 
 - Vite, une entrée (`src/main.ts`) ; `dist/` est le dossier du module.
@@ -95,7 +96,10 @@ joueur.
   un fork construit ; `E2E_ENCOUNTERS_MODULE=upstream` joue avec l'amont, sans l'API des actions réservées : les essais qui
   la demandent sont sautés ou réduits au rappel (#96). Rejouer les deux quand on touche à cette API.
 - `E2E_LIBWRAPPER=1` active libWrapper dans tout le banc : rejouer avec et sans quand on touche à un enrobage.
-- Le Stormlight Handbook est dans l'instance, sous licence : rien de son contenu dans le dépôt.
+- `E2E_GENERATION=14` : Foundry 14, système porté. À rejouer avec le banc V13 avant une release. Différences rencontrées :
+  monde en pause à l'ouverture, saisie du chat en `<prose-mirror>`, jetons déplacés par WASD (les flèches ne bougent que la
+  vue), `core.messageMode` à la place de `core.rollMode`.
+- Le Stormlight Handbook (absent en V14 : essais `@handbook` sautés) est dans l'instance, sous licence : rien de son contenu dans le dépôt.
 
 ### Remise à zéro et attentes
 

@@ -2,7 +2,8 @@
  * Mode de jet de la fenêtre de jet du système (#78). Le champ du mode y est en commentaire (`roll-configuration.hbs`) :
  * la fenêtre rend toujours `publicroll` (`roll-configuration.ts:221` et `attack-configuration.ts:294`, système 3.1.2),
  * et le jet devient public quel que soit le mode choisi en bas du chat. On rend au jet le mode que la fenêtre avait
- * reçu par défaut (celui du jeu, `core.rollMode`, ou un mode explicite), quand elle n'a rendu que son repli.
+ * reçu par défaut (un mode explicite, sinon celui du jeu), quand elle n'a rendu que son repli. Avec le système porté
+ * en V14, la fenêtre ne reçoit aucun défaut : le mode du chat est lu ici.
  */
 import { MODULE_ID } from '../../constants';
 import { wrap } from '../../wrap';
@@ -30,8 +31,23 @@ export function modeToKeep(
   return chosen === FALLBACK && wanted && wanted !== FALLBACK ? wanted : chosen;
 }
 
+/** V14 : modes de message du chat, et leur nom d'avant, le seul que les jets du système connaissent. */
+const MESSAGE_MODES: Record<string, string> = {
+  public: 'publicroll',
+  gm: 'gmroll',
+  blind: 'blindroll',
+  self: 'selfroll',
+};
+
 function currentMode(): string | undefined {
-  return game.settings!.get('core', 'rollMode') as string | undefined;
+  const settings = game.settings as unknown as {
+    settings?: Map<string, unknown>;
+    get(module: string, key: string): string | undefined;
+  };
+  // `core.rollMode` est déprécié en V14 (`client/game.mjs:1236`).
+  if (!settings.settings?.has('core.messageMode')) return settings.get('core', 'rollMode');
+  const mode = settings.get('core', 'messageMode');
+  return mode && (MESSAGE_MODES[mode] ?? mode);
 }
 
 interface AttackOptions {
@@ -39,7 +55,7 @@ interface AttackOptions {
 }
 
 interface DialogData {
-  defaultRollMode?: string;
+  defaultRollMode?: string | null;
 }
 
 interface DialogRoll {
@@ -93,7 +109,7 @@ export function wrapConfigureDialog(rollClasses: readonly { prototype: object }[
       if (roll && isActive()) {
         roll.options.rollMode = modeToKeep(
           roll.options.rollMode,
-          (data as DialogData).defaultRollMode,
+          (data as DialogData).defaultRollMode ?? currentMode(),
         );
       }
       return roll;

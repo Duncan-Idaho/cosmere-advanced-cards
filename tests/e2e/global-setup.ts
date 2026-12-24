@@ -12,6 +12,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   const encounters = process.env.FOUNDRY_BANCS_JETON ? await encountersModule() : undefined;
   return miseEnPlace({
     module: MODULE_ID,
+    // `E2E_GENERATION=14` : la même suite sur Foundry 14, avec le système Cosmere porté que sert le service.
+    generation: process.env.E2E_GENERATION ?? '13',
     // dist/ : le module construit (`npm run build`, fait par `npm run test:e2e`).
     liens: [
       'dist',
@@ -25,6 +27,10 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     preparer: async (page) => {
       if (encounters) await checkVersion(page, ENCOUNTERS, encounters.version);
       await setModules([page], []);
+      // Le monde d'une instance V14 s'ouvre en pause, et le joueur ne bouge alors pas son jeton.
+      await page.evaluate(() => {
+        if (game.paused) game.togglePause(false, { broadcast: true });
+      });
       await seedWorld(page);
     },
   })();

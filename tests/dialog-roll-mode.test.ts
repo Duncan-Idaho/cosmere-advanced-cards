@@ -87,6 +87,11 @@ describe('test de compétence', () => {
     const roll = (await new D20().configureDialog({ defaultRollMode: 'blindroll' }))!;
     expect(roll.options.rollMode).toBe('blindroll');
   });
+  it('prend le mode du chat quand la fenêtre n’a reçu aucun défaut (système porté en V14)', async () => {
+    feature.wrapConfigureDialog([D20]);
+    const roll = (await new D20().configureDialog({ defaultRollMode: null }))!;
+    expect(roll.options.rollMode).toBe('gmroll');
+  });
 });
 
 it('a ses textes dans les deux langues', () => {
@@ -94,4 +99,34 @@ it('a ses textes dans les deux langues', () => {
     expect(lang['cosmere-advanced-cards.settings.dialogRollMode.name']).toBeTruthy();
     expect(lang['cosmere-advanced-cards.settings.dialogRollMode.hint']).toBeTruthy();
   }
+});
+
+describe('Foundry 14', () => {
+  it('lit le mode du chat dans `core.messageMode`, sans toucher à `core.rollMode`, déprécié', () => {
+    const asked: string[] = [];
+    const settings = game.settings as unknown as {
+      settings?: Map<string, unknown>;
+      get(module: string, key: string): unknown;
+    };
+    const get = settings.get.bind(settings);
+    settings.settings = new Map([['core.messageMode', {}]]);
+    settings.get = (module, key) => {
+      asked.push(`${module}.${key}`);
+      return get(module, key);
+    };
+    for (const [mode, expected] of [
+      ['gm', 'gmroll'],
+      ['blind', 'blindroll'],
+      ['self', 'selfroll'],
+      ['public', 'publicroll'],
+    ]) {
+      values.set('core.messageMode', mode);
+      const options: { rollMode?: string } = {};
+      on.get('cosmere-rpg.preAttackRollConfiguration')!(options);
+      options.rollMode = 'publicroll';
+      on.get('cosmere-rpg.attackRollConfiguration')!(options);
+      expect(options.rollMode).toBe(expected);
+    }
+    expect(asked).not.toContain('core.rollMode');
+  });
 });
