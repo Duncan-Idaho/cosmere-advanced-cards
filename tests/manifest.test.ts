@@ -10,9 +10,9 @@ describe('module.json', () => {
     expect(MODULE_ID).toBe(manifest.id);
   });
 
-  it('déclare le système (3.0.0 minimum) et Foundry 13 ou plus, vérifié en 13', () => {
-    // Pas de `maximum` : la V14 est ouverte ; `verified` suit les essais avec le système, en V13.
-    expect(manifest.compatibility).toEqual({ minimum: '13', verified: '13.351' });
+  it('déclare le système (3.0.0 minimum) et Foundry 13 ou plus, vérifié jusqu’en 14', () => {
+    // Pas de `maximum` ; `verified` suit la dernière version de Foundry où le banc complet a joué avec le système.
+    expect(manifest.compatibility).toEqual({ minimum: '13', verified: '14.371' });
     expect(manifest.relationships.systems).toEqual([
       { id: 'cosmere-rpg', type: 'system', compatibility: { minimum: '3.0.0' } },
     ]);

@@ -152,9 +152,9 @@ A personal module, shared publicly in case it helps someone else. It is written 
   which marks the combatant and puts the *Dead* condition on the token as a small icon, like other conditions (the icon
   alone outside combat). Each unlinked token has its own card. The system's damage messages are unchanged.
 
-Requires Foundry VTT 13 and the Cosmere RPG system 3.0.0 or later. The manifest also accepts Foundry 14, but the module
-has not been tested there with the Cosmere RPG system, which has no Foundry 14 release yet.
-## For other modules
+Requires Foundry VTT 13 or later and the Cosmere RPG system 3.0.0 or later. Tested on Foundry 13.351 and, with a ported
+build of the system (3.2.0.1, the official system has no Foundry 14 release yet), on Foundry 14.371. Features that need
+a premium book have not been tested on Foundry 14.
 
 Nothing here is needed to play. If [libWrapper](https://github.com/ruipin/fvtt-lib-wrapper) is installed and active,
 the module registers its method wrappers through it; otherwise it wraps them itself.

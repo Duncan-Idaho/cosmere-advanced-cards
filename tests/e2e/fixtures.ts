@@ -3,7 +3,7 @@
 // erreurs de console.
 import { expect } from '@playwright/test';
 import { creerFixtures, type SessionBanc } from './kit/fixtures.mjs';
-import { BENCH, setModules } from './modules';
+import { BENCH, HANDBOOK, setModules } from './modules';
 import { MODULE_ID, WORLD } from './world';
 
 export interface Options {
@@ -50,7 +50,12 @@ const kit = creerFixtures({
 
 export const test = kit.extend<Fixtures>({
   extraModules: [[], { option: true }],
-  gm: async ({ mj, extraModules }, use) => {
+  gm: async ({ mj, extraModules }, use, testInfo) => {
+    // Pas de contenu premium dans les instances V14 : ces essais sont notés comme non joués.
+    testInfo.skip(
+      process.env.E2E_GENERATION === '14' && extraModules.includes(HANDBOOK),
+      'Stormlight Handbook absent en V14',
+    );
     await open(mj, extraModules);
     await use(mj);
     await release(mj);

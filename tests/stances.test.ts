@@ -193,6 +193,33 @@ describe('postures', () => {
       expect(actor.temporaryEffects).toEqual([]);
     });
 
+    it('V14 : l’effet de la posture courante compte comme temporaire, et lui seul', () => {
+      class Effect {
+        active = true;
+        constructor(readonly parent: object) {}
+        get isTemporary() {
+          return false;
+        }
+      }
+      const Actor = actorClass();
+      vi.stubGlobal('CONFIG', {
+        Actor: { documentClass: Actor },
+        ActiveEffect: { documentClass: Effect },
+      });
+      Object.assign(game, { release: { generation: 14 } });
+      once.get('setup')!();
+      const actor = new Actor();
+      const item = (id: string) => ({ system: { id, modality: 'stance' }, actor });
+      const flame = new Effect(item('flamestance'));
+      const iron = new Effect(item('ironstance'));
+      actor.effects = [flame, iron] as never;
+      actor.mode = 'flamestance';
+
+      expect([flame.isTemporary, iron.isTemporary]).toEqual([true, false]);
+      values.set('stances', false);
+      expect(flame.isTemporary).toBe(false);
+    });
+
     it('redessine les jetons quand le réglage change', () => {
       registered.get('cosmere-advanced-cards.stances')!.onChange!();
       expect(redraw).toHaveBeenCalledWith({ redrawEffects: true });

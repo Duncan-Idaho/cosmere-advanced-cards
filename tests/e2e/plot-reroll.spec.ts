@@ -45,8 +45,10 @@ async function say(page: Page, command: string): Promise<string> {
   await openChat(page);
   const before = await page.evaluate(() => game.messages.size as number);
   const input = page.locator('#chat-message');
-  await input.fill(command);
-  await input.press('Enter');
+  // La saisie est un `<textarea>` en V13, un `<prose-mirror>` en V14 : on y tape au clavier.
+  await input.click();
+  await page.keyboard.type(command);
+  await page.keyboard.press('Enter');
   await expect.poll(() => page.evaluate(() => game.messages.size as number)).toBe(before + 1);
   return page.evaluate(() => game.messages.contents.at(-1).id as string);
 }

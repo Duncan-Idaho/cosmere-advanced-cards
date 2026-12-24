@@ -68,7 +68,7 @@ const setPause = (gm: Page, paused: boolean) =>
   gm.evaluate((paused) => game.togglePause(paused, { broadcast: true }), paused);
 
 /**
- * Le joueur sélectionne son jeton et le pousse d'une case avec une flèche : en navigateur piloté, le glissement à la
+ * Le joueur sélectionne son jeton et le pousse d'une case avec une touche : en navigateur piloté, le glissement à la
  * souris n'est pas fiable.
  */
 async function step(gm: Page, player: Page, direction: 1 | -1): Promise<void> {
@@ -79,8 +79,11 @@ async function step(gm: Page, player: Page, direction: 1 | -1): Promise<void> {
   const { x, y } = await tokenPoint(player, WORLD.character);
   await player.mouse.move(x, y, { steps: 5 });
   await player.mouse.click(x, y);
-  // Foundry lit les touches enfoncées 50 ms après l'appui : la flèche doit rester tenue.
-  const key = direction === 1 ? 'ArrowRight' : 'ArrowLeft';
+  // Foundry lit les touches enfoncées 50 ms après l'appui : la touche doit rester tenue.
+  // En V14, les flèches ne déplacent plus que la vue : le jeton suit les touches de déplacement (WASD par défaut).
+  const v14 = await player.evaluate(() => game.release.generation >= 14);
+  const [right, left] = v14 ? ['KeyD', 'KeyA'] : ['ArrowRight', 'ArrowLeft'];
+  const key = direction === 1 ? right! : left!;
   await player.keyboard.down(key);
   await expect
     .poll(() =>
