@@ -1,19 +1,12 @@
 /**
- * Soin par la Médecine : l'action « Soigner (Médecine) » du compendium du module, et le soin que l'action de *Field
- * Medicine* du système 3.1.2 ne calcule pas.
+ * Soin par la Médecine : ce que rendent l'action « Soigner (Médecine) » du socle, qui exige le rang et laisse le système
+ * faire le jet, et l'action de *Field Medicine* du système 3.1.2, qui ne le calcule pas.
  */
 import { MODULE_ID } from '../../constants';
 import { addCostRule } from '../../focus-cost';
 import { addHealButton, type HealMessage } from './card';
-import { hideUnavailableAction, type ActorSheet } from './sheet';
 import { SYSTEM_ID, type SystemItem } from './system';
-import {
-  checkMedicineRank,
-  grantWithBasicActions,
-  localizeAction,
-  penalizeSelfTreatment,
-  resuscitationCost,
-} from './use';
+import { penalizeSelfTreatment, resuscitationCost } from './use';
 
 const SETTING = 'healActions';
 
@@ -39,18 +32,8 @@ export function register(): void {
   addCostRule(SETTING, (...args) => (isActive() ? resuscitationCost(...args) : null));
 
   const on = Hooks.on.bind(Hooks) as unknown as On;
-  on(`${SYSTEM_ID}.preUseItem`, (item: SystemItem, options: object) =>
-    isActive() ? checkMedicineRank(item, options) : true,
-  );
   on(`${SYSTEM_ID}.preItemRoll`, (roll: never, item: SystemItem) => {
     if (isActive()) penalizeSelfTreatment(roll, item);
-  });
-  on('renderApplicationV2', (app: ActorSheet) => {
-    if (isActive()) hideUnavailableAction(app);
-  });
-  on('preCreateItem', localizeAction);
-  on('createItem', (item: SystemItem, _options: object, userId: string) => {
-    if (isActive()) void grantWithBasicActions(item, userId);
   });
 }
 

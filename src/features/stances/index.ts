@@ -1,25 +1,21 @@
 /**
- * Postures : socle des automatisations (#34). La posture courante (`stance.ts`), son icône sur le jeton, sa fin avec
- * le combat, ce qu'elle change aux jets (`rolls.ts`), dit sur la carte, les rappels et messages de position
- * (`positions.ts`) et, avec Advanced Encounters, les actions réservées et le passage gratuit (`encounters.ts`).
+ * Postures : l'icône sur le jeton (`icon.ts`), ce que le socle dit qu'elles changent aux jets et aux coûts, les rappels et
+ * messages de position (`positions.ts`) et, avec Advanced Encounters, les actions réservées et le passage gratuit
+ * (`encounters.ts`). La prise d'une posture et sa fin sont au socle.
  */
 import { MODULE_ID } from '../../constants';
+import { cesCosts } from '../../ces-costs';
 import { addCostRule } from '../../focus-cost';
 import { addRollProvider, showSources, type SourcesMessage } from '../../roll-sources';
+import { isStance, resolvedSources } from '../../roll-sources/ces';
 import { logFeatureError } from '../log';
-import { takeTalentStance, type UsedItem } from './activate';
-import { endStances, type EndedCombat } from './combat';
 import { addFlurryButton, countsCosts, registerEncounters, type FlurryMessage } from './encounters';
 import { showStanceEffect, showStanceIcon } from './icon';
 import { registerPositions } from './positions';
-import { stanceSources } from './rolls';
 import type { StanceActor } from './stance';
 import * as vigilant from './vigilant';
 
-export { currentStance, STANCES, type Stance } from './stance';
-
 const SETTING = 'stances';
-const END_WITH_COMBAT = 'stancesEndWithCombat';
 const ROLLS = 'stancesRolls';
 const VIGILANT = 'stancesVigilant';
 const STONE_COST = 'stancesStoneCost';
@@ -27,7 +23,6 @@ const STONE_COST = 'stancesStoneCost';
 declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   interface SettingConfig {
     'cosmere-advanced-cards.stances': boolean;
-    'cosmere-advanced-cards.stancesEndWithCombat': boolean;
     'cosmere-advanced-cards.stancesRolls': boolean;
     'cosmere-advanced-cards.stancesVigilant': boolean;
     'cosmere-advanced-cards.stancesStoneCost': boolean;
@@ -47,8 +42,7 @@ function redrawIcons(): void {
 }
 
 function registerToggle(
-  setting:
-    typeof SETTING | typeof END_WITH_COMBAT | typeof ROLLS | typeof VIGILANT | typeof STONE_COST,
+  setting: typeof SETTING | typeof ROLLS | typeof VIGILANT | typeof STONE_COST,
   onChange?: () => void,
 ): void {
   const key = `${MODULE_ID}.settings.${setting}`;
@@ -65,9 +59,8 @@ function registerToggle(
 
 export function register(): void {
   registerToggle(SETTING, redrawIcons);
-  registerToggle(END_WITH_COMBAT);
   registerToggle(ROLLS);
-  addRollProvider(SETTING, (context) => (rollsActive() ? stanceSources(context) : []));
+  addRollProvider(SETTING, (context) => (rollsActive() ? resolvedSources(context, isStance) : []));
   registerToggle(VIGILANT);
   registerPositions(isActive, () => stoneActive() && countsCosts() && !!game.combat?.started);
   registerToggle(STONE_COST);
@@ -93,15 +86,6 @@ export function register(): void {
       );
     }
   });
-  hooks.on('cosmere-rpg.useItem', (item: UsedItem) => {
-    if (!isActive()) return;
-    takeTalentStance(item).catch((error: unknown) => logFeatureError(SETTING, error));
-  });
-  hooks.on('deleteCombat', (combat: EndedCombat) => {
-    if (!isActive() || !game.settings!.get(MODULE_ID, END_WITH_COMBAT)) return;
-    if (!game.users!.activeGM?.isSelf) return;
-    endStances(combat).catch((error: unknown) => logFeatureError(SETTING, error));
-  });
   registerVigilant(hooks);
 }
 
@@ -118,9 +102,8 @@ function registerVigilant(hooks: {
       }
     });
   };
-  addCostRule(VIGILANT, (item, actor, consumption) =>
-    vigilantActive() ? vigilant.vigilantCost(item, actor, consumption) : null,
-  );
+  const costs = cesCosts((entry) => isStance(entry));
+  addCostRule(VIGILANT, (...args) => (vigilantActive() ? costs(...args) : null));
   on('preUpdateActor', (actor: StanceActor, changes: object, options: Record<string, unknown>) =>
     vigilant.markLeavingVigilant(actor, changes, options),
   );

@@ -8,10 +8,9 @@
  */
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
-import { talentStance, type UsedItem } from './activate';
-import type { FlurryStance } from './position-rules';
-import { owesStone } from './positions';
-import { currentStance, MODALITY, STANCES, type Stance, type StanceActor } from './stance';
+import { enteredStance, type UsedItem } from './entered';
+import { owesStone, type FlurryStance } from './positions';
+import { currentStance, type StanceActor } from './stance';
 
 const ENCOUNTERS = 'cosmere-advanced-encounters';
 export const REGISTER_HOOK = `${ENCOUNTERS}.registerActions`;
@@ -45,7 +44,7 @@ interface ActionItem extends UsedItem {
 
 interface ActionContext {
   item: ActionItem;
-  actor: Pick<StanceActor, 'getMode'>;
+  actor: { uuid: string };
   combatant: {
     getFlag(scope: string, key: string): unknown;
     token?: { id: string; parent: unknown } | null;
@@ -121,12 +120,6 @@ function encountersApi(): ActionsApi | null {
   return module?.active && typeof module.api?.addActionGroup === 'function'
     ? (module.api as ActionsApi)
     : null;
-}
-
-/** La posture qu'un usage de cet objet fait prendre : action du système, ou action d'un talent du Handbook. */
-function enteredStance(item: UsedItem): Stance | null {
-  if (item.system.modality !== MODALITY) return talentStance(item);
-  return STANCES.find((stance) => stance === item.system.id) ?? null;
 }
 
 /** Une action avec attaque : un test et des dégâts, qui ne soignent pas. */

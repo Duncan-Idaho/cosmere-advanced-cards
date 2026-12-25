@@ -5,7 +5,6 @@ export interface ReactionActor {
   uuid: string;
   name: string;
   isOwner: boolean;
-  getMode(modality: string): unknown;
   system: {
     defenses: { cog: { value: number } };
     resources: { foc: { value: number } };

@@ -1,0 +1,62 @@
+/**
+ * Cosmere Enhanced System (« le socle ») : le module exigé qui porte les règles des états. Son API n'est lue qu'ici, au
+ * moment de s'en servir : l'ordre des `init` de deux modules n'est pas garanti.
+ */
+import type {
+  CosmereEnhancedSystemApi,
+  RuleEvent,
+  StateChange,
+  TurnEvent,
+} from 'cosmere-enhanced-system/src/api/types';
+
+export type {
+  CosmereEnhancedSystemApi,
+  CostModifier,
+  EffectTemplate,
+  ResolvedRoll,
+  RuleEvent,
+  RuleRequest,
+  StateChange,
+  StateValues,
+  TurnEvent,
+  UndoToken,
+} from 'cosmere-enhanced-system/src/api/types';
+
+export const CES_ID = 'cosmere-enhanced-system';
+
+export function ces(): CosmereEnhancedSystemApi {
+  const { modules } = game as unknown as {
+    modules?: { get(id: string): { api?: CosmereEnhancedSystemApi } | undefined };
+  };
+  const api = modules?.get(CES_ID)?.api;
+  if (!api) throw new Error(`${CES_ID} : API absente, le module est exigé`);
+  return api;
+}
+
+interface Announced {
+  /** Chez le MJ actif. */
+  rule: RuleEvent;
+  turn: TurnEvent;
+  /** Chez tous les clients. */
+  stateChange: StateChange;
+}
+
+/** Écoute une annonce du socle. */
+export function onCes<Name extends keyof Announced>(
+  name: Name,
+  callback: (event: Announced[Name]) => void,
+): void {
+  const hooks = Hooks as unknown as { on(name: string, callback: (event: never) => void): void };
+  hooks.on(`${CES_ID}.${name}`, callback);
+}
+
+/**
+ * À la fin de l'`init` du socle, pour ce qui s'inscrit chez lui. À appeler au chargement du script : à notre `init`, le
+ * sien a pu passer.
+ */
+export function onceCesReady(callback: (api: CosmereEnhancedSystemApi) => void): void {
+  const hooks = Hooks as unknown as {
+    once(name: string, callback: (api: CosmereEnhancedSystemApi) => void): void;
+  };
+  hooks.once(`${CES_ID}.init`, callback);
+}

@@ -1,10 +1,11 @@
 /**
- * La chute à 0 et le retour au-dessus, vus par le seul client qui fait la modification : le passage de plus de 0 à 0
- * (dégâts, fiche, barre du jeton), l'inverse (soin, dégâts annulés, fiche), et le dégât reçu à 0, que seul le hook
- * `applyDamage` du système signale.
+ * La chute à 0, vue par le seul client qui fait la modification : le passage de plus de 0 à 0 (dégâts, fiche, barre du
+ * jeton), et le dégât reçu à 0, que seul le hook `applyDamage` du système signale. Le socle n'annonce la chute que s'il
+ * reste un état à poser, et jamais le dégât reçu à 0 : or la carte offre aussi le jet de blessure. Le retour au-dessus
+ * de 0 est une règle du socle (`rule-cards/`).
  */
 import { MODULE_ID } from '../../constants';
-import { postCard, postRecoveryCard } from './card';
+import { postCard } from './card';
 import { canFall, type FallActor } from './system';
 
 interface Options {
@@ -19,21 +20,14 @@ export function rememberHealth(actor: FallActor, options: Options): void {
   (options.cacZeroHealth ??= {})[actor.uuid] = health(actor);
 }
 
-export async function detectChange(
+export async function detectFall(
   actor: FallActor,
   options: Options,
   userId: string,
 ): Promise<void> {
   if (userId !== game.user!.id) return;
   const before = options.cacZeroHealth?.[actor.uuid];
-  if (before === undefined || before > 0 === health(actor) > 0) return;
-
-  if (before <= 0) {
-    if (!actor.statuses.has('unconscious')) return;
-    const fall = (actor.getFlag(MODULE_ID, 'fall') as string | undefined) ?? null;
-    await postRecoveryCard(actor, { actor: actor.uuid, fall });
-    return;
-  }
+  if (before === undefined || before <= 0 || health(actor) > 0) return;
 
   const fall = foundry.utils.randomID();
   await actor.setFlag(MODULE_ID, 'fall', fall);

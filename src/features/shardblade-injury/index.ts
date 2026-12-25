@@ -1,12 +1,11 @@
 /**
- * Jet de blessure d'une Shardblade (Stormlight Handbook) : un bouton à côté du jet de blessure du système, sur la
- * fiche et sur la carte de la chute à 0 santé (`zero-health`). Voir `roll.ts`.
+ * Jet de blessure d'une Shardblade (Stormlight Handbook) : un bouton à côté du jet de blessure du système, sur la carte
+ * de la chute à 0 santé (`zero-health`). Celui de la fiche est au socle, qui n'expose pas ce jet. Voir `roll.ts`.
  */
 import { MODULE_ID } from '../../constants';
 import { handbookActive } from './roll';
-import { addSheetButton, type SheetApp } from './sheet';
 
-export { rollOrLog, rollShardbladeInjury } from './roll';
+export { rollShardbladeInjury } from './roll';
 
 const SETTING = 'shardbladeInjury';
 
@@ -26,12 +25,6 @@ export function register(): void {
     type: Boolean,
     default: true,
   });
-  (Hooks.on as unknown as (hook: string, callback: (app: SheetApp) => void) => void)(
-    'renderApplicationV2',
-    (app) => {
-      if (isActive()) addSheetButton(app);
-    },
-  );
 }
 
 /** Activée, et le Handbook (qui a la table) est là. */

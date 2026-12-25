@@ -1,6 +1,6 @@
 /**
- * Pénalité sur le résultat d'un test (#66) : un terme visible ajouté au jet à son évaluation, et un résultat qui ne
- * descend pas sous 0. La limite est posée sur la classe des jets, pas sur un jet : le total est recalculé après coup
+ * Bonus et pénalité sur le résultat d'un test (#66) : un terme visible ajouté au jet à son évaluation, et un résultat
+ * pénalisé qui ne descend pas sous 0. La limite est posée sur la classe des jets, pas sur un jet : le total est recalculé après coup
  * (icônes du système qui ajoutent un d20, carte relue après un rechargement).
  */
 import { wrap } from '../wrap';
@@ -12,17 +12,22 @@ export interface PenalizedRoll {
   resetFormula(): void;
 }
 
-/** Ajoute au jet, avant son évaluation, les pénalités que le joueur n'a pas décochées. */
-export function applyPenalties(roll: PenalizedRoll, sources: SourceState[]): void {
-  for (const source of sources) {
-    if (source.penalty?.off) source.penalty = undefined;
-    if (!source.penalty) continue;
-    const { OperatorTerm, NumericTerm } = foundry.dice.terms;
-    roll.terms.push(
-      new OperatorTerm({ operator: '-' }),
-      new NumericTerm({ number: source.penalty.value, options: { flavor: source.name } }),
-    );
-    roll.resetFormula();
+/** Ajoute au jet, avant son évaluation, les bonus et les pénalités que le joueur n'a pas décochés. */
+export function applyAmounts(roll: PenalizedRoll, sources: SourceState[]): void {
+  for (const [kind, operator] of [
+    ['bonus', '+'],
+    ['penalty', '-'],
+  ] as const) {
+    for (const source of sources) {
+      if (source[kind]?.off) source[kind] = undefined;
+      if (!source[kind]) continue;
+      const { OperatorTerm, NumericTerm } = foundry.dice.terms;
+      roll.terms.push(
+        new OperatorTerm({ operator }),
+        new NumericTerm({ number: source[kind].value, options: { flavor: source.name } }),
+      );
+      roll.resetFormula();
+    }
   }
 }
 

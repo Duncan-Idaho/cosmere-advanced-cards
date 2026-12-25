@@ -5,17 +5,17 @@ import * as expandTargets from './expand-targets';
 import * as externalSources from './external-sources';
 import * as focusButtons from './focus-buttons';
 import * as heal from './heal';
-import * as injuryEffect from './injury-effect';
+import * as injuryOnce from './injury-once';
 import { logFeatureError } from './log';
 import * as offhandStrike from './offhand-strike';
 import * as shardbladeInjury from './shardblade-injury';
 import * as plotReroll from './plot-reroll';
 import * as raiseStakes from './raise-stakes';
 import * as recoverySplit from './recovery-split';
+import * as regainConsciousness from './regain-consciousness';
+import * as ruleCards from './rule-cards';
 import * as surprisedWeapons from './surprised-weapons';
-import * as valuedConditions from './valued-conditions';
 import * as stanceReactions from './stance-reactions';
-import * as standUp from './stand-up';
 import * as stances from './stances';
 import * as zeroHealth from './zero-health';
 
@@ -41,7 +41,7 @@ export const features: FeatureRegistry = {
   plotReroll,
   focusButtons,
   heal,
-  injuryEffect,
+  injuryOnce,
   shardbladeInjury,
   stances,
   conditions,
@@ -51,9 +51,9 @@ export const features: FeatureRegistry = {
   afflicted,
   zeroHealth,
   surprisedWeapons,
-  valuedConditions,
   raiseStakes,
-  standUp,
+  ruleCards,
+  regainConsciousness,
   // Après les fonctions : les sources des autres modules suivent les leurs sur la carte.
   externalSources,
 };

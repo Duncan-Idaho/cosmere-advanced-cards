@@ -1,14 +1,15 @@
 /**
  * Postures de position (#40) : rappel de l'action gratuite de Flame et de Wind, message de Stone. Le MJ actif lit la
- * scène et écrit les messages ; rien n'est interdit ni décompté ici (le bouton du rappel : `encounters.ts`).
+ * scène et écrit les messages ; rien n'est interdit ni décompté ici (le bouton du rappel : `encounters.ts`). Les
+ * distances sont celles du socle ; la portée réelle et le terrain peuvent les démentir, les messages disent « semble ».
  *
  * Un rappel ne part qu'en combat, une fois par personnage et par round (chacun n'y joue qu'un tour, et le système ne
  * désigne pas de tour courant).
  */
+import { ces } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
 import type { Flurry } from './encounters';
-import { enemiesInReach, flurry, placeOf, stoneGuards, type Piece } from './position-rules';
 import { currentStance, type StanceActor } from './stance';
 
 const SETTING = 'stancesPositions';
@@ -24,27 +25,21 @@ declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
 interface SceneActor extends StanceActor {
   name: string;
   statuses?: Set<string>;
-  items: Iterable<{ system?: { equipped?: boolean }; isTraitActive?(trait: string): boolean }>;
   testUserPermission(user: unknown, level: string): boolean;
 }
 
 interface SceneToken {
   id: string;
+  uuid: string;
   name: string;
   actorId?: string | null;
   actor: SceneActor | null;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  elevation: number;
   disposition: number;
   hidden: boolean;
 }
 
 interface Scene {
   id: string;
-  grid: { size: number; distance: number };
   tokens: Iterable<SceneToken>;
 }
 
@@ -70,33 +65,62 @@ interface User {
 
 const list = <T>(collection: unknown) => [...(collection as Iterable<T>)];
 
-/** Le jeton tel que les règles le voient ; `null` s'il est caché, sans acteur ou vaincu. */
-function piece(token: SceneToken, scene: Scene): Piece | null {
-  const { actor } = token;
+export type FlurryStance = 'flamestance' | 'windstance';
+const STONE = 'stonestance';
+
+/** Un jeton que les règles voient : ni caché, ni sans acteur, ni vaincu. */
+type Fighter = SceneToken & { actor: SceneActor };
+
+function isFighter(token: SceneToken): token is Fighter {
   const defeated =
     (globalThis as { CONFIG?: { specialStatusEffects?: { DEFEATED?: string } } }).CONFIG
       ?.specialStatusEffects?.DEFEATED ?? 'dead';
-  if (token.hidden || !actor || actor.statuses?.has(defeated)) return null;
-  const longReach = [...actor.items].some(
-    (item) => item.system?.equipped && item.isTraitActive?.('reach'),
-  );
-  return {
-    id: token.id,
-    disposition: token.disposition,
-    ...placeOf(token, scene.grid),
-    reach: longReach ? 2 : 1,
-    stance: currentStance(actor),
-  };
+  return !token.hidden && !!token.actor && !token.actor.statuses?.has(defeated);
 }
 
-/** Les jetons de la scène qui comptent, avec leur vue par les règles. */
-function board(scene: Scene): Map<string, { token: SceneToken; piece: Piece }> {
-  const entries = new Map<string, { token: SceneToken; piece: Piece }>();
-  for (const token of scene.tokens) {
-    const seen = piece(token, scene);
-    if (seen) entries.set(token.id, { token, piece: seen });
-  }
-  return entries;
+/** L'allonge du personnage avec ce qu'il tient. */
+const reachOf = ({ actor }: Fighter) => ces().positions.reach(actor);
+
+const enemiesInReach = (token: Fighter) => ces().positions.enemiesWithin(token, reachOf(token));
+
+/**
+ * La posture du personnage semble-t-elle lui donner son action gratuite ? Flame : un seul ennemi à portée, et aucun
+ * allié à portée de cet ennemi ni du personnage. Wind : au moins deux ennemis à portée. Rend ces ennemis.
+ */
+function flurry(self: Fighter, scene: Scene): { stance: FlurryStance; enemies: Fighter[] } | null {
+  const stance = currentStance(self.actor);
+  if (stance !== 'flamestance' && stance !== 'windstance') return null;
+  const uuids = enemiesInReach(self);
+  const enemies = [...scene.tokens].filter(isFighter).filter(({ uuid }) => uuids.includes(uuid));
+  if (stance === 'windstance') return enemies.length >= 2 ? { stance, enemies } : null;
+  if (enemies.length !== 1) return null;
+  // Les ennemis de l'ennemi sont les alliés du personnage, et lui-même.
+  const allies = [
+    ...ces().positions.alliesWithin(self, reachOf(self)),
+    ...enemiesInReach(enemies[0]!),
+  ].filter((uuid) => uuid !== self.uuid);
+  return allies.length ? null : { stance, enemies };
+}
+
+const areAllies = (a: SceneToken, b: SceneToken) =>
+  a.id !== b.id && a.disposition === b.disposition && Math.abs(a.disposition) === 1;
+
+interface StoneGuard {
+  guard: Fighter;
+  /** Les alliés attaqués qui ne sont pas eux-mêmes en Stonestance. */
+  victims: Fighter[];
+}
+
+/** Les personnages en Stonestance dont la posture pèse sur cette attaque. */
+function stoneGuards(attacker: Fighter, targets: Fighter[], fighters: Fighter[]): StoneGuard[] {
+  const inStone = (token: Fighter) => currentStance(token.actor) === STONE;
+  return fighters
+    .filter((guard) => inStone(guard) && enemiesInReach(guard).includes(attacker.uuid))
+    .map((guard) => ({
+      guard,
+      victims: targets.filter((target) => areAllies(guard, target) && !inStone(target)),
+    }))
+    .filter(({ victims }) => victims.length > 0);
 }
 
 const escape = (text: string) =>
@@ -148,16 +172,11 @@ export async function remind(): Promise<void> {
   );
   for (const combat of combats) {
     for (const { token, defeated } of combat.combatants) {
-      if (!token?.actor || defeated) continue;
-      const entries = board(token.parent);
-      const self = entries.get(token.id);
-      if (!self) continue;
-      const others = [...entries.values()]
-        .map((entry) => entry.piece)
-        .filter((other) => other.id !== token.id);
-      const stance = flurry(self.piece, others);
-      if (!stance) continue;
-      const actor = token.actor;
+      if (!token || defeated || !isFighter(token)) continue;
+      const found = flurry(token, token.parent);
+      if (!found) continue;
+      const { stance, enemies } = found;
+      const { actor } = token;
       const key = `${combat.id}:${combat.round}:${actor.uuid}`;
       if (alreadyReminded(key)) continue;
       reminded.add(key);
@@ -170,10 +189,7 @@ export async function remind(): Promise<void> {
         combat: combat.id,
         round: combat.round,
         token: token.id,
-        enemies: enemiesInReach(self.piece, others).map(({ id }) => ({
-          id,
-          name: entries.get(id)!.token.name,
-        })),
+        enemies: enemies.map(({ id, name }) => ({ id, name })),
       };
       await post(stance, { name: token.name }, token, whisper, { reminder: key, flurry: data });
     }
@@ -220,12 +236,11 @@ export function owesStone(
   item: unknown,
 ): boolean {
   if (!isAttack(item as UsedItem) || targetIds.length === 0) return false;
-  const entries = board(scene as Scene);
-  const attacker = entries.get(attackerId);
+  const fighters = [...(scene as Scene).tokens].filter(isFighter);
+  const attacker = fighters.find(({ id }) => id === attackerId);
   if (!attacker) return false;
-  const targets = targetIds.flatMap((id) => entries.get(id)?.piece ?? []);
-  const pieces = [...entries.values()].map((entry) => entry.piece);
-  return stoneGuards(attacker.piece, targets, pieces).length > 0;
+  const targets = fighters.filter(({ id }) => targetIds.includes(id));
+  return stoneGuards(attacker, targets, fighters).length > 0;
 }
 
 /** Le message de Stonestance, au MJ et à l'attaquant ; `counted` : Advanced Encounters décompte le surcoût. */
@@ -237,29 +252,23 @@ export async function warnStone(message: Message, counted = false): Promise<void
     sceneId,
   );
   if (!scene) return;
-  const entries = board(scene);
-  const all = [...entries.values()];
-  const attacker = tokenId
-    ? entries.get(tokenId)
-    : all.find((entry) => entry.token.actorId === actorId);
-  if (!attacker) return;
-  const victims = all.filter((entry) => targets.includes(entry.token.actor!.uuid));
-  const guards = stoneGuards(
-    attacker.piece,
-    victims.map((entry) => entry.piece),
-    all.map((entry) => entry.piece),
+  const fighters = [...scene.tokens].filter(isFighter);
+  const attacker = fighters.find((token) =>
+    tokenId ? token.id === tokenId : token.actorId === actorId,
   );
-  const nameOf = ({ id }: Piece) => entries.get(id)!.token.name;
+  if (!attacker) return;
+  const victims = fighters.filter(({ actor }) => targets.includes(actor.uuid));
+  const guards = stoneGuards(attacker, victims, fighters);
   const whisper = [...gmIds(), ...(message.author ? [message.author.id] : [])];
   for (const { guard, victims } of guards) {
     await post(
       counted ? 'stonestanceCounted' : 'stonestance',
       {
-        guard: nameOf(guard),
-        attacker: attacker.token.name,
-        allies: victims.map(nameOf).join(', '),
+        guard: guard.name,
+        attacker: attacker.name,
+        allies: victims.map(({ name }) => name).join(', '),
       },
-      entries.get(guard.id)!.token,
+      guard,
       whisper,
       { stone: guard.id },
     );

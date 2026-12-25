@@ -1,85 +1,54 @@
-/** Le bouton *Afflicted* d'une carte : un par état différent que le texte du pouvoir pose. */
-import { MODULE_ID } from '../../constants';
-import { logFeatureError } from '../log';
-import { askValue } from '../valued-conditions/dialog';
-import { buildEffect, type Input } from '../valued-conditions/effect';
-import { effectText } from '../valued-conditions';
-import { actorOf, isImmune, send, users, type Target } from './apply';
+/**
+ * Le bouton *Afflicted* d'une carte : un par état différent que le pouvoir pose. Le socle dit l'état, son montant et sa
+ * fin ; ici, la comparaison à la défense, l'éraflure, l'option payée en focus et le clic.
+ */
 import {
-  amountFormula,
-  readAfflictions,
+  attackTotal,
+  cardTargets,
+  hitTargets,
   targetedDefense,
-  type Affliction,
+  type AttackMessage,
   type Defense,
-  type Resolver,
-} from './parse';
+} from '../../attack-cards';
+import { actorFromUuid, cardButton, type CardActor, type CardMessage } from '../../cards';
+import { ces, CES_ID, type EffectTemplate, type StateValues } from '../../ces';
+import { MODULE_ID } from '../../constants';
+import { askAfflicted } from './ask';
+import { focusOptions, type FocusOption } from './focus-option';
 
 const SYSTEM_ID = 'cosmere-rpg';
+const STATUS = 'afflicted';
 
-/** Les noms anglais des compétences et des surges, tels que les textes les écrivent. */
-const SKILLS: Record<string, string> = {
-  agility: 'agi',
-  athletics: 'ath',
-  'heavy weaponry': 'hwp',
-  'light weaponry': 'lwp',
-  stealth: 'stl',
-  thievery: 'thv',
-  crafting: 'cra',
-  deduction: 'ded',
-  discipline: 'dis',
-  intimidation: 'inm',
-  lore: 'lor',
-  medicine: 'med',
-  deception: 'dec',
-  insight: 'ins',
-  leadership: 'lea',
-  perception: 'prc',
-  persuasion: 'prs',
-  survival: 'sur',
-  adhesion: 'adh',
-  gravitation: 'grv',
-  illumination: 'ill',
-  transformation: 'trs',
-  transportation: 'trp',
-  cohesion: 'chs',
-  division: 'dvs',
-  abrasion: 'abr',
-  tension: 'tsn',
-  progression: 'prg',
+type Target = CardActor & {
+  system: { defenses: Record<Defense, { value: number }> };
 };
 
-export type Caster = Target & {
-  system: {
-    resources: { foc: { value: number } };
-    skills?: Record<string, { rank?: number; mod?: number | { value?: number } } | undefined>;
-  };
+type Caster = CardActor & {
+  system: { resources: { foc: { value: number } } };
   items: { get(id: string): Item | undefined };
-  getRollData(): object;
   update(data: Record<string, number>): Promise<unknown>;
 };
 
 interface Item {
-  system: { description?: { value?: string; chat?: string; short?: string } };
+  uuid: string;
+  name: string;
+  system: { description?: { value?: string } };
 }
 
-export interface AfflictingMessage {
-  id: string;
-  isContentVisible: boolean;
+export interface AfflictingMessage extends CardMessage, AttackMessage {
   actorSource: Caster | null;
   itemSource: Item | null;
-  hasSkillTest: boolean;
-  d20Rolls: { total?: number }[];
-  damageRolls: { options: { damageType?: string } }[];
-  getFlag(scope: string, key: string): unknown;
 }
 
-interface CardTarget {
-  uuid: string;
-  def: Record<Defense, number>;
+interface Affliction {
+  template: EffectTemplate;
+  value: StateValues['afflicted'] | null;
+  focus: FocusOption | null;
 }
 
 interface Power {
   caster: Caster;
+  item: Item;
   afflictions: Affliction[];
   defense: Defense;
 }
@@ -88,49 +57,60 @@ const key = (name: string) => `${MODULE_ID}.afflicted.${name}`;
 const format = (name: string, data: Record<string, string>) => game.i18n!.format(key(name), data);
 const warn = (name: string, data: Record<string, string> = {}) =>
   void ui.notifications!.warn(format(`warnings.${name}`, data));
+const statusName = () => game.i18n!.localize('COSMERE.Status.Afflicted');
+
+type Found = NonNullable<ReturnType<ReturnType<typeof ces>['catalog']['find']>>;
+
+/** Le socle pose cet état lui-même à l'usage : un bouton le poserait une seconde fois. */
+function appliedByRule({ from }: Found, { on, value }: EffectTemplate): boolean {
+  if (ces().rules.mode('action.use') !== 'auto' || on === 'hit' || !value) return false;
+  if (from !== 'module' && from !== 'builtin') return from === 'item';
+  const { settings } = game as unknown as {
+    settings: { get(scope: string, key: string): unknown };
+  };
+  return settings.get(CES_ID, 'catalogApply') !== 'announce';
+}
+
+const isAfflicting = ({ status, target }: EffectTemplate) =>
+  status === STATUS && target === 'targets';
+
+/** Les *Afflicted* à poser d'un clic sur la carte de cet objet. */
+function afflictionsOf(item: Item): Affliction[] {
+  const rule = ces().catalog.find(item);
+  const templates = (rule?.applies ?? []).filter(isAfflicting);
+  if (!rule || !templates.length) return [];
+  const options = focusOptions(item.system.description?.value ?? '');
+  return templates.flatMap((template, index) =>
+    appliedByRule(rule, template)
+      ? []
+      : [
+          {
+            template,
+            value: (template.value as StateValues['afflicted'] | undefined) ?? null,
+            focus: options[index] ?? null,
+          },
+        ],
+  );
+}
+
+/** Tout ce que l'usage de cet objet propose est sur le bouton de sa carte : il ne faut pas une seconde carte. */
+export function coversUse(item: object): boolean {
+  const rule = ces().catalog.find(item as Item);
+  return !!rule?.applies?.length && rule.applies.every(isAfflicting) && !rule.removes?.length;
+}
 
 /** Le pouvoir de la carte, s'il annonce l'état. */
-export function powerOf(message: AfflictingMessage): Power | null {
+function powerOf(message: AfflictingMessage): Power | null {
   const caster = message.actorSource;
-  if (!caster) return null;
   const id = message.getFlag(SYSTEM_ID, 'message.item');
-  if (typeof id !== 'string') return null;
+  if (!caster || typeof id !== 'string') return null;
   // Une description envoyée au chat ne porte que l'identifiant de l'objet.
   const item = message.itemSource ?? caster.items.get(id);
-  const { value, chat, short } = item?.system.description ?? {};
-  for (const text of [value, chat, short]) {
-    const afflictions = text ? readAfflictions(text) : [];
-    if (!afflictions.length) continue;
-    return { caster, afflictions, defense: targetedDefense(text!) };
-  }
-  return null;
+  const afflictions = item ? afflictionsOf(item) : [];
+  if (!item || !afflictions.length) return null;
+  const defense = targetedDefense(item.system.description?.value ?? '');
+  return { caster, item, afflictions, defense };
 }
-
-function resolver(caster: Caster): Resolver {
-  return {
-    skill(name) {
-      const skill = caster.system.skills?.[SKILLS[name.toLowerCase()] ?? ''];
-      if (!skill) return undefined;
-      const mod = typeof skill.mod === 'number' ? skill.mod : skill.mod?.value;
-      return { rank: skill.rank ?? 0, mod: mod ?? 0 };
-    },
-    data(path) {
-      const found = foundry.utils.getProperty(caster.getRollData(), path) as unknown;
-      const value = (found as { value?: unknown } | undefined)?.value ?? found;
-      return typeof value === 'number' ? value : undefined;
-    },
-  };
-}
-
-/** Le total du test d'attaque, ou `null` : la carte n'a pas de jet d'attaque. */
-function attackTotal(message: AfflictingMessage): number | null {
-  if (!message.hasSkillTest || !message.damageRolls.length) return null;
-  if (message.damageRolls.some((roll) => roll.options.damageType === 'heal')) return null;
-  return message.d20Rolls[0]?.total ?? null;
-}
-
-const cardTargets = (message: AfflictingMessage) =>
-  (message.getFlag(SYSTEM_ID, 'message.targets') as CardTarget[] | undefined) ?? [];
 
 /**
  * Les cibles au moment du clic : celles de la carte que l'attaque touche (une éraflure est une attaque ratée) ; sans
@@ -138,92 +118,102 @@ const cardTargets = (message: AfflictingMessage) =>
  */
 function targetsOf(message: AfflictingMessage, defense: Defense): Target[] | null {
   const total = attackTotal(message);
-  const listed = total === null ? [] : cardTargets(message);
-  if (listed.length) {
-    const hit = listed.filter((target) => total! >= target.def[defense]);
+  if (total !== null && cardTargets(message).length) {
+    const hit = hitTargets(message, total, defense);
     return hit.length
-      ? hit.map((target) => actorOf(target.uuid)).filter((actor) => actor !== null)
+      ? hit.flatMap(({ uuid }) => actorFromUuid<Target>(uuid) ?? [])
       : (warn('noHit'), null);
   }
-  const targeted = [...game.user!.targets]
-    .map((token) => token.actor as unknown as (Target & { system: Defenses }) | null)
-    .filter((actor) => actor !== null);
+  const targeted = [...game.user!.targets].flatMap(
+    (token) => (token.actor as unknown as Target | null) ?? [],
+  );
   if (!targeted.length) return (warn('noTarget'), null);
   if (total === null) return targeted;
   const hit = targeted.filter((actor) => total >= actor.system.defenses[defense].value);
   return hit.length ? hit : (warn('noHit'), null);
 }
 
-interface Defenses {
-  defenses: Record<Defense, { value: number }>;
-}
-
 const costFor = ({ focus }: Affliction, targets: number) =>
   focus ? focus.cost * (focus.perTarget ? targets : 1) : 0;
 
-/** Demande ce que le texte ne dit pas ; `null` : abandon. */
-async function complete(input: Input, title: string): Promise<Input | null> {
-  let asked = input;
-  for (;;) {
-    const choice = await askValue(title, 'afflicted', [], asked);
-    if (choice?.action !== 'add') return null;
-    if (buildEffect('afflicted', choice.input, effectText)) return choice.input;
-    asked = choice.input;
-    ui.notifications!.warn(game.i18n!.localize(`${MODULE_ID}.valuedConditions.invalid`));
+const immune = (actor: Target) =>
+  !!(actor.system as { immunities?: { condition?: Record<string, boolean> } }).immunities
+    ?.condition?.[STATUS];
+
+const warnImmune = (actor: Target) =>
+  void ui.notifications!.warn(
+    game.i18n!.format('GENERIC.Warning.ActorConditionImmune', {
+      actor: actor.name,
+      condition: statusName(),
+    }),
+  );
+
+/** Le combattant de qui agit, quand la fin se compte sur ses tours. */
+function casterCombatant(caster: Caster): string | null {
+  const { combats } = game as unknown as {
+    combats: Iterable<{
+      started: boolean;
+      combatants: Iterable<{ id: string; actor: { uuid: string } | null }>;
+    }>;
+  };
+  for (const { started, combatants } of combats) {
+    if (!started) continue;
+    for (const { id, actor } of combatants) if (actor?.uuid === caster.uuid) return id;
   }
+  return null;
 }
 
 async function onClick(
   message: AfflictingMessage,
-  power: Power,
+  { caster, item, defense }: Power,
   affliction: Affliction,
 ): Promise<void> {
-  const { caster } = power;
-  const found = targetsOf(message, power.defense);
-  if (!found) return;
-  const targets = found.filter((target) => {
-    if (!isImmune(target)) return true;
-    const data = { actor: target.name, condition: effectText.status('afflicted') };
-    ui.notifications!.warn(game.i18n!.format('GENERIC.Warning.ActorConditionImmune', data));
-    return false;
+  const targets = targetsOf(message, defense)?.filter((target) => {
+    if (immune(target)) warnImmune(target);
+    return !immune(target);
   });
-  if (!targets.length) return;
-  if (!users().activeGM && targets.some((target) => !target.isOwner)) return warn('noGm');
+  if (!targets?.length) return;
+  const { activeGM } = game.users as unknown as { activeGM?: unknown };
+  if (!activeGM && targets.some((target) => !target.isOwner)) return warn('noGm');
 
   const cost = costFor(affliction, targets.length);
   const enough = () => caster.system.resources.foc.value >= cost;
   if (!enough()) return warn('noFocus', { name: caster.name });
 
-  const formula = amountFormula(affliction, resolver(caster));
-  let input: Input = { formula: formula ?? '', damageType: affliction.type ?? 'vital' };
-  if (!formula || !affliction.type) {
-    const title = game.i18n!.format(`${MODULE_ID}.valuedConditions.title`, {
-      condition: effectText.status('afflicted'),
-      actor: targets.map((target) => target.name).join(', '),
-    });
-    const completed = await complete(input, title);
-    if (!completed) return;
-    input = completed;
-  }
+  const names = targets.map(({ name }) => name).join(', ');
+  const value = affliction.value ?? (await askAfflicted(`${statusName()} : ${names}`));
+  if (!value) return;
   // Le focus a pu changer pendant la fenêtre.
   if (!enough()) return warn('noFocus', { name: caster.name });
   if (cost) {
     await caster.update({ 'system.resources.foc.value': caster.system.resources.foc.value - cost });
   }
-  await send(targets, input, message.id);
+  const { duration, turnOf } = affliction.template;
+  const posed: string[] = [];
+  for (const target of targets) {
+    // Le socle l'écrit, par le MJ actif quand la cible n'est pas au joueur.
+    const result = await ces().states.apply(target, STATUS, {
+      value,
+      origin: item.uuid,
+      reason: { rule: MODULE_ID, label: item.name, item: item.uuid, message: message.id },
+      ...(duration && { duration }),
+      ...(turnOf === 'origin' && { start: { combatant: casterCombatant(caster) } }),
+    });
+    if (result.ok) posed.push(target.name);
+    else if (result.refused === 'immune') warnImmune(target);
+    else warn(result.refused === 'noGM' ? 'noGm' : 'refused', { name: target.name });
+  }
+  if (!posed.length) return;
   ui.notifications!.info(
-    format('placed', {
-      effect: buildEffect('afflicted', input, effectText)!.name,
-      targets: targets.map((target) => target.name).join(', '),
-    }),
+    format('placed', { effect: stateLabel(value), targets: posed.join(', ') }),
   );
 }
 
-function label(affliction: Affliction, caster: Caster): string {
-  const formula = amountFormula(affliction, resolver(caster)) ?? '…';
-  const amount = affliction.type ? `${formula} ${affliction.type}` : formula;
-  const name = `${effectText.status('afflicted')} [${amount}]`;
-  const { focus } = affliction;
+const stateLabel = (value: Affliction['value']) =>
+  `${statusName()} [${value ? `${value.formula} ${value.damageType}` : '…'}]`;
+
+function label({ value, focus }: Affliction): string {
+  const name = stateLabel(value);
   if (!focus) return name;
   const cost = format(focus.perTarget ? 'focusPerTarget' : 'focus', { cost: String(focus.cost) });
   return `${name} · ${cost}`;
@@ -234,36 +224,24 @@ function button(
   power: Power,
   affliction: Affliction,
 ): HTMLButtonElement {
-  const element = document.createElement('button');
-  element.type = 'button';
-  element.className = 'cac-afflict';
-  const icon = document.createElement('i');
-  icon.className = 'fa-solid fa-droplet';
-  element.append(icon, ` ${label(affliction, power.caster)}`);
-
   const total = attackTotal(message);
-  const listed = total === null ? [] : cardTargets(message);
-  const hit = listed.filter((target) => total! >= target.def[power.defense]);
-  if (listed.length && !hit.length) {
-    element.disabled = true;
-    element.dataset.tooltip = game.i18n!.localize(key('noHit'));
-  } else if (power.caster.system.resources.foc.value < costFor(affliction, hit.length || 1)) {
-    element.disabled = true;
-    element.dataset.tooltip = format('warnings.noFocus', { name: power.caster.name });
-  }
+  const hit = total === null ? [] : hitTargets(message, total, power.defense);
+  const missed = total !== null && cardTargets(message).length > 0 && !hit.length;
+  const { value: focus } = power.caster.system.resources.foc;
+  const poor = focus < costFor(affliction, hit.length || 1);
 
-  element.addEventListener('click', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    // Même veto que les boutons du système (`rpg:src/system/documents/chat-message.ts:1162-1169`).
-    const hooks = Hooks as unknown as { call(name: string, ...args: unknown[]): boolean };
-    if (hooks.call(`${SYSTEM_ID}.chatMessageInteract`, message, event) === false) return;
-    // Un second clic pendant la fenêtre ouverte par le premier ne pose rien.
-    element.disabled = true;
-    onClick(message, power, affliction)
-      .catch((error: unknown) => logFeatureError('afflictedButton', error))
-      .finally(() => (element.disabled = false));
-  });
+  const element = cardButton(
+    'afflictedButton',
+    message,
+    { className: 'cac-afflict', icon: 'fa-droplet', label: label(affliction) },
+    !missed && !poor,
+    async () => {
+      await onClick(message, power, affliction);
+      return true;
+    },
+  );
+  if (missed) element.dataset.tooltip = game.i18n!.localize(key('noHit'));
+  else if (poor) element.dataset.tooltip = format('warnings.noFocus', { name: power.caster.name });
   return element;
 }
 

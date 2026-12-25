@@ -3,14 +3,12 @@ import type { HealKind } from './rules';
 
 export const SYSTEM_ID = 'cosmere-rpg';
 
-/** `system.id` de l'action du compendium du module. */
-export const TREAT_ID = 'cac-treat-medicine';
+/** `system.id` de l'action du socle. */
+export const TREAT_ID = 'ces-treat-medicine';
 /** `system.id` de l'action portée par le talent *Field Medicine* du système. */
 export const FIELD_MEDICINE_ID = 'field-medicine';
 /** `system.id` du talent *Resuscitation* du système. */
 export const RESUSCITATION_ID = 'resuscitation';
-/** `system.id` du pack qu'on glisse sur un personnage pour lui donner les actions de base. */
-export const BASIC_ACTIONS_PACK_ID = 'basic-actions-pack';
 
 export interface SystemActor {
   uuid: string;
@@ -22,13 +20,11 @@ export interface SystemActor {
     recovery?: { die: { value: string } };
     injuries?: { value: number };
   };
-  actions: SystemItem[];
   items?: Iterable<SystemItem>;
   applyDamage(
     damage: { amount: number; type: string }[],
     options?: { originatingItem?: SystemItem },
   ): Promise<unknown>;
-  createEmbeddedDocuments(type: 'Item', data: object[]): Promise<unknown>;
 }
 
 /** Ce que le jet de *Resuscitation* retient : son DD, et si une cible visée était *Dead*. */
@@ -44,8 +40,6 @@ export interface SystemItem {
   actor?: SystemActor | null;
   parent?: unknown;
   system: { id?: string };
-  toObject(): object;
-  updateSource(changes: object): void;
 }
 
 export function healKind(item: SystemItem | null | undefined): HealKind | null {

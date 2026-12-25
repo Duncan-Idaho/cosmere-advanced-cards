@@ -1,18 +1,5 @@
-/**
- * La posture d'un personnage, telle que le système la tient : `actor.getMode('stance')` (`system.id` de l'objet utilisé,
- * `actor.ts:713` du système 3.1.2). Le changement de posture reste celui du système (`actor.ts:661`).
- */
-export const STANCES = [
-  'vigilant-stance',
-  'flamestance',
-  'ironstance',
-  'vinestance',
-  'stonestance',
-  'windstance',
-  'bloodstance',
-] as const;
-
-export type Stance = (typeof STANCES)[number];
+/** La posture d'un personnage : le socle dit laquelle est en cours ; le changement de posture reste celui du système. */
+import { ces } from '../../ces';
 
 export const MODALITY = 'stance';
 /** Le mode posé par *End Stance* : aucune posture. */
@@ -25,16 +12,11 @@ export interface StanceEffect {
 
 export interface StanceActor {
   uuid: string;
-  getMode(modality: string): unknown;
-  setMode(modality: string, mode: string): Promise<void>;
   allApplicableEffects(): Iterable<StanceEffect>;
 }
 
-/** La posture active, ou `null` (aucune, *End Stance*, ou mode inconnu). */
-export function currentStance(actor: Pick<StanceActor, 'getMode'>): Stance | null {
-  const mode = actor.getMode(MODALITY);
-  return STANCES.find((stance) => stance === mode) ?? null;
-}
+/** Le `system.id` de la posture active, ou `null`. */
+export const currentStance = (actor: { uuid: string }): string | null => ces().stance(actor);
 
 /** Les effets actifs de l'objet qui porte la posture courante ; vide s'il n'en a pas. */
 export function stanceEffects(actor: StanceActor): StanceEffect[] {

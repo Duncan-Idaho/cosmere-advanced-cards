@@ -1,6 +1,6 @@
 /** Les sources dans la fenêtre de jet ou d'attaque du système : dés, explications, seuil d'opportunité. */
 import { followClick, type Effect, type Mode, type Modes } from './rules';
-import { text, type RollState } from './state';
+import { messageOf, text, type RollState } from './state';
 
 export interface ConfigurationDialog {
   data?: {
@@ -77,17 +77,27 @@ function toggle(className: string, label: string, choice: { off?: boolean }) {
 function showNote(element: HTMLElement, state: RollState, modes: Modes): void {
   const note = document.createElement('div');
   note.className = 'cac-roll-note';
-  for (const { name, effect, opportunity, message, penalty } of state.sources) {
+  for (const source of state.sources) {
+    const { name, effect, opportunity, complication, bonus, penalty } = source;
     if (effect) note.append(paragraph(effectLine(name, effect, modes.d20)));
     if (opportunity) {
       const value = String(opportunity.value);
       note.append(toggle('cac-opportunity', text('opportunity', { name, value }), opportunity));
     }
+    if (complication) {
+      const value = String(complication.value);
+      note.append(toggle('cac-complication', text('complication', { name, value }), complication));
+    }
+    if (bonus) {
+      const value = String(bonus.value);
+      note.append(toggle('cac-bonus', text('bonus', { name, value }), bonus));
+    }
     if (penalty) {
       const value = String(penalty.value);
       note.append(toggle('cac-penalty', text('penalty.dialog', { name, value }), penalty));
     }
-    if (message) note.append(paragraph(game.i18n!.format(message, { name })));
+    const message = messageOf(source);
+    if (message) note.append(paragraph(message));
   }
   element.querySelector('.cac-roll-note')?.remove();
   element.querySelector('fieldset')?.append(note);

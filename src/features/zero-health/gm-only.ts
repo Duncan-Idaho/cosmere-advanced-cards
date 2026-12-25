@@ -3,6 +3,7 @@
  * chuchoté (« a lancé des dés en privé »), et son auteur voit son message. Le message est donc aussi marqué, rendu
  * invisible et masqué à qui n'est pas MJ.
  */
+import { gmIds } from '../../cards';
 import { MODULE_ID } from '../../constants';
 import { wrap } from '../../wrap';
 import { logFeatureError } from '../log';
@@ -10,17 +11,13 @@ import { SYSTEM_ID, type FallActor } from './system';
 
 export const GM_ONLY_FLAG = 'gmOnly';
 
-export const gmIds = () =>
-  [...(game as unknown as { users: Iterable<{ id: string; isGM: boolean }> }).users]
-    .filter((user) => user.isGM)
-    .map((user) => user.id);
+/** La table des effets de blessure du système (`src/packs/tables/injury-effects.json`, 3.1.2), que tire le socle. */
+const EFFECTS_TABLE_ID = 'VZKozajxpYEmjeL5';
 
 interface NewMessage {
   speaker: { actor?: string | null; token?: string | null };
-  flags: Record<
-    string,
-    { message?: { type?: string }; injuryEffect?: { source: string } } | undefined
-  >;
+  whisper?: string[];
+  flags: Record<string, { message?: { type?: string }; RollTable?: string } | undefined>;
   updateSource(changes: object): void;
 }
 
@@ -52,14 +49,14 @@ const isRolledInjury = ({ flags, speaker }: NewMessage) =>
   speaker.actor === rolling.id &&
   (!rolling.isToken || speaker.token === rolling.token?.id);
 
-/** Le jet d'effet (`injury-effect`) d'une blessure réservée au MJ le reste. */
-function followsGmOnly({ flags }: NewMessage): boolean {
-  const source = flags[MODULE_ID]?.injuryEffect?.source;
-  if (!source) return false;
-  const { messages } = game as unknown as {
-    messages: { get(id: string): { getFlag(scope: string, key: string): unknown } | undefined };
-  };
-  return !!messages.get(source)?.getFlag(MODULE_ID, GM_ONLY_FLAG);
+/**
+ * L'effet d'une blessure réservée au MJ : le socle le tire à la table du système et chuchote son message aux mêmes
+ * personnes que la carte de blessure.
+ */
+function isGmEffect({ flags, whisper = [] }: NewMessage): boolean {
+  if (flags.core?.RollTable !== EFFECTS_TABLE_ID || !whisper.length) return false;
+  const gms = gmIds();
+  return whisper.every((id) => gms.includes(id));
 }
 
 /**
@@ -88,7 +85,7 @@ export function restrictMessages(): void {
   // Au `setup`, la classe des messages du système est en place dans CONFIG.
   hooks.on('setup', hideVisibility);
   hooks.on('preCreateChatMessage', (message) => {
-    if (!isRolledInjury(message) && !followsGmOnly(message)) return;
+    if (!isRolledInjury(message) && !isGmEffect(message)) return;
     message.updateSource({
       whisper: gmIds(),
       blind: false,

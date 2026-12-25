@@ -1,4 +1,6 @@
 /** Ce que la fonction lit des documents du système (3.1.2), non couvert par les types de Foundry. */
+import { actorFromUuid as findActor, type CardMessage } from '../../cards';
+
 export const SYSTEM_ID = 'cosmere-rpg';
 
 /** États posés par « Unconscious » (`Status.Unconscious` et `Status.Prone` du système). */
@@ -40,18 +42,6 @@ export interface FallCard {
   injuryOnly: boolean;
 }
 
-/** Ce que retient la carte du retour au-dessus de 0 (flag `recovery` du message). */
-export interface RecoveryCard {
-  actor: string;
-  /** La chute dont le personnage se relève : une chute plus récente désactive la carte. */
-  fall: string | null;
-}
+export type FallMessage = CardMessage;
 
-export interface FallMessage {
-  id: string;
-  isContentVisible: boolean;
-  getFlag(scope: string, key: string): unknown;
-}
-
-export const actorFromUuid = (uuid: string) =>
-  (globalThis as unknown as { fromUuidSync(uuid: string): FallActor | null }).fromUuidSync(uuid);
+export const actorFromUuid = (uuid: string) => findActor<FallActor>(uuid);

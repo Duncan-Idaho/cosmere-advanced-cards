@@ -28,28 +28,6 @@ function combatantsOf(actor: FallActor): Combatant[] {
 export const isDefeated = (actor: FallActor) =>
   actor.statuses.has(status()) && combatantsOf(actor).every((combatant) => combatant.defeated);
 
-interface StatusHolder {
-  effects: Iterable<{ id: string; statuses: Set<string> }>;
-  deleteEmbeddedDocuments(type: 'ActiveEffect', ids: string[]): Promise<unknown>;
-}
-
-/**
- * L'inverse : l'état *Dead* quitte l'acteur et ses objets (la blessure mortelle le porte, et reste), et ses combattants
- * ne sont plus vaincus.
- */
-export async function revive(actor: FallActor): Promise<void> {
-  const { items } = actor as unknown as { items: Iterable<StatusHolder> };
-  for (const holder of [actor as unknown as StatusHolder, ...items]) {
-    const ids = [...holder.effects]
-      .filter((effect) => effect.statuses.has(status()))
-      .map((effect) => effect.id);
-    if (ids.length) await holder.deleteEmbeddedDocuments('ActiveEffect', ids);
-  }
-  for (const combatant of combatantsOf(actor)) {
-    if (combatant.defeated) await combatant.update({ defeated: false });
-  }
-}
-
 export async function defeat(actor: FallActor): Promise<void> {
   for (const combatant of combatantsOf(actor)) {
     // Advanced Encounters recopie la mise à jour sur le combattant lié : il est alors déjà marqué.

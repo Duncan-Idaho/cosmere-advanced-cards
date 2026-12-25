@@ -3,27 +3,17 @@
  * l'état. Le module ne connaît pas la difficulté : le joueur juge si le test est raté. L'état au moment du jet est noté
  * dans les sources du jet ; l'opportunité prise, par un drapeau du message (les relances réécrivent les jets).
  */
+import { ces } from '../../ces';
 import { MODULE_ID } from '../../constants';
-import type { RollContext, RollSource } from '../../roll-sources';
 import { sourcesOf, type RollOptions } from '../../roll-sources/state';
 import { logFeatureError } from '../log';
-import { hasCondition } from './state';
 
 const STATUS = 'determined';
 const FLAG = 'determined';
 
-interface StatusEffect {
-  statuses: Set<string>;
-  parent: unknown;
-  delete(): Promise<unknown>;
-  update(data: object): Promise<unknown>;
-}
-
 interface DeterminedActor {
+  uuid: string;
   isOwner: boolean;
-  statuses: Set<string>;
-  appliedEffects: Iterable<StatusEffect>;
-  toggleStatusEffect(status: string, options: { active: boolean }): Promise<unknown>;
 }
 
 interface CardMessage {
@@ -39,24 +29,24 @@ const conditionName = () => game.i18n!.localize('COSMERE.Status.Determined');
 const text = (key: string) =>
   game.i18n!.format(`${MODULE_ID}.determined.${key}`, { name: conditionName() });
 
-export function determinedSources({ actor }: RollContext): RollSource[] {
-  if (!hasCondition(actor, STATUS) || !actor.uuid) return [];
-  return [{ name: conditionName(), determined: actor.uuid }];
-}
-
 /** L'opportunité de *Determined* a été prise sur cette carte. */
 export function determinedUsed(message: unknown): boolean {
   return (message as CardMessage).getFlag?.(MODULE_ID, FLAG) === true;
 }
 
-/** Retire l'état comme la fiche ; un effet porté par un objet, hors d'atteinte du système, est désactivé. */
+/** Retire l'état ; un effet porté par un objet, que le socle ne retire pas, est désactivé. */
 async function removeCondition(actor: DeterminedActor): Promise<void> {
-  await actor.toggleStatusEffect(STATUS, { active: false });
-  if (!actor.statuses.has(STATUS)) return;
-  for (const effect of [...actor.appliedEffects]) {
-    if (!effect.statuses.has(STATUS)) continue;
-    if (effect.parent === actor) await effect.delete();
-    else await effect.update({ disabled: true });
+  const { states } = ces();
+  const reason = { rule: MODULE_ID, label: conditionName() };
+  for (const { active, removable, effect } of states.get(actor, STATUS).instances) {
+    if (!active) continue;
+    if (removable) await states.remove(actor, effect, { reason });
+    else {
+      const document = (await fromUuid(effect as never)) as unknown as {
+        update(data: object): Promise<unknown>;
+      } | null;
+      await document?.update({ disabled: true });
+    }
   }
 }
 
@@ -71,7 +61,7 @@ async function spend(message: CardMessage, uuid: string): Promise<void> {
       fromUuid(uuid: string): Promise<DeterminedActor | null>;
     };
     const actor = await fromUuid(uuid);
-    if (!actor?.statuses.has(STATUS)) {
+    if (!actor || !ces().states.has(actor, STATUS)) {
       ui.notifications!.warn(text('gone'));
       return;
     }

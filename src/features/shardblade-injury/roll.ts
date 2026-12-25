@@ -1,7 +1,7 @@
 /**
  * Le jet de blessure d'une Shardblade : la table de durée du Stormlight Handbook, sans la déflexion de la cible.
  * Le jet produit la carte de blessure du système (`rollInjury`, `documents/actor.ts`, 3.1.2) : sa flèche « Apply
- * Injury » et le jet d'effet de `injury-effect` suivent comme d'habitude.
+ * Injury » et l'effet que tire le socle suivent comme d'habitude.
  *
  * Les résultats de la table du Handbook n'ont pas les données `injury-data` que lit la carte du système : le type de
  * chacun se déduit de son rang dans la table (le plus bas est la mort, le plus haut la plaie, l'autre la blessure
@@ -9,7 +9,6 @@
  * système. Rien de la table du livre n'est recopié.
  */
 import { MODULE_ID } from '../../constants';
-import { logFeatureError } from '../log';
 
 export const HANDBOOK_ID = 'cosmere-rpg-stormlight-handbook';
 export const TABLE_UUID = `Compendium.${HANDBOOK_ID}.roll-tables.RollTable.WJmrUFiIpA8iM4kZ`;
@@ -112,11 +111,4 @@ async function roll(actor: object): Promise<void> {
     },
     rolls,
   } as never);
-}
-
-/** Pour le bouton de la fiche : l'échec est déjà dit à l'écran, il reste à le journaliser. */
-export function rollOrLog(actor: object): Promise<void> {
-  return rollShardbladeInjury(actor).catch((error: unknown) => {
-    logFeatureError('shardbladeInjury', error);
-  });
 }
