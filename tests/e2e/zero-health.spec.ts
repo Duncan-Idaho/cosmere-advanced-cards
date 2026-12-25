@@ -54,13 +54,16 @@ const recoveries = (page: Page) =>
   page.evaluate(
     (id) =>
       (game.messages.contents as any[])
-        .filter((m) => m.flags[id]?.recovery)
+        .filter((m) => m.flags[id]?.ruleCard?.request.rule === 'health.recover')
         .map((m) => m.id as string),
     MODULE_ID,
   );
 
-const cardButton = (page: Page, id: string, name: 'unconscious' | 'injury' | 'defeated' | 'wake') =>
-  page.locator(`#chat [data-message-id="${id}"] button.cac-${name}`);
+const cardButton = (
+  page: Page,
+  id: string,
+  name: 'unconscious' | 'injury' | 'defeated' | 'rule-run',
+) => page.locator(`#chat [data-message-id="${id}"] button.cac-${name}`);
 
 async function prepare(gm: Page): Promise<void> {
   await gm.evaluate(
@@ -148,9 +151,10 @@ test('dégâts annulés : la petite carte retire Unconscious, pas Prone', async 
   await expect(cardButton(gm.page, fall!, 'injury')).toBeDisabled();
 
   await openChat(player.page);
-  await cardButton(player.page, recovery!, 'wake').click();
+  await cardButton(player.page, recovery!, 'rule-run').click();
   await expect.poll(() => character(gm.page).then((c) => c.statuses)).toEqual(['prone']);
-  await expect(cardButton(gm.page, recovery!, 'wake')).toBeDisabled();
+  // La règle jouée, la carte le dit et n'a plus de bouton.
+  await expect(cardButton(gm.page, recovery!, 'rule-run')).toHaveCount(0);
   await gm.page.screenshot({ path: 'test-results/zero-health-retour.png' });
 });
 
@@ -310,7 +314,7 @@ test('les PNJ : cartes et blessure pour le MJ seul, chaque bouton sur son jeton'
       .poll(() => player.page.evaluate((id) => !!game.messages.get(id), recovery!))
       .toBe(true);
     await expect(player.page.locator(`[data-message-id="${recovery}"]:visible`)).toHaveCount(0);
-    await cardButton(gm.page, recovery!, 'wake').click();
+    await cardButton(gm.page, recovery!, 'rule-run').click();
     await expect.poll(() => twins(gm.page, ids).then((t) => t[1]!.statuses)).toEqual(['prone']);
   } finally {
     await own(0);

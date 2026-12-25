@@ -1,6 +1,7 @@
 // Peuple le monde neuf par l'API de Foundry, depuis une session MJ.
 import type { Page } from '@playwright/test';
 import { BENCH } from './modules';
+import { setAutomation } from './rules';
 import { WORLD } from './world';
 
 export async function seedWorld(page: Page): Promise<void> {
@@ -44,6 +45,9 @@ export async function seedWorld(page: Page): Promise<void> {
       })),
     );
   }, WORLD);
+  // Le socle reprend au premier lancement les réglages d'avant lui : règles des cartes en auto. Les essais partent de tout
+  // en manuel, son défaut, et choisissent ce qu'ils jouent en auto.
+  await setAutomation(page, 'manual');
   // Le monde auquel chaque essai revient (bench-module/bench.js).
   await page.evaluate((id) => game.modules.get(id).api.remember(), BENCH);
 }

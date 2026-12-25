@@ -4,11 +4,11 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { settled } from './foundry';
 import { openChat, openSheet, target, tokenPoint } from './gestures';
-import { MODULE_ID, WORLD } from './world';
+import { SYSTEM, WORLD } from './world';
 
 const ALLY = WORLD.ally;
 const RANK = 2;
-const TREAT = 'cac-treat-medicine';
+const TREAT = 'ces-treat-medicine';
 
 /** Donne au soigneur la Médecine et le focus ; blesse les deux personnages, en MJ. */
 async function prepare(gm: Page): Promise<void> {
@@ -110,7 +110,7 @@ test('Soigner raté : le bouton est grisé avec « Échec » et soigne quand mê
   player,
 }) => {
   await prepare(gm.page);
-  await addFromPack(player.page, `${MODULE_ID}.actions`, 'cacTreatMedicine');
+  await addFromPack(player.page, `${SYSTEM}.actions`, 'cesTreatMedicine');
 
   const messageId = await useFromSheet(player.page, 'Treat (Medicine)', -20);
   await openChat(player.page);
@@ -125,7 +125,7 @@ test('Soigner raté : le bouton est grisé avec « Échec » et soigne quand mê
 
 test('Soigner sur soi : le jeton ciblé donne le désavantage', async ({ gm, player }) => {
   await prepare(gm.page);
-  await addFromPack(player.page, `${MODULE_ID}.actions`, 'cacTreatMedicine');
+  await addFromPack(player.page, `${SYSTEM}.actions`, 'cesTreatMedicine');
   expect(
     await player.page.evaluate(
       ({ name, id }) =>
@@ -291,7 +291,7 @@ test('sans rang en Médecine, la fiche ne propose pas « Soigner »', async ({ g
         void (await game.actors.getName(name).update({ 'system.skills.med.rank': rank })),
       { name: WORLD.character, rank },
     );
-  await addFromPack(player.page, `${MODULE_ID}.actions`, 'cacTreatMedicine');
+  await addFromPack(player.page, `${SYSTEM}.actions`, 'cesTreatMedicine');
   const sheet = await openSheet(player.page);
   await sheet.locator('nav [data-tab="actions"]').click();
   const entry = sheet.locator('app-actor-actions-list-entry li.item', {

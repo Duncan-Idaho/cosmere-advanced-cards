@@ -4,8 +4,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { reload, settled } from './foundry';
 import { openChat, target, openSheet, useFromSheet } from './gestures';
-import { ENCOUNTERS } from './modules';
-import { MODULE_ID, WORLD } from './world';
+import { ENCOUNTERS, MODULE_ID, WORLD } from './world';
 
 const CLAW = 'Griffe d’essai';
 /** Flamestance et Vigilant Stance (`heroic-paths`). */
