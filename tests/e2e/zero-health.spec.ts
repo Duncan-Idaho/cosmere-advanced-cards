@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { openChat, openSidebarTab, openSheet } from './gestures';
+import { attendrePret } from './kit/foundry.mjs';
 import { MODULE_ID, WORLD } from './world';
 
 const HEALTH = 5;
@@ -129,6 +130,28 @@ test('le joueur : chute à 0 depuis la fiche, Unconscious, blessure', async ({ g
   await prepare(gm.page);
   await playFall(player.page, openSheetAsPlayer);
   expect((await cards(gm.page)).falls).toHaveLength(1);
+});
+
+test('sans MJ connecté : Unconscious et le jet de blessure, par le joueur', async ({
+  gm,
+  player,
+}) => {
+  await prepare(gm.page);
+  const url = gm.page.url();
+  // Le MJ quitte vraiment le monde.
+  await gm.page.goto('about:blank');
+  try {
+    await expect.poll(() => player.page.evaluate(() => game.users.activeGM === null)).toBe(true);
+    await playFall(player.page, openSheetAsPlayer);
+    expect((await character(player.page)).statuses).toEqual(['prone', 'unconscious']);
+  } finally {
+    await gm.page.goto(url);
+    await attendrePret(gm.page);
+    await gm.page.waitForFunction(() => canvas.ready === true);
+  }
+  await expect
+    .poll(() => character(gm.page).then((c) => c.statuses))
+    .toEqual(['prone', 'unconscious']);
 });
 
 test('dégâts annulés : la petite carte retire Unconscious, pas Prone', async ({ gm, player }) => {

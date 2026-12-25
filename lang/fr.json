@@ -178,7 +178,6 @@
   "cosmere-advanced-cards.costs.moreChoice": "{name}, {source} : payez {amount} {resource} de plus que le montant que vous auriez dépensé.",
   "cosmere-advanced-cards.heal.warnings.noGm": "Un MJ doit être connecté pour ramener {name} à la vie.",
   "cosmere-advanced-cards.injury.alreadyAdded": "Cette blessure est déjà sur la fiche.",
-  "cosmere-advanced-cards.zeroHealth.noGm": "Un MJ doit être connecté pour poser ces états.",
   "cosmere-advanced-cards.afflicted.ask.damage": "Dégâts",
   "cosmere-advanced-cards.afflicted.ask.damageType": "Type de dégâts",
   "cosmere-advanced-cards.afflicted.ask.add": "Ajouter",

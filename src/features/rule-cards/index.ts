@@ -116,17 +116,14 @@ function requestAtClick(request: RuleRequest): RuleRequest | null {
 /** Rend vrai si la règle n'a pas été jouée : le bouton peut resservir. */
 async function run(request: RuleRequest): Promise<boolean> {
   const warn = (key: string) => void ui.notifications!.warn(text(key));
-  if (!hasActiveGM()) {
-    warn('noGm');
-    return true;
-  }
   const wanted = requestAtClick(request);
   if (!wanted) {
     warn('noHit');
     return true;
   }
   if (await ces().rules.run(wanted)) return false;
-  warn('nothing');
+  // Sans MJ, le socle joue quand même ce qui suit le geste de qui clique (l'effet d'une blessure).
+  warn(hasActiveGM() ? 'nothing' : 'noGm');
   return true;
 }
 

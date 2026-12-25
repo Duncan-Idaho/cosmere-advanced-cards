@@ -1,5 +1,20 @@
 # Release notes / Notes de version
 
+## 0.9.1 (pre-release)
+
+Before updating from 0.5.8 or earlier, follow the steps of 0.9.0 below. / Avant de mettre à jour depuis la 0.5.8 ou une
+version plus ancienne, suivez les étapes de la 0.9.0 ci-dessous.
+
+### English
+
+- Without a GM connected, a player can again use **Unconscious** on the card of their character at 0 health, and the button
+  that rolls the effect of an injury on a card already posted. Other rules still need a GM.
+
+### Français
+
+- Sans MJ connecté, un joueur peut de nouveau utiliser **Unconscious** sur la carte de son personnage à 0 de santé, et le
+  bouton qui tire l'effet d'une blessure sur une carte déjà postée. Les autres règles demandent toujours un MJ.
+
 ## 0.9.0 (pre-release)
 
 ### English
