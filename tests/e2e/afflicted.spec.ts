@@ -2,7 +2,7 @@
 // sur le bouton de la carte. L'usage de l'action passe par l'API : le geste essayé est celui du bouton.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { settled } from './foundry';
+import { settled, withoutGm } from './foundry';
 import { openChat } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
@@ -216,6 +216,25 @@ test('joueur, adversaire qu’il ne possède pas : 1 focus débité, puis bouton
   // Le focus revenu, le bouton aussi.
   await setFocus(gm.page, WORLD.character, 2);
   await expect(buttons(player.page, id)).toBeEnabled();
+});
+
+test('sans MJ connecté : posé sur ses personnages, les autres laissés et non payés', async ({
+  gm,
+  player,
+}) => {
+  await setFocus(gm.page, WORLD.character, 3);
+  const id = await use(gm.page, WORLD.character, {
+    text: 'You can spend 1 focus per target to make each enemy Afflicted [1d4 vital].',
+  });
+  await openChat(player.page);
+  await expect(buttons(player.page, id)).toBeEnabled();
+  await withoutGm(gm.page, player.page, async () => {
+    await aim(player.page, [WORLD.adversary, WORLD.ally]);
+    await buttons(player.page, id).click();
+    await expect.poll(() => effects(player.page, WORLD.ally)).toEqual(['Afflicted [1d4 vital]']);
+    await expect.poll(() => focus(player.page, WORLD.character)).toBe(2);
+    expect(await effects(player.page, WORLD.adversary)).toEqual([]);
+  });
 });
 
 test('aucun bouton : texte qui retire ou ignore, joueur sur la carte d’un adversaire, réglage coupé', async ({

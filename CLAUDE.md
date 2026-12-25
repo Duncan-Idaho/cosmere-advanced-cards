@@ -15,7 +15,7 @@ suivi du travail est dans les issues GitHub.
 | Foundry VTT | 13.351 et 14.371 | code non public |
 | Système `cosmere-rpg` | 3.1.2 (minimum déclaré 3.0.0) | `the-metalworks/cosmere-rpg`, tag `release-3.1.2` ; en V14, le système porté `3.2.0.1` que sert le banc |
 | libWrapper (facultatif) | 1.13.5.1 | `ruipin/fvtt-lib-wrapper`, tag `v1.13.5.1` |
-| Cosmere Enhanced System (exigé) | 1.0.0 au moins ; le banc prend la dernière release | `Duncan-Idaho/cosmere-enhanced-system` |
+| Cosmere Enhanced System (exigé) | 1.1.0 au moins ; le banc prend la dernière release | `Duncan-Idaho/cosmere-enhanced-system` |
 | Advanced Encounters (facultatif) | dernière release du fork | `Duncan-Idaho/cosmere-advanced-encounters` |
 
 Lire le code d'une dépendance dans son dépôt public, à son tag (clone hors de ce dépôt), jamais sa branche principale.
@@ -56,8 +56,9 @@ E2E_GENERATION=14 npm run test:e2e   # la même suite sur Foundry 14 (Bash)
 - Un **seul** enrobage de `CONFIG.ChatMessage.documentClass.prototype.renderHTML`, posé au hook `setup`, passe chaque
   carte rendue aux fonctions actives. Le hook `renderChatMessageHTML` ne suffit pas : Foundry l'appelle dans
   `ChatMessage#renderHTML`, avant que la classe du système n'ajoute ses sections (dont celle des cibles).
-- **Le socle** se lit par `src/ces.ts` (`ces()`, `onCes`), jamais en direct. Ses annonces `rule` et `turn` n'arrivent que
-  chez le MJ actif. Aucune table d'état ou de posture ici, aucune fin d'état, aucune greffe de fiche ; un réglage dit
+- **Le socle** se lit par `src/ces.ts` (`ces()`, `onCes`), jamais en direct. Son annonce `rule` arrive chez un seul
+  client, celui qui joue la règle (souvent un joueur, qui n'a pas le droit de changer la carte d'un autre) ; `turn`, chez le
+  MJ actif. Un geste marche sans MJ connecté, sur les personnages de qui le fait : l'essayer par `withoutGm`. Aucune table d'état ou de posture ici, aucune fin d'état, aucune greffe de fiche ; un réglage dit
   « afficher cette carte », jamais « appliquer cette règle ».
 - Ce qui change un **jet** (avantage, désavantage, seuil, bonus, pénalité, message) passe par `src/roll-sources/` : une
   fonction y apporte ses sources (`addRollProvider`) et les montre sur la carte (`showSources`) ; elles s'y combinent
@@ -104,7 +105,7 @@ joueur.
 - **Advanced Encounters** : l'instance a l'amont. `release-modules.ts` télécharge la dernière release du fork
   `Duncan-Idaho/cosmere-advanced-encounters` dans `.cache/` (somme SHA-256 vérifiée contre celle de GitHub), la lie à sa
   place, et la mise en place échoue si ce n'est pas elle qui est dans l'instance. `E2E_ENCOUNTERS_MODULE=<dossier>` essaie
-  un fork construit ; `E2E_ENCOUNTERS_MODULE=upstream` joue avec l'amont, sans l'API des actions réservées : les essais qui
+  un fork construit, un tag (`release-…`) une autre release ; `E2E_ENCOUNTERS_MODULE=upstream` joue avec l'amont, sans l'API des actions réservées : les essais qui
   la demandent sont sautés ou réduits au rappel (#96). Rejouer les deux quand on touche à cette API.
 - **Le socle** : même chemin, toujours actif ; `E2E_SYSTEM_MODULE=<dossier>` essaie un socle construit. Le monde d'essai part de
   toutes ses règles en manuel ; un essai choisit l'auto par `setAutomation` (`rules.ts`), et attend la file du socle par

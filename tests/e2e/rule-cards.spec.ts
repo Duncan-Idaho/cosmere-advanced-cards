@@ -2,7 +2,7 @@
 // fois, la carte le dit). Le MJ et le joueur.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { reload } from './foundry';
+import { reload, settled, withoutGm } from './foundry';
 import { openChat, openSheet, target } from './gestures';
 import { nextRound, rulesSettled, setAutomation, startCombat, takeTurn } from './rules';
 import { MODULE_ID, SYSTEM, WORLD } from './world';
@@ -290,4 +290,129 @@ test('réglage « Cartes de règle » coupé : la règle agit, sans carte', asyn
   await expect.poll(() => statuses(gm.page)).toEqual([]);
   await rulesSettled(gm.page);
   expect(await ruleCards(gm.page)).toEqual([]);
+});
+
+// Sans MJ connecté (#137) : ce que le joueur fait de son personnage se joue, s'écrit et s'annonce chez lui.
+
+const giveBrace = (gm: Page) =>
+  gm.evaluate(async (name) => {
+    const pack = game.packs.get('cosmere-rpg.actions');
+    const entry = (await pack.getIndex()).find((item: any) => item.name === 'Brace');
+    const action = (await pack.getDocument(entry._id)).toObject();
+    await game.actors.getName(name).createEmbeddedDocuments('Item', [action]);
+  }, HERO);
+
+const moveToken = (page: Page) =>
+  page.evaluate(async (name) => {
+    const token = canvas.tokens.placeables.find((one: any) => one.name === name);
+    await token.document.update({ x: token.document.x + canvas.grid.size });
+  }, HERO);
+
+test('sans MJ, en manuel : le bouton pose Braced et la carte se met à jour ; une blessure se complète', async ({
+  gm,
+  player,
+}) => {
+  await giveBrace(gm.page);
+  await withoutGm(gm.page, player.page, async () => {
+    await useAction(player.page, 'Brace');
+    const card = await cardOf(player.page, 'action.use');
+    await card.line.locator('button.cac-rule-run').click();
+    await expect.poll(() => statuses(player.page)).toEqual(['braced']);
+    await expect(card.line.locator('button')).toHaveCount(0);
+    expect(await count(player.page, 'action.use')).toBe(1);
+
+    await injure(player.page);
+    const injury = await cardOf(player.page, 'injury.state');
+    await injury.line.locator('button.cac-rule-run').click();
+    await expect.poll(() => exhausted(player.page)).toEqual([2]);
+  });
+});
+
+test('sans MJ, en auto : Braced posé puis fini au déplacement, Exhausted baissé au repos et annulé', async ({
+  gm,
+  player,
+}) => {
+  await giveBrace(gm.page);
+  await setAutomation(gm.page, 'auto');
+  await gm.page.evaluate(
+    ({ id, name }) =>
+      game.modules.get(id).api.states.apply(game.actors.getName(name), 'exhausted', { levels: 2 }),
+    { id: SYSTEM, name: HERO },
+  );
+  await expect.poll(() => exhausted(player.page)).toEqual([2]);
+  await withoutGm(gm.page, player.page, async () => {
+    await useAction(player.page, 'Brace');
+    await expect.poll(() => statuses(player.page)).toContain('braced');
+    expect((await cardOf(player.page, 'action.use')).phase).toBe('done');
+    await moveToken(player.page);
+    await expect.poll(() => statuses(player.page)).not.toContain('braced');
+
+    await longRest(player.page);
+    await expect.poll(() => exhausted(player.page)).toEqual([1]);
+    const rest = await cardOf(player.page, 'exhausted.longRest');
+    await rest.line.locator('button.cac-rule-undo').click();
+    await expect.poll(() => exhausted(player.page)).toEqual([2]);
+  });
+  // Le MJ, revenu, retrouve une seule carte de chaque.
+  expect(await count(gm.page, 'action.use')).toBe(1);
+  expect(await count(gm.page, 'exhausted.longRest')).toBe(1);
+});
+
+test('sans MJ, carte écrite par le MJ : elle agit, se grise, et une autre dit ce qui a été fait', async ({
+  gm,
+  player,
+}) => {
+  await giveBrace(gm.page);
+  await gm.page.evaluate(async (name) => {
+    const actor = game.actors.getName(name);
+    await actor.useItem(actor.items.getName('Brace'));
+  }, HERO);
+  const card = await cardOf(player.page, 'action.use');
+  const button = card.line.locator('button.cac-rule-run');
+  await withoutGm(gm.page, player.page, async () => {
+    await button.click();
+    await expect.poll(() => statuses(player.page)).toEqual(['braced']);
+    await expect.poll(() => count(player.page, 'action.use')).toBe(2);
+    await expect(button).toBeDisabled();
+    await reload(player.page);
+    await openChat(player.page);
+    await expect(button).toBeDisabled();
+  });
+});
+
+test('carte d’un adversaire écrite par le joueur à qui il est confié : le MJ seul la voit', async ({
+  gm,
+  player,
+}) => {
+  const user = await player.page.evaluate(() => game.user.id as string);
+  await gm.page.evaluate(
+    async ({ name, user }) => {
+      const actor = game.actors.getName(name);
+      await actor.update({
+        [`ownership.${user}`]: 3,
+        'system.resources.hea.max': { override: 5, useOverride: true },
+        'system.resources.hea.value': 0,
+      });
+      await actor.toggleStatusEffect('unconscious', { active: true });
+    },
+    { name: WORLD.adversary, user },
+  );
+  await expect.poll(() => statuses(player.page, WORLD.adversary)).toContain('unconscious');
+  await openChat(player.page);
+  await player.page.evaluate(
+    (name) => game.actors.getName(name).update({ 'system.resources.hea.value': 3 }),
+    WORLD.adversary,
+  );
+  const card = await cardOf(gm.page, 'health.recover');
+  expect(card.whisper).toEqual([WORLD.gm]);
+  expect(
+    await player.page.evaluate((id) => {
+      const message = game.messages.get(id);
+      return { author: message.isAuthor as boolean, visible: message.visible as boolean };
+    }, card.id),
+  ).toEqual({ author: true, visible: false });
+  await settled(player.page);
+  await expect(player.page.locator(`[data-message-id="${card.id}"]:visible`)).toHaveCount(0);
+  await card.line.locator('button.cac-rule-run').click();
+  await expect.poll(() => statuses(gm.page, WORLD.adversary)).not.toContain('unconscious');
 });

@@ -56,6 +56,7 @@ describe('messages', () => {
     activeGM = true;
     ces = cesDouble();
     vi.stubGlobal('game', {
+      user: { id: 'other' },
       modules: ces.modules,
       settings: {
         register: () => {},
@@ -189,6 +190,16 @@ describe('messages', () => {
     expect(created).toHaveLength(1);
     expect(created[0]!.whisper).toEqual(['gm', 'other']);
     expect(created[0]!.content).toContain('"allies":"ally"');
+  });
+
+  it('Stone : écrit par qui attaque, même sans MJ actif, et par lui seul', async () => {
+    place([token('guard', 5, 1, 'stonestance'), token('foe', 6, -1), token('ally', 7, 1)]);
+    registerPositions(() => true);
+    activeGM = false;
+    hooks.get('createChatMessage')!(card(['Actor.ally']), {}, 'gm');
+    await vi.waitFor(() => expect(created).toEqual([]));
+    hooks.get('createChatMessage')!(card(['Actor.ally']), {}, 'other');
+    await vi.waitFor(() => expect(created).toHaveLength(1));
   });
 
   it('Stone : ni pour le gardien visé, ni pour un allié en Stonestance, ni hors de portée', async () => {

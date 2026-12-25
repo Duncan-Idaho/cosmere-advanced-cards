@@ -110,7 +110,7 @@ export function cesDouble() {
     };
 
   const api = {
-    version: '1.0.0',
+    version: '1.1.0',
     data: (actor: unknown) => dataOf(actor as FakeActor),
     stance: (actor: unknown) => stanceOf(actor as FakeActor),
     states: {

@@ -34,8 +34,9 @@ export function ces(): CosmereEnhancedSystemApi {
 }
 
 interface Announced {
-  /** Chez le MJ actif. */
+  /** Chez un seul client : celui qui joue la règle, donc souvent un joueur. */
   rule: RuleEvent;
+  /** Chez le MJ actif. */
   turn: TurnEvent;
   /** Chez tous les clients. */
   stateChange: StateChange;

@@ -9,6 +9,20 @@ export async function reload(page: Page): Promise<void> {
   await page.waitForFunction(() => canvas.ready === true);
 }
 
+/** Joue `run` sans MJ connecté : il quitte vraiment le monde, puis y revient. */
+export async function withoutGm(gm: Page, player: Page, run: () => Promise<void>): Promise<void> {
+  const url = gm.url();
+  await gm.goto('about:blank');
+  try {
+    await player.waitForFunction(() => game.users.activeGM === null);
+    await run();
+  } finally {
+    await gm.goto(url);
+    await attendrePret(gm);
+    await gm.waitForFunction(() => canvas.ready === true);
+  }
+}
+
 /** Le plus long délai du module : `DELAY` de `src/features/stances/positions.ts` ; les cartes se redessinent après 100. */
 const MODULE_DELAY = 200;
 

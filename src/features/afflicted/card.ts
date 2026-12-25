@@ -10,7 +10,13 @@ import {
   type AttackMessage,
   type Defense,
 } from '../../attack-cards';
-import { actorFromUuid, cardButton, type CardActor, type CardMessage } from '../../cards';
+import {
+  actorFromUuid,
+  cardButton,
+  hasActiveGM,
+  type CardActor,
+  type CardMessage,
+} from '../../cards';
 import { ces, CES_ID, type EffectTemplate, type StateValues } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { askAfflicted } from './ask';
@@ -170,13 +176,15 @@ async function onClick(
   { caster, item, defense }: Power,
   affliction: Affliction,
 ): Promise<void> {
-  const targets = targetsOf(message, defense)?.filter((target) => {
+  const susceptible = targetsOf(message, defense)?.filter((target) => {
     if (immune(target)) warnImmune(target);
     return !immune(target);
   });
-  if (!targets?.length) return;
-  const { activeGM } = game.users as unknown as { activeGM?: unknown };
-  if (!activeGM && targets.some((target) => !target.isOwner)) return warn('noGm');
+  if (!susceptible?.length) return;
+  // Sans MJ, seulement les personnages de qui clique ; les autres sont laissés, et ne coûtent rien.
+  const targets = susceptible.filter((target) => hasActiveGM() || target.isOwner);
+  if (targets.length < susceptible.length) warn('noGm');
+  if (!targets.length) return;
 
   const cost = costFor(affliction, targets.length);
   const enough = () => caster.system.resources.foc.value >= cost;

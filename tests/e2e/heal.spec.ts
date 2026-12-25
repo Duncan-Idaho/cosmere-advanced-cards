@@ -2,7 +2,7 @@
 // jeton, le bouton de la carte. L'allié appartient au joueur, comme le demandent la sélection et les boutons du système.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { settled } from './foundry';
+import { settled, withoutGm } from './foundry';
 import { openChat, openSheet, target, tokenPoint } from './gestures';
 import { SYSTEM, WORLD } from './world';
 
@@ -283,6 +283,26 @@ for (const [outcome, modifier] of [
     expect((await fate(gm.page)).health).toBeGreaterThan(0);
   });
 }
+
+test('Resuscitation sans MJ connecté : le joueur ramène son personnage à la vie', async ({
+  gm,
+  player,
+}) => {
+  await prepare(gm.page);
+  await addFromPack(player.page, 'cosmere-rpg.heroic-paths', 'Aanofomkj7Z5WO9E');
+  await addFromPack(player.page, 'cosmere-rpg.heroic-paths', '6SEpc8Q7UTNQvthy');
+  await kill(gm.page);
+  await expect.poll(async () => (await fate(player.page)).dead).toBe(true);
+  await withoutGm(gm.page, player.page, async () => {
+    await target(player.page, ALLY);
+    const messageId = await useFromSheet(player.page, 'Field Medicine');
+    await healFromCard(player.page, messageId, ALLY);
+    await expect
+      .poll(() => fate(player.page))
+      .toMatchObject({ dead: false, injuries: 1, defeated: false });
+    await expect.poll(async () => (await fate(player.page)).health).toBeGreaterThan(0);
+  });
+});
 
 test('sans rang en Médecine, le socle refuse « Soigner » : ni coût ni carte', async ({
   gm,

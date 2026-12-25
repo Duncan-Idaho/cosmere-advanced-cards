@@ -1,6 +1,8 @@
 /**
- * Postures de position (#40) : rappel de l'action gratuite de Flame et de Wind, message de Stone. Le MJ actif lit la
- * scène et écrit les messages ; rien n'est interdit ni décompté ici (le bouton du rappel : `encounters.ts`). Les
+ * Postures de position (#40) : rappel de l'action gratuite de Flame et de Wind, message de Stone. Le rappel
+ * de Flame et de Wind est un automatisme (il dépend de tous les jetons, à chaque mouvement et à chaque round) : le MJ actif
+ * l'écrit. Celui de Stone suit un geste : l'écrit qui attaque, avec ou sans MJ (#137). Rien n'est interdit ni décompté ici
+ * (le bouton du rappel : `encounters.ts`). Les
  * distances sont celles du socle ; la portée réelle et le terrain peuvent les démentir, les messages disent « semble ».
  *
  * Un rappel ne part qu'en combat, une fois par personnage et par round (chacun n'y joue qu'un tour, et le système ne
@@ -290,10 +292,7 @@ export function registerPositions(
     default: true,
   });
 
-  const active = () =>
-    stancesActive() &&
-    game.settings!.get(MODULE_ID, SETTING) &&
-    Boolean(game.users!.activeGM?.isSelf);
+  const active = () => stancesActive() && game.settings!.get(MODULE_ID, SETTING);
   const report = (error: unknown) => logFeatureError(SETTING, error);
 
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -302,7 +301,9 @@ export function registerPositions(
   const schedule = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      queue = queue.then(() => (active() ? remind() : undefined)).catch(report);
+      queue = queue
+        .then(() => (active() && game.users!.activeGM?.isSelf ? remind() : undefined))
+        .catch(report);
     }, DELAY);
   };
 
@@ -320,7 +321,7 @@ export function registerPositions(
   ]) {
     hooks.on(name, schedule);
   }
-  hooks.on('createChatMessage', (message: Message) => {
-    if (active()) warnStone(message, surchargeCounted()).catch(report);
+  hooks.on('createChatMessage', (message: Message, _options: object, userId: string) => {
+    if (active() && userId === game.user!.id) warnStone(message, surchargeCounted()).catch(report);
   });
 }

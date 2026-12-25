@@ -1,7 +1,7 @@
 /**
  * Les cartes des règles du socle (#137) : un bouton pour une règle en manuel, une phrase et parfois une annulation pour
- * ce qu'il a fait seul. L'annonce n'arrive que chez le MJ actif : c'est lui qui écrit la carte, et qui la change quand
- * la règle a été jouée.
+ * ce qu'il a fait seul. L'annonce n'arrive que chez un client, celui qui joue la règle : c'est lui qui écrit la carte, et
+ * qui la change quand la règle a été jouée. Il n'a pas toujours le droit de changer celle d'un autre.
  */
 import { attackTotal, hitTargets, targetedDefense, type AttackMessage } from '../../attack-cards';
 import {
@@ -17,6 +17,7 @@ import {
 import { ces, onCes, type RuleEvent, type RuleRequest, type UndoToken } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
+import { GM_ONLY_FLAG, hideFromPlayers } from '../zero-health/gm-only';
 import { audienceOf, isAnnounced, isOffered, isReminder, isShown, linesOf, text } from './events';
 
 const SETTING = 'ruleCards';
@@ -38,6 +39,7 @@ interface RuleCard {
 
 interface StoredMessage extends CardMessage {
   update(changes: object): Promise<unknown>;
+  canUserModify(user: unknown, action: 'update'): boolean;
 }
 
 const messages = () =>
@@ -56,26 +58,36 @@ const waitingFor = (request: RuleRequest) =>
     return card?.phase === 'due' && subject(card.request) === subject(request);
   });
 
-/** Chez le MJ actif. */
+/** Règle jouée, notée sur le personnage quand la carte est à un autre : qui la joue possède le personnage. */
+const playedKey = (message: CardMessage) => `rulesPlayed.${message.id}`;
+
+/** Chez le client qui joue la règle. */
 export async function onRule(event: RuleEvent, ruleCards: boolean): Promise<void> {
   const { phase, request, undo } = event;
-  const actor = actorFromUuid(request.actor);
+  const actor = actorFromUuid<EffectActor>(request.actor);
   if (!actor) return;
   const content = () => cardContent(CLASS, linesOf(event, actor));
   if (phase === 'done') {
-    const waiting = waitingFor(request);
-    for (const message of waiting) {
+    let updated = false;
+    for (const message of waitingFor(request)) {
+      if (!message.canUserModify(game.user, 'update')) {
+        // La carte garde son texte, son bouton se grise ; ce qui a été fait est dit par une nouvelle carte.
+        await actor.setFlag(MODULE_ID, playedKey(message), true);
+        continue;
+      }
       const card: RuleCard = { phase, request, undo };
       await message.update({ content: content(), flags: { [MODULE_ID]: { [FLAG]: card } } });
+      updated = true;
     }
-    if (waiting.length) return;
+    if (updated) return;
   }
   const reminder = isReminder(event);
   const wanted = phase === 'done' ? isAnnounced(event) : reminder || isOffered(event);
   if (!wanted || !isShown(event, ruleCards)) return;
   const card: RuleCard = { phase: reminder ? 'reminder' : phase, request, undo };
-  const { whisper, blind } = audienceOf(event, actor);
-  await postCard(actor, content(), whisper, { [FLAG]: card }, blind ? { blind } : {});
+  const { whisper, blind, gmOnly } = audienceOf(event, actor);
+  const flags = { [FLAG]: card, ...(gmOnly && { [GM_ONLY_FLAG]: true }) };
+  await postCard(actor, content(), whisper, flags, blind ? { blind } : {});
 }
 
 interface UsedItem {
@@ -122,12 +134,14 @@ async function run(request: RuleRequest): Promise<boolean> {
     return true;
   }
   if (await ces().rules.run(wanted)) return false;
-  // Sans MJ, le socle joue quand même ce qui suit le geste de qui clique (l'effet d'une blessure).
+  // Sans MJ, le socle ne joue que ce que les droits de qui clique permettent.
   warn(hasActiveGM() ? 'nothing' : 'noGm');
   return true;
 }
 
 interface EffectActor extends CardActor {
+  getFlag(scope: string, key: string): unknown;
+  setFlag(scope: string, key: string, value: unknown): Promise<unknown>;
   system?: { resources?: { hea?: { value: number } } };
   effects?: {
     get(id: string): { statuses: Set<string>; system: { stacks?: number | null } } | undefined;
@@ -159,6 +173,7 @@ const BUTTONS: Partial<Record<RuleRequest['rule'], { icon: string; label: string
 };
 
 function draw(message: CardMessage, html: HTMLElement): void {
+  if (hideFromPlayers(message, html)) return;
   const card = cardOf(message);
   const section = card && message.isContentVisible && html.querySelector(`.${CLASS}`);
   if (!section) return;
@@ -172,7 +187,7 @@ function draw(message: CardMessage, html: HTMLElement): void {
         SETTING,
         message,
         { className: 'cac-rule-run', icon: shape.icon, label: text(shape.label) },
-        isPending(actor, request),
+        !actor.getFlag(MODULE_ID, playedKey(message)) && isPending(actor, request),
         () => run(request),
       ),
     );
