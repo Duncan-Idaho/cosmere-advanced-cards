@@ -37,12 +37,10 @@ export const startCombat = (gm: Page, names: string[]) =>
     await combat.startCombat();
   }, names);
 
-/** Prend le tour d'un combattant : celui d'avant finit. */
+/** Prend le tour d'un combattant, comme par le bouton du suivi du système : celui d'avant finit. */
 export const takeTurn = (gm: Page, name: string) =>
   gm.evaluate(async (name) => {
-    const { combat } = game;
-    const turn = combat.turns.findIndex((combatant: any) => combatant.name === name);
-    await combat.update({ turn });
+    await game.combat.combatants.find((one: any) => one.name === name).markActivated();
   }, name);
 
 export const nextRound = (gm: Page) => gm.evaluate(() => game.combat.nextRound() as Promise<void>);

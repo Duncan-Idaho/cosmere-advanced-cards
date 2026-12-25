@@ -44,7 +44,8 @@ const SPEEDS = { walk: 25, swim: 0, fly: 0 };
 
 const effect = (uuid: string, status: string, level = 1): AppliedEffect => ({
   uuid: `${uuid}.${status}.${level}`,
-  name: status[0]!.toUpperCase() + status.slice(1),
+  // Comme le socle : la valeur est dans le nom de l'effet.
+  name: `${status[0]!.toUpperCase()}${status.slice(1)}${status === 'exhausted' ? ` [-${level}]` : ''}`,
   item: null,
   statuses: [status as never],
   level,

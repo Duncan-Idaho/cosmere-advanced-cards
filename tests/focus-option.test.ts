@@ -6,7 +6,9 @@ import {
 } from 'cosmere-enhanced-system/src/catalog/read-text';
 import { describe, expect, it } from 'vitest';
 import { targetedDefense } from '../src/attack-cards';
-import { focusOptions } from '../src/features/afflicted/focus-option';
+import { announced } from '../src/features/afflicted/focus-option';
+
+const focusOptions = (text: string) => announced(text).map(({ focus }) => focus);
 
 const ONE = { cost: 1, perTarget: false };
 
@@ -22,6 +24,14 @@ describe('option en focus', () => {
   it('1 focus par cible', () => {
     const text = 'You can spend 1 focus per target to make each enemy Afflicted [1d4 vital].';
     expect(focusOptions(text)).toEqual([{ cost: 1, perTarget: true }]);
+  });
+
+  it.each([
+    ['[ [[/r 1d8]] ]', { formula: '1d8', damageType: 'vital' }],
+    ['[energy damage equal to half its speed]', { formula: '', damageType: 'energy' }],
+    ['[2d4 + 3 keen]', { formula: '2d4+3', damageType: 'keen' }],
+  ])('montant deviné pour la fenêtre : %s', (amount, hint) => {
+    expect(announced(`The target becomes Afflicted ${amount}.`)[0]!.hint).toEqual(hint);
   });
 
   it('un coût d’activation n’est pas une option', () => {

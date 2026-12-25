@@ -143,9 +143,7 @@ test('repos long en auto : Exhausted baisse d’un niveau, annulable une fois ; 
 }) => {
   await gm.page.evaluate(
     ({ id, name }) =>
-      game.modules
-        .get(id)
-        .api.states.apply(game.actors.getName(name), 'exhausted', { value: { penalty: 2 } }),
+      game.modules.get(id).api.states.apply(game.actors.getName(name), 'exhausted', { levels: 2 }),
     { id: SYSTEM, name: HERO },
   );
   await expect.poll(() => exhausted(player.page)).toEqual([2]);

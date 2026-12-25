@@ -24,7 +24,14 @@ const message = (key: string) => `${MODULE_ID}.rolls.notes.${key}`;
 /** Ce que change la posture, et non un état ou un autre effet. */
 export const isStance = ({ id }: { id: string }) => id.startsWith('stance:');
 
-const userTargets = () => [...((game.user?.targets ?? []) as unknown as Iterable<TargetToken>)];
+const userTargets = () =>
+  [...((game.user?.targets ?? []) as unknown as Iterable<Partial<TargetToken>>)].filter(
+    (token): token is TargetToken => !!token.document?.uuid,
+  );
+
+/** Le nom de l'état sans sa valeur, que l'effet porte entre crochets (« Exhausted [-2] ») : la ligne la dit déjà. */
+const nameOf = ({ label, status }: Entry['source']) =>
+  (status && label.replace(/\s*\[[^\]]*\]\s*$/, '')) || label;
 
 function groups(entries: Entry[], targets: TargetToken[]): Group[] {
   const found = new Map<string, Group>();
@@ -43,7 +50,7 @@ function groups(entries: Entry[], targets: TargetToken[]): Group[] {
 
 /** Une cible Braced : son désavantage se retire si l'attaque ne vient pas de l'autre côté du couvert. */
 function bracedSource({ entry, targets }: Group): RollSource {
-  const name = entry.source.label;
+  const name = nameOf(entry.source);
   if (entry.outcome !== 'partial') {
     return { name, mode: 'disadvantage', message: message('braced') };
   }
@@ -61,7 +68,7 @@ function bracedSource({ entry, targets }: Group): RollSource {
 function toSource(group: Group, actor: RollingActor): RollSource {
   const { entry, targets } = group;
   const { kind, outcome, value, die = 'd20', text, label, source } = entry;
-  const name = source.label;
+  const name = nameOf(source);
   if (source.status === 'determined' && kind === 'note') return { name, determined: actor.uuid };
   if (source.status === 'braced' && kind === 'disadvantage') return bracedSource(group);
   if (outcome === 'partial') {
@@ -103,7 +110,8 @@ function mergePenalties(all: Group[]): Group[] {
       continue;
     }
     const { entry, targets } = merged[same]!;
-    const label = `${entry.source.label}, ${group.entry.source.label}`;
+    const names = [entry, group.entry].map(({ source }) => nameOf(source));
+    const label = [...new Set(names)].join(', ');
     merged[same] = {
       targets,
       entry: {

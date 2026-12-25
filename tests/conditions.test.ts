@@ -112,7 +112,7 @@ describe('états de l’acteur', () => {
 
   it('Exhausted porté par plusieurs effets : une pénalité, la somme', () => {
     const tired = { ...actor(), exhausted: [2, 3] };
-    expect(sources({ actor: tired })).toEqual([{ name: 'Exhausted, Exhausted', penalty: 5 }]);
+    expect(sources({ actor: tired })).toEqual([{ name: 'Exhausted', penalty: 5 }]);
   });
 
   it('Determined : l’acteur à qui la carte offre l’opportunité', () => {

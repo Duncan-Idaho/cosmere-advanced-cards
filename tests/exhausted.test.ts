@@ -74,7 +74,7 @@ function preRoll(kind: Kind, extra = {}) {
   return { roll, data };
 }
 
-const LINE = (value: number, name = 'Exhausted') => `${name}: −${value} to the test result.`;
+const LINE = (value: number) => `Exhausted: −${value} to the test result.`;
 
 describe.each<Kind>(['Skill', 'Item', 'Attack'])('jet %s sans fenêtre', (kind) => {
   it.each<[string, number[], number]>([
@@ -87,7 +87,9 @@ describe.each<Kind>(['Skill', 'Item', 'Attack'])('jet %s sans fenêtre', (kind) 
     roll.evaluate();
     expect(added(roll)).toEqual([['-', total]]);
     expect(roll.resetFormula).toHaveBeenCalled();
-    expect(card(roll)).toEqual([LINE(total, levels.map(() => 'Exhausted').join(', '))]);
+    // Un crochet dans la légende rendrait la formule illisible.
+    expect((roll.terms.at(-1) as unknown as NumericTerm).data.options!.flavor).toBe('Exhausted');
+    expect(card(roll)).toEqual([LINE(total)]);
   });
 
   it('sans l’état ou réglage coupé : ni terme ni ligne', () => {

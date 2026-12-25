@@ -14,7 +14,7 @@ import { actorFromUuid, cardButton, type CardActor, type CardMessage } from '../
 import { ces, CES_ID, type EffectTemplate, type StateValues } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { askAfflicted } from './ask';
-import { focusOptions, type FocusOption } from './focus-option';
+import { announced, type Announced } from './focus-option';
 
 const SYSTEM_ID = 'cosmere-rpg';
 const STATUS = 'afflicted';
@@ -43,7 +43,8 @@ export interface AfflictingMessage extends CardMessage, AttackMessage {
 interface Affliction {
   template: EffectTemplate;
   value: StateValues['afflicted'] | null;
-  focus: FocusOption | null;
+  focus: Announced['focus'];
+  hint: Announced['hint'] | undefined;
 }
 
 interface Power {
@@ -79,7 +80,7 @@ function afflictionsOf(item: Item): Affliction[] {
   const rule = ces().catalog.find(item);
   const templates = (rule?.applies ?? []).filter(isAfflicting);
   if (!rule || !templates.length) return [];
-  const options = focusOptions(item.system.description?.value ?? '');
+  const options = announced(item.system.description?.value ?? '');
   return templates.flatMap((template, index) =>
     appliedByRule(rule, template)
       ? []
@@ -87,7 +88,8 @@ function afflictionsOf(item: Item): Affliction[] {
           {
             template,
             value: (template.value as StateValues['afflicted'] | undefined) ?? null,
-            focus: options[index] ?? null,
+            focus: options[index]?.focus ?? null,
+            hint: options[index]?.hint,
           },
         ],
   );
@@ -181,7 +183,8 @@ async function onClick(
   if (!enough()) return warn('noFocus', { name: caster.name });
 
   const names = targets.map(({ name }) => name).join(', ');
-  const value = affliction.value ?? (await askAfflicted(`${statusName()} : ${names}`));
+  const value =
+    affliction.value ?? (await askAfflicted(`${statusName()} : ${names}`, affliction.hint));
   if (!value) return;
   // Le focus a pu changer pendant la fenêtre.
   if (!enough()) return warn('noFocus', { name: caster.name });

@@ -131,7 +131,7 @@ async function moveToken(gm: Page, player: Page, name: string, x: number): Promi
   return before;
 }
 
-test('cible à terre : avantage en mêlée au contact, message hors d’allonge', async ({
+test('cible à terre : avantage en mêlée au contact, rien hors d’allonge', async ({
   gm,
   player,
 }) => {
@@ -177,7 +177,7 @@ test('cible à terre : avantage en mêlée au contact, message hors d’allonge'
   await target(player.page, WORLD.adversary);
   const far = await sheetAndDialog();
   await expect(far.dialog.locator(die)).toHaveClass(/(^| )none( |$)/);
-  await expect(far.dialog.locator('.cac-roll-note')).toContainText('out of reach');
+  await expect(far.dialog.locator('.cac-roll-note')).toHaveCount(0);
   await far.dialog.locator('[data-action="close"]').first().click();
   await expect(far.dialog).toHaveCount(0);
   await far.sheet.locator('[data-action="close"]').click();

@@ -12,6 +12,9 @@ export interface PenalizedRoll {
   resetFormula(): void;
 }
 
+/** Un crochet dans la légende d'un terme rend la formule illisible, et la carte perd son jet. */
+const flavorOf = ({ name }: SourceState) => name.replace(/[[\]]/g, '');
+
 /** Ajoute au jet, avant son évaluation, les bonus et les pénalités que le joueur n'a pas décochés. */
 export function applyAmounts(roll: PenalizedRoll, sources: SourceState[]): void {
   for (const [kind, operator] of [
@@ -24,7 +27,7 @@ export function applyAmounts(roll: PenalizedRoll, sources: SourceState[]): void 
       const { OperatorTerm, NumericTerm } = foundry.dice.terms;
       roll.terms.push(
         new OperatorTerm({ operator }),
-        new NumericTerm({ number: source[kind].value, options: { flavor: source.name } }),
+        new NumericTerm({ number: source[kind].value, options: { flavor: flavorOf(source) } }),
       );
       roll.resetFormula();
     }

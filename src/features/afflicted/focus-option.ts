@@ -1,6 +1,7 @@
 /**
  * L'option à payer en focus d'un texte qui annonce *Afflicted*, sans Foundry. L'état, son montant et sa fin sont lus par
- * le socle ; le prix, qu'il ne dit pas, l'est ici, dans le même ordre que ses entrées. Les textes sont en anglais.
+ * le socle ; le prix, qu'il ne dit pas, et ce qu'on devine d'un montant incomplet le sont ici, dans le même ordre que ses
+ * entrées. Les textes sont en anglais.
  */
 import { plainText } from '../../attack-cards';
 
@@ -29,10 +30,22 @@ function optionBefore(before: string): FocusOption | null {
   return { cost, perTarget: PER_TARGET.test(lead) };
 }
 
-/** Pour chaque *Afflicted* différent que ce texte pose, dans l'ordre : son option en focus, ou `null`. */
-export function focusOptions(html: string): (FocusOption | null)[] {
+export interface Announced {
+  focus: FocusOption | null;
+  /** Ce que le texte dit du montant : la fenêtre le propose quand le socle n'a pas pu le lire en entier. */
+  hint: { formula: string; damageType: string };
+}
+
+function hintOf(amount: string): Announced['hint'] {
+  const dice = /\b\d+d\d+(?:\s*[+-]\s*\d+)?/i.exec(amount)?.[0].replace(/\s+/g, '');
+  const type = /\b(?:vital|energy|impact|keen|spirit)\b/i.exec(amount)?.[0].toLowerCase();
+  return { formula: dice ?? '', damageType: type ?? 'vital' };
+}
+
+/** Chaque *Afflicted* différent que ce texte pose, dans l'ordre. */
+export function announced(html: string): Announced[] {
   const text = plainText(html);
-  const found = new Map<string, FocusOption | null>();
+  const found = new Map<string, Announced>();
   for (const { index } of text.matchAll(/\bafflicted\b/gi)) {
     const before = text.slice(0, index);
     if (NOT_POSING.test(before)) continue;
@@ -40,7 +53,8 @@ export function focusOptions(html: string): (FocusOption | null)[] {
     const bracket = BRACKET.exec(after)?.[0].trim();
     const amount = bracket ?? EQUAL.exec(after)?.[0].trim();
     if (bracket && !/\d|\b(?:damage|vital|energy|impact|keen|spirit)\b/i.test(bracket)) continue;
-    if (amount && !found.has(amount)) found.set(amount, optionBefore(before));
+    if (!amount || found.has(amount)) continue;
+    found.set(amount, { focus: optionBefore(before), hint: hintOf(amount) });
   }
   return [...found.values()];
 }

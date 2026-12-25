@@ -46,9 +46,12 @@ function content({ formula, damageType }: Value): string {
 }
 
 /** Revient tant que la saisie n'est pas un montant ; `null` : abandon. */
-export async function askAfflicted(title: string): Promise<Value | null> {
+export async function askAfflicted(
+  title: string,
+  hint: Value = { formula: '', damageType: 'vital' },
+): Promise<Value | null> {
   const dialog = foundry.applications.api.DialogV2 as unknown as Dialog;
-  let value: Value = { formula: '', damageType: 'vital' };
+  let value = hint;
   for (;;) {
     const answer = await dialog.wait({
       window: { title },

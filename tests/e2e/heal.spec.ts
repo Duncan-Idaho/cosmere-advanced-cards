@@ -284,23 +284,24 @@ for (const [outcome, modifier] of [
   });
 }
 
-test('sans rang en Médecine, la fiche ne propose pas « Soigner »', async ({ gm, player }) => {
-  const setRank = (rank: number) =>
-    gm.page.evaluate(
-      async ({ name, rank }) =>
-        void (await game.actors.getName(name).update({ 'system.skills.med.rank': rank })),
-      { name: WORLD.character, rank },
-    );
+test('sans rang en Médecine, le socle refuse « Soigner » : ni coût ni carte', async ({
+  gm,
+  player,
+}) => {
+  await gm.page.evaluate(async (name) => {
+    await game.actors.getName(name).update({ 'system.resources.foc.value': 4 });
+  }, WORLD.character);
   await addFromPack(player.page, `${SYSTEM}.actions`, 'cesTreatMedicine');
-  const sheet = await openSheet(player.page);
-  await sheet.locator('nav [data-tab="actions"]').click();
-  const entry = sheet.locator('app-actor-actions-list-entry li.item', {
-    hasText: 'Treat (Medicine)',
-  });
-  await expect(entry).toHaveCount(0);
-  // La fiche ouverte suit le rang.
-  await setRank(1);
-  await expect(entry).toBeVisible();
-  await setRank(0);
-  await expect(entry).toHaveCount(0);
+  const before = await player.page.evaluate(() => game.messages.size as number);
+  await player.page.evaluate(
+    async ({ name, id }) => {
+      const actor = game.actors.getName(name);
+      await actor.useItem(actor.items.find((item: any) => item.system.id === id));
+    },
+    { name: WORLD.character, id: TREAT },
+  );
+  await settled(player.page, gm.page);
+  await expect(player.page.locator('.item-consume')).toHaveCount(0);
+  expect(await player.page.evaluate(() => game.messages.size as number)).toBe(before);
+  expect(await state(gm.page, WORLD.character)).toMatchObject({ focus: 4 });
 });

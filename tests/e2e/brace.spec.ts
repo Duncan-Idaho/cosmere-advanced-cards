@@ -152,7 +152,7 @@ test('une cible Braced sur deux : désavantage d’office, le premier dé et la 
     }, id);
     expect(roll.kept).toBe(true);
     expect(roll.first).toBeGreaterThan(roll.second);
-    await expect(lines.filter({ hasText: 'First d20' })).toContainText(
+    await expect(lines.filter({ hasText: 'First d20 rolled' })).toContainText(
       `${roll.first}, for a total of ${roll.total - roll.second + roll.first}`,
     );
     // Les dés de la carte, dans l'ordre du lancer.
