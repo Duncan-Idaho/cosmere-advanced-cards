@@ -4,6 +4,7 @@
  */
 import { aimedTargets, targetedDefense, type AttackMessage } from '../../attack-cards';
 import {
+  actorFromUuid,
   cardButton,
   combatantOf,
   hasActiveGM,
@@ -11,7 +12,7 @@ import {
   type CardActor,
   type CardMessage,
 } from '../../cards';
-import { ces, type EffectTemplate } from '../../ces';
+import { ces, type EffectTemplate, type RuleRequest } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { askEnd } from './dialog';
 import { endOptions, endsFor, suggestedEnd, timedTemplates, type Seats } from './ends';
@@ -53,6 +54,35 @@ function seatsFor(caster: Caster, targets: CardActor[]): { seats: Seats; combat:
       targets: seated.map((seat) => seat?.combatant ?? null),
     },
   };
+}
+
+/**
+ * Ce que la règle `action.use` poserait l'est déjà par ce pouvoir, avec la fin choisie par le bouton : la jouer poserait
+ * en plus l'état sans fin. Sans retrait à faire, et avec des états posés seulement.
+ */
+export function alreadyPlaced({ actor, data }: RuleRequest): boolean {
+  const { item: uuid, targets } = data;
+  if (typeof uuid !== 'string') return false;
+  const item = (
+    globalThis as unknown as { fromUuidSync(uuid: string): object | null }
+  ).fromUuidSync(uuid);
+  const rule = item && ces().catalog.find(item as never);
+  if (!rule?.applies?.length || rule.removes?.length) return false;
+  return rule.applies.every(({ status, target }) => {
+    const recipients = target === 'self' ? [actor] : Array.isArray(targets) ? targets : [];
+    return (
+      !!status &&
+      recipients.some((recipient) => {
+        const found = actorFromUuid(recipient as string);
+        return ces()
+          .states.get(found!, status)
+          ?.instances.some(
+            ({ origin, duration }) =>
+              origin?.uuid === uuid && (duration.value !== null || duration.expiry !== null),
+          );
+      })
+    );
+  });
 }
 
 /** Poser refait l'état : ce que le même pouvoir avait posé avant garderait l'état au-delà de la fin choisie. */

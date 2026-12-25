@@ -6,7 +6,8 @@ import { followActors } from '../../cards';
 import { onCes } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
-import { addDurationButtons, type PowerMessage } from './card';
+import type { RuleRequest } from '../../ces';
+import { addDurationButtons, alreadyPlaced, type PowerMessage } from './card';
 import { addUndoButton, FLAG, onStateChange } from './message';
 
 const SETTING = 'stateDurations';
@@ -40,6 +41,10 @@ export function register(): void {
 export function isActive(): boolean {
   return isV14() && game.settings!.get(MODULE_ID, SETTING);
 }
+
+/** La carte de règle `action.use` de ce pouvoir n'a plus rien à poser. */
+export const coversRequest = (request: RuleRequest) =>
+  request.rule === 'action.use' && isActive() && alreadyPlaced(request);
 
 export function onRenderCard(message: ChatMessage, html: HTMLElement): void {
   const card = message as unknown as PowerMessage;

@@ -89,6 +89,9 @@ test('Foundry 14 : le bouton pose jusqu’à la fin du prochain tour de la cible
   await player.page.locator('button[data-action="place"]').click();
   await expect(dialog).toHaveCount(0);
   await expect.poll(() => states(gm.page)).toEqual(['slowed']);
+  // La carte de la règle en manuel ne propose plus de le poser une seconde fois, sans fin.
+  const rule = player.page.locator('#chat .chat-log button.cac-rule-run').last();
+  await expect(rule).toBeDisabled();
 
   await takeTurn(gm.page, FOE);
   await rulesSettled(gm.page, player.page);

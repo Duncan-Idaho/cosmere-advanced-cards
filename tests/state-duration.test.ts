@@ -276,9 +276,27 @@ describe('le bouton de la carte', () => {
     ces.api.states.apply.mockResolvedValue({ ok: true, change: { after: { effect: 'new' } } });
     ces.api.states.get.mockReturnValue({
       instances: [
-        { effect: 'new', removable: true, origin: { uuid: item.uuid }, value: null },
-        { effect: 'old', removable: true, origin: { uuid: item.uuid }, value: null },
-        { effect: 'other', removable: true, origin: { uuid: 'Item.b' }, value: null },
+        {
+          effect: 'new',
+          removable: true,
+          origin: { uuid: item.uuid },
+          value: null,
+          duration: { value: null, expiry: null },
+        },
+        {
+          effect: 'old',
+          removable: true,
+          origin: { uuid: item.uuid },
+          value: null,
+          duration: { value: null, expiry: null },
+        },
+        {
+          effect: 'other',
+          removable: true,
+          origin: { uuid: 'Item.b' },
+          value: null,
+          duration: { value: null, expiry: null },
+        },
       ],
     });
   });
@@ -302,6 +320,22 @@ describe('le bouton de la carte', () => {
     );
     expect(ces.api.states.remove).toHaveBeenCalledOnce();
     expect(ces.api.states.remove).toHaveBeenCalledWith(foe, 'old', expect.anything());
+  });
+
+  it('posé avec une fin, la carte de règle du même usage n’a plus rien à poser', () => {
+    const request = {
+      rule: 'action.use' as const,
+      actor: hero.uuid,
+      data: { item: item.uuid, targets: [foe.uuid] },
+    };
+    documents.set(item.uuid, item);
+    expect(feature.coversRequest(request)).toBe(false);
+    ces.api.states.get.mockReturnValue({
+      instances: [{ origin: { uuid: item.uuid }, duration: { value: null, expiry: 'turnEnd' } }],
+    });
+    expect(feature.coversRequest(request)).toBe(true);
+    generation = 13;
+    expect(feature.coversRequest(request)).toBe(false);
   });
 
   it('fenêtre fermée : rien', async () => {
