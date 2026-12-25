@@ -26,6 +26,8 @@ let documents: Map<string, object>;
 let users: { id: string; isGM: boolean }[] & { activeGM?: object | null };
 let combats: { id: string; combatants: object[] }[];
 let warn: ReturnType<typeof vi.fn>;
+let modifiable: boolean;
+let user: { id: string; isGM: boolean };
 
 const text = (key: string, data: Record<string, string> = {}) =>
   ((en as Record<string, string>)[key] ?? key).replace(
@@ -40,6 +42,7 @@ function message(data: Data, id: string = `msg${messages.length}`) {
     id,
     data,
     isContentVisible: true,
+    canUserModify: () => modifiable,
     whisper: data.whisper,
     blind: !!data.blind,
     hasSkillTest: true,
@@ -50,7 +53,23 @@ function message(data: Data, id: string = `msg${messages.length}`) {
   };
 }
 
-const hero = {
+interface Hero {
+  uuid: string;
+  name: string;
+  type: string;
+  isOwner: boolean;
+  statuses: Set<string>;
+  system: { resources: { hea: { value: number } } };
+  effects: Map<string, object>;
+  items: object[];
+  useItem: ReturnType<typeof vi.fn>;
+  flags: Map<string, unknown>;
+  getFlag(scope: string, key: string): unknown;
+  setFlag(scope: string, key: string, value: unknown): Promise<void>;
+  testUserPermission(user: { id: string }): boolean;
+}
+
+const hero: Hero = {
   uuid: 'Actor.hero',
   name: 'Kal <b>',
   type: 'character',
@@ -60,6 +79,9 @@ const hero = {
   effects: new Map<string, object>(),
   items: [] as object[],
   useItem: vi.fn(async () => {}),
+  flags: new Map<string, unknown>(),
+  getFlag: (_: string, key: string) => hero.flags.get(key),
+  setFlag: async (_: string, key: string, value: unknown) => void hero.flags.set(key, value),
   testUserPermission: ({ id }: { id: string }) => id !== 'other',
 };
 
@@ -73,11 +95,14 @@ beforeEach(() => {
     ['regainConsciousness', true],
   ]);
   messages = [];
+  modifiable = true;
+  user = { id: 'gm', isGM: true };
   combats = [];
   warn = vi.fn();
   Object.assign(hero, { type: 'character', isOwner: true, items: [] });
   hero.statuses.clear();
   hero.effects.clear();
+  hero.flags.clear();
   hero.system.resources.hea.value = 3;
   hero.useItem.mockClear();
   documents = new Map<string, object>([[hero.uuid, hero]]);
@@ -90,6 +115,7 @@ beforeEach(() => {
     { activeGM: {} },
   );
   vi.stubGlobal('game', {
+    user,
     i18n: { format: text, localize: text },
     modules: ces.modules,
     settings: { get: (_: string, key: string) => settings.get(key) },
@@ -166,6 +192,28 @@ describe('règle en manuel', () => {
     await ruleCards.onRule(event('health.recover', { label: 'fait' }), true);
     expect(messages).toHaveLength(1);
     expect(render().textContent).toContain('fait');
+    expect(render().querySelector('button')).toBeNull();
+  });
+
+  it('carte écrite par un autre : son bouton se grise, une nouvelle carte dit ce qui a été fait', async () => {
+    await ruleCards.onRule(due('injury.state'), true);
+    modifiable = false;
+    await ruleCards.onRule(event('injury.state', { label: 'fait' }), true);
+    expect(messages[0]!.update).not.toHaveBeenCalled();
+    expect(render(0).querySelector('button')!.disabled).toBe(true);
+    expect(messages).toHaveLength(2);
+    expect(render(1).textContent).toContain('fait');
+  });
+
+  it('adversaire : au MJ seul, masquée au joueur qui l’a écrite', async () => {
+    hero.type = 'adversary';
+    hero.statuses.add('unconscious');
+    await ruleCards.onRule(due('health.recover'), true);
+    expect(messages[0]!.whisper).toEqual(['gm']);
+    expect(messages[0]!.data.flags[ID]!.gmOnly).toBe(true);
+    expect(render().querySelector('button')).not.toBeNull();
+    user.isGM = false;
+    expect(render().style.display).toBe('none');
     expect(render().querySelector('button')).toBeNull();
   });
 
@@ -347,14 +395,19 @@ describe('règle jouée par le socle', () => {
     expect(render().querySelector('button')!.disabled).toBe(true);
   });
 
-  it('combattant caché : au MJ seul ; visible par un de ses jetons : à tous', async () => {
+  it('combattant caché : à ses propriétaires, au MJ seul pour un adversaire ; visible par un de ses jetons : à tous', async () => {
     const own = { actor: { uuid: hero.uuid } };
     combats.push({ id: 'c', combatants: [{ id: '1', hidden: true, ...own }] });
     await ruleCards.onRule(event('surprised.turnEnd'), true);
-    expect(messages[0]!.whisper).toEqual(['gm']);
+    expect(messages[0]!.whisper).toEqual(['gm', 'me']);
+    hero.type = 'adversary';
+    await ruleCards.onRule(event('surprised.turnEnd'), true);
+    expect(messages[1]!.whisper).toEqual(['gm']);
+    expect(messages[1]!.data.flags[ID]!.gmOnly).toBe(true);
     combats[0]!.combatants.push({ id: '2', hidden: false, ...own });
     await ruleCards.onRule(event('surprised.turnEnd'), true);
-    expect(messages[1]!.whisper).toEqual([]);
+    expect(messages[2]!.whisper).toEqual([]);
+    expect(messages[2]!.data.flags[ID]!.gmOnly).toBeUndefined();
   });
 
   it('dégâts d’Afflicted illisibles, en auto : un rappel à tous, sans bouton', async () => {

@@ -1,8 +1,8 @@
 // Santé à 0 (#53, #54, #55), par les gestes : la santé saisie sur la fiche, les boutons de la carte. Le MJ et le joueur.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { withoutGm } from './foundry';
 import { openChat, openSidebarTab, openSheet } from './gestures';
-import { attendrePret } from './kit/foundry.mjs';
 import { MODULE_ID, WORLD } from './world';
 
 const HEALTH = 5;
@@ -137,18 +137,10 @@ test('sans MJ connecté : Unconscious et le jet de blessure, par le joueur', asy
   player,
 }) => {
   await prepare(gm.page);
-  const url = gm.page.url();
-  // Le MJ quitte vraiment le monde.
-  await gm.page.goto('about:blank');
-  try {
-    await expect.poll(() => player.page.evaluate(() => game.users.activeGM === null)).toBe(true);
+  await withoutGm(gm.page, player.page, async () => {
     await playFall(player.page, openSheetAsPlayer);
     expect((await character(player.page)).statuses).toEqual(['prone', 'unconscious']);
-  } finally {
-    await gm.page.goto(url);
-    await attendrePret(gm.page);
-    await gm.page.waitForFunction(() => canvas.ready === true);
-  }
+  });
   await expect
     .poll(() => character(gm.page).then((c) => c.statuses))
     .toEqual(['prone', 'unconscious']);

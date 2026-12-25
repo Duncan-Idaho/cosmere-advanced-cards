@@ -1,25 +1,10 @@
 # Release notes / Notes de version
 
-## 0.9.1 (pre-release)
-
-Before updating from 0.5.8 or earlier, follow the steps of 0.9.0 below. / Avant de mettre à jour depuis la 0.5.8 ou une
-version plus ancienne, suivez les étapes de la 0.9.0 ci-dessous.
+## 1.0.0
 
 ### English
 
-- Without a GM connected, a player can again use **Unconscious** on the card of their character at 0 health, and the button
-  that rolls the effect of an injury on a card already posted. Other rules still need a GM.
-
-### Français
-
-- Sans MJ connecté, un joueur peut de nouveau utiliser **Unconscious** sur la carte de son personnage à 0 de santé, et le
-  bouton qui tire l'effet d'une blessure sur une carte déjà postée. Les autres règles demandent toujours un MJ.
-
-## 0.9.0 (pre-release)
-
-### English
-
-First pre-release of 1.0. The module now **requires Cosmere Enhanced System 1.0.0 or later** and leaves it the rules of
+The module now **requires Cosmere Enhanced System 1.1.0 or later** and leaves it the rules of
 conditions and stances; it keeps the cards, the buttons, the roll window and the cost window.
 
 **Before you update**
@@ -39,15 +24,19 @@ conditions and stances; it keeps the cards, the buttons, the roll window and the
   gives the total of the first die, for the others.
 - Bonuses, penalties and thresholds written in any effect Cosmere Enhanced System reads now show in the roll window and
   on the card.
+- Without a GM connected, a player can still play the rules of their own characters: Unconscious at 0 health, effect of an
+  injury, *Brace*, rests, return to life, *Afflicted*. Turns, rounds and the characters of others need a GM.
 - Moved to Cosmere Enhanced System: value asked when placing a condition, *Stand Up*, *Treat (Medicine)*, effect of an
   injury, *Exhausted* at a rest, end of *Braced*, end of stances with the combat, Shardblade button of the sheet. Their
   settings are gone from this module.
 - API: `currentStance` is removed (use `stance` of Cosmere Enhanced System); roll sources accept `bonus` and
   `complication`.
+- Since the 0.9.1 pre-release: rule cards are written by the player who makes the gesture, and what is said above without a
+  GM.
 
 ### Français
 
-Première pré-version de la 1.0. Le module **exige désormais Cosmere Enhanced System 1.0.0 ou plus récent** et lui laisse
+Le module **exige désormais Cosmere Enhanced System 1.1.0 ou plus récent** et lui laisse
 les règles des états et des postures ; il garde les cartes, les boutons, la fenêtre de jet et celle des coûts.
 
 **Avant de mettre à jour**
@@ -68,11 +57,15 @@ les règles des états et des postures ; il garde les cartes, les boutons, la fe
   donne le total du premier dé, pour les autres.
 - Les bonus, pénalités et seuils écrits dans un effet que lit Cosmere Enhanced System se voient dans la fenêtre de jet et
   sur la carte.
+- Sans MJ connecté, un joueur joue toujours les règles de ses personnages : Unconscious à 0 de santé, effet d'une blessure,
+  *Brace*, repos, retour à la vie, *Afflicted*. Les tours, les rounds et les personnages des autres demandent un MJ.
 - Passés à Cosmere Enhanced System : la valeur demandée en posant un état, *Se relever*, *Soigner (Médecine)*, l'effet
   d'une blessure, *Exhausted* au repos, la fin de *Braced*, la fin des postures avec le combat, le bouton Shardblade de la
   fiche. Leurs réglages ont quitté ce module.
 - API : `currentStance` est retiré (prendre `stance` de Cosmere Enhanced System) ; les sources de jet acceptent `bonus` et
   `complication`.
+- Depuis la pré-version 0.9.1 : les cartes de règle sont écrites par le joueur qui fait le geste, et ce qui est dit plus
+  haut sans MJ.
 
 ## 0.5.8
 

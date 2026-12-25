@@ -1,5 +1,5 @@
 /** La carte d'une chute à 0 : son envoi, et ses boutons, dessinés d'après l'état du moment. */
-import { cardButton, cardContent, hasActiveGM, ownerIds, postCard as post } from '../../cards';
+import { cardButton, cardContent, ownerIds, postCard as post } from '../../cards';
 import { ces } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import * as shardblade from '../shardblade-injury';
@@ -48,15 +48,9 @@ const missing = (actor: FallActor) =>
 /** Les jets déjà faits sont notés sur le personnage : son propriétaire ne peut pas modifier la carte d'un autre. */
 const rolledKey = (message: FallMessage) => `injuryRolls.${message.id}`;
 
-/**
- * La règle du socle, quel que soit son mode ; vrai : le bouton peut resservir. Le socle 1.0.0 la fait jouer par le MJ
- * actif : sans lui, les mêmes états sont posés d'ici, avec les droits de qui clique (demande de l'humain, #137).
- */
+/** La règle du socle, quel que soit son mode ; vrai : elle n'a pas pu tout poser, le bouton peut resservir. */
 async function knockOut(actor: FallActor): Promise<boolean> {
   await ces().rules.run({ rule: 'health.zero', actor: actor.uuid, data: {} });
-  if (hasActiveGM()) return false;
-  const reason = { rule: MODULE_ID, label: text('unconscious') };
-  for (const status of missing(actor)) await ces().states.apply(actor, status, { reason });
   return missing(actor).length > 0;
 }
 

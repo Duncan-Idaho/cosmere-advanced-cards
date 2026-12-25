@@ -1,6 +1,6 @@
 // Les modules de Duncan-Idaho dont celui-ci dépend, pour le banc : leur dernière release, téléchargée dans un cache, somme
 // SHA-256 vérifiée contre celle que GitHub publie pour le zip. Une variable la remplace par un dossier (module construit à
-// essayer) : `E2E_SYSTEM_MODULE` pour le socle, `E2E_ENCOUNTERS_MODULE` pour Advanced Encounters, qui accepte aussi
+// essayer) ou le tag d'une autre release : `E2E_SYSTEM_MODULE` pour le socle, `E2E_ENCOUNTERS_MODULE` pour Advanced Encounters, qui accepte aussi
 // `upstream` (l'amont, celui de l'instance, sans l'API des actions réservées).
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -48,10 +48,14 @@ async function download(url: string): Promise<Buffer> {
   return Buffer.from(await response.arrayBuffer());
 }
 
-async function lastRelease(id: string): Promise<LinkedModule> {
+async function releaseOf(id: string, tag?: string): Promise<LinkedModule> {
   const repo = `${OWNER}/${id}`;
   const release = JSON.parse(
-    (await download(`https://api.github.com/repos/${repo}/releases/latest`)).toString('utf8'),
+    (
+      await download(
+        `https://api.github.com/repos/${repo}/releases/${tag ? `tags/${tag}` : 'latest'}`,
+      )
+    ).toString('utf8'),
   ) as Release;
   const cache = path.join(CACHE, id);
   const target = path.join(cache, release.tag_name);
@@ -99,7 +103,8 @@ export const removeCopies = () => rmSync(RUN, { recursive: true, force: true });
 export async function releaseModules(): Promise<LinkedModule[]> {
   const choose = async (id: string, given: string | undefined): Promise<LinkedModule[]> => {
     if (given === 'upstream') return [];
-    return [given ? linked(id, path.resolve(given)) : await lastRelease(id)];
+    if (given && existsSync(given)) return [linked(id, path.resolve(given))];
+    return [await releaseOf(id, given)];
   };
   const { E2E_SYSTEM_MODULE, E2E_ENCOUNTERS_MODULE } = process.env;
   return [

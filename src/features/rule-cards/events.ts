@@ -83,10 +83,23 @@ function isHidden({ actor, combat, combatant }: RuleRequest): boolean {
 export interface Audience {
   whisper: string[];
   blind?: boolean;
+  /** Masquée aussi à son auteur, s'il est un joueur. */
+  gmOnly?: boolean;
 }
 
-/** À qui va la carte ; `whisper` vide : à tous. */
+/**
+ * À qui va la carte ; `whisper` vide : à tous. Un joueur peut l'écrire, pour un adversaire qu'on lui a confié : ce qui
+ * est au MJ seul lui est alors masqué.
+ */
 export function audienceOf(event: RuleEvent, actor: CardActor): Audience {
+  const { whisper, blind } = recipientsOf(event, actor);
+  const gms = gmIds();
+  const gmOnly =
+    actor.type === 'adversary' && whisper.length > 0 && whisper.every((id) => gms.includes(id));
+  return { whisper, ...(blind && { blind }), ...(gmOnly && { gmOnly }) };
+}
+
+function recipientsOf(event: RuleEvent, actor: CardActor): Audience {
   const { rule, request, phase } = event;
   if (rule === 'injury.state') {
     // Comme la carte de blessure, dont la visibilité est celle du jet.
@@ -96,7 +109,8 @@ export function audienceOf(event: RuleEvent, actor: CardActor): Audience {
     const source = messages.get(String(request.data.message));
     if (source) return { whisper: [...source.whisper], blind: source.blind };
   }
-  if (isHidden(request)) return { whisper: gmIds() };
+  // Caché : ni les autres joueurs, ni personne pour un adversaire. Ses propriétaires, eux, le savent.
+  if (isHidden(request)) return { whisper: ownerIds(actor) };
   const forOwners =
     (phase === 'due' && !isReminder(event)) ||
     ['exhausted.longRest', 'health.recover', 'injury.state'].includes(rule);

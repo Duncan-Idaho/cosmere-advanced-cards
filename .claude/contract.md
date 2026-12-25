@@ -17,10 +17,6 @@ Une session livre jusqu'à la production : PR vers `main`, fusion, et au besoin 
 l'Action `release.yml` y attache `module.json` et `module.zip`). Plus de pré-release (décision de l'humain) : le numéro
 suit SemVer, sans suffixe `-pre`, et la section « À venir » du `CHANGELOG.md` devient celle de la version.
 
-Exception pour la 1.0 (décision de l'humain, #137) : elle sort d'abord en **pré-versions** (`0.9.0`, `0.9.1`…, sans suffixe),
-releases GitHub cochées « pre-release », jamais `latest` ; leur manifeste pointe vers lui-même (`release-manifest.ts`). La
-session ne publie pas la `1.0.0` stable sans l'accord de l'humain, donné après sa recette.
-
 ## Validation
 
 `npm run build`, `npm run typecheck`, `npm run lint` et `npm test` verts en local, puis la CI verte. Un changement

@@ -108,7 +108,7 @@ async function heal(message: HealMessage, heal: Heal, actor: SystemActor): Promi
   if (heal.resuscitation && heal.success && actor.statuses.has('dead')) {
     const data = { item: heal.item.uuid };
     await ces().rules.run({ rule: 'life.return', actor: actor.uuid, data });
-    // Le MJ actif le fait : sans lui, le mort le reste et ne regagne rien.
+    // Pas ramené (règle refusée, ou aucun MJ pour un personnage d'un autre) : il ne regagne rien.
     if (ces().states.has(actor, 'dead')) return warn('noGm', { name: actor.name });
   }
   if (amount > 0) {
