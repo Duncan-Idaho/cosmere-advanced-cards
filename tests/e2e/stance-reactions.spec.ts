@@ -3,8 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { openChat, openSheet } from './gestures';
-import { ENCOUNTERS } from './modules';
-import { MODULE_ID, WORLD } from './world';
+import { ENCOUNTERS, MODULE_ID, WORLD } from './world';
 
 /** Un personnage en posture que le joueur ne possède pas. */
 const OTHER = 'Tiers d’essai';

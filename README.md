@@ -3,12 +3,24 @@
 Enhancements for the roll and action chat cards of the [Cosmere RPG](https://github.com/the-metalworks/cosmere-rpg)
 system for Foundry VTT. Each enhancement can be turned on or off in the module settings.
 
+It needs [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system) (1.0.0 or later), which holds
+the rules: what conditions and stances change, when they start and end, and which of these rules are applied by
+themselves. This module holds the experience: cards, buttons, roll window, cost window.
+
 > [!WARNING]
 > **AI notice:** this module is written by an AI (Claude), under human direction.
 
 ## About this module
 
 A personal module, shared publicly in case it helps someone else. It is written with AI assistance and developed separately: it is not affiliated with The Metalworks or with any community module, and it does not aim to replace any of them. No contributions or requests are sent to those projects.
+
+## Upgrading from 0.5.8 or earlier
+
+1. **Back up your world.** Cosmere Enhanced System converts old data at its first launch; this cannot be undone.
+2. Install Cosmere Enhanced System **and** the new version of every module of the family you use (Advanced Encounters
+   2.0, Encounter HUD) **before** relaunching the world: older versions would apply the same rules twice, and are declared
+   incompatible.
+3. Launch the world once as GM. The settings you had for the rules are taken over by Cosmere Enhanced System.
 
 ## Features
 
@@ -28,41 +40,34 @@ A personal module, shared publicly in case it helps someone else. It is written 
   buttons sit with the system's: in the damage section of an attack card, under the total of a skill test, under the
   result of a plot die rolled on its own. Nothing is applied without a click. Like the system's apply buttons, they act on the tokens chosen by the *Apply Buttons* setting
   (selected tokens by default), and holding the system's *skip dialog* key (Alt) while clicking asks for a modifier.
-- **Stances** (on by default): the token shows the icon of the active stance's effect (Foundry 13; a stance without an
-  effect has no icon), and deleting a combat ends the stances of its combatants, as *End Stance* does. The second part
-  can be turned off on its own. Stances also change rolls (can be turned off on its own):
-  - **advantage** for Flame (Intimidation tests), Iron (Insight) and Wind (Agility). It is placed on the d20 in the roll
-    window, where a click on the dice moves or removes it; without a window it is applied to the roll. It cancels a
-    disadvantage; if the d20 already has an advantage, you are invited to pick another die;
-  - **Blood**: the opportunity threshold of the d20 is lowered by 2 for attacks and tests of physical skills. A box in
-    the roll window turns it off for one roll.
-  In **Vigilant Stance** (can be turned off on its own), *Dodge* and *Reactive Strike* cost 1 less focus: the system's
-  consumption window shows the reduced cost and why, and you can still uncheck it. The item keeps its normal cost. A
-  chat message says that switching from Vigilant to another stance is free.
-- **Conditions** (on by default, one setting): some conditions change tests by default, and the roll window and the
-  card say why; a click on the dice changes it.
-  - *Restrained*: disadvantage on all tests (remove it for a test to escape);
-  - *Empowered*: advantage on all tests;
-  - *Disoriented*: disadvantage on Perception tests; on other tests, a note that the GM decides;
-  - *Brace*: using the action puts a *Braced* effect on the character (a message recalls that cover within 5 feet is
-    required, or that *Prone* allows it without cover; nothing is blocked). Attacks against a braced target get a
-    disadvantage, removable, with a note that it only holds against attacks from the other side of the cover. Attacking,
-    moving the token or the end of the combat ends it;
+- **Stances** (on by default): the token shows the icon of the active stance's effect (a stance without an effect has no
+  icon). What the stance changes to a roll is placed in the roll window and explained on the card (can be turned off on
+  its own): an advantage goes on the d20, where a click on the dice moves or removes it; without a window it is applied to
+  the roll. It cancels a disadvantage; if the d20 already has an advantage, you are invited to pick another die. A lowered
+  opportunity threshold has a box that turns it off for one roll. Costs changed by a stance (*Vigilant Stance*) show in
+  the consumption window with the reason; the item keeps its normal cost. A chat message says that switching from
+  Vigilant to another stance is free.
+- **Conditions** (on by default, one setting): what conditions and effects change to a test or a cost, as told by Cosmere
+  Enhanced System, is placed by default in the roll and consumption windows, and the card says why. A click on the dice
+  changes it; a penalty (*Exhausted*) has a box that turns it off for one roll, and never takes the result below 0.
+  - Conditions of the targets count for an attack. When only some targets are *Prone*, a note says which. When only some
+    are *Braced*, the whole attack has the disadvantage: the card names them and gives the total of the **first die
+    rolled**, for the GM to use against the other targets. Hidden tokens never count.
   - *Enhanced*: the attribute bonus it grants (`system.attributes.<attr>.bonus`) counts in `@attr.<attribute>` of
-    talent, action and weapon formulas; defenses and maximums stay on the attribute value;
-  - *Prone* targets: advantage on a melee or unarmed attack when every target is prone; a note when only some are, or
-    on a ranged attack, or when a target is out of reach (a thrown weapon). Reach is 5 ft, more with the *reach* trait
-    or a “reach” written in the action. Actions without a weapon (adversary attacks) carry no attack type: reach and
-    distance decide, and a description that only mentions a range gets a note only. Hidden tokens never count;
-  - *Focused*: an action that costs focus costs 1 less, never below 0, on top of *Vigilant Stance* and the off-hand
-    cost. The consumption window says why; when you choose the amount, enter the reduced one.
-- **Conditions with a value** (on by default): placing *Afflicted* (damage and type), *Enhanced* or *Diminished*
-  (amount and attribute) or *Depleted* (power) by hand, from the actor sheet or the token HUD, asks for the value.
-  Clicking an active one adds another or removes the checked ones. *Enhanced* and *Diminished* change the attribute
-  bonus; with the Advanced Encounters fork, *Afflicted* damage is taken at the end of the turn; *Depleted* has no
-  automated effect yet. Actions, items, macros and other modules apply conditions as before.
+    talent, action and weapon formulas; defenses and maximums stay on the attribute value.
+- **Rule cards** (on by default): Cosmere Enhanced System applies its rules manually or automatically, as you set there.
+  - *Manual*: a card seen by the owner and the GM has a button for the effect of an injury, a return to life, and what an
+    action applies or removes (*Brace*, *Stand Up*, conditions announced by a power). The button works after a reload; a GM
+    must be connected.
+  - *Automatic*: a card says what was done: end of *Surprised*, investiture refilled by *Empowered*, end of *Empowered* and
+    level of *Exhausted* at a rest, injury completed. An undo button is there when it is simple. A hidden combatant is
+    announced to the GM only.
+  - When the damage of *Afflicted* cannot be read, a reminder asks for it to be applied by hand.
+- **Regain consciousness reminder** (on by default): when an Unconscious player character ends their turn, a card for its
+  owner and the GM has a button that uses the *Regain Consciousness* action.
+- **One injury per card**: the system's *Apply Injury* arrow would add one at each click.
 - **Afflicted button on power cards** (on by default): when the text of the action used announces *Afflicted*, the card
-  gets a button, for the GM and the owner of the caster, that places the condition with its amount and type, as above.
+  gets a button, for the GM and the owner of the caster, that places the condition with its amount and type.
   With an attack roll, on the targets hit (a graze places nothing); otherwise on the targeted tokens. Ranks and surge
   modifiers are computed on the caster, a missing type is asked (*vital* proposed), and an option paid with 1 focus
   debits it. Nothing is placed without a click. The GM applies it for a player who does not own the target.
@@ -77,7 +82,7 @@ A personal module, shared publicly in case it helps someone else. It is written 
   no action in the tracker. When an enemy in reach of a character in Stonestance targets one of their allies and
   attacks, the tracker counts one more action (can be turned off on its own; one extra action even with several
   characters in Stonestance).
-- **Determined** (part of the *Conditions: rolls* setting, on by default): the card of a test rolled by a character with
+- **Determined** (part of the *Conditions* setting, on by default): the card of a test rolled by a character with
   the condition has a button for the author of the roll and the GM. Use it when the test failed: it adds an opportunity
   to the card (with its +1 focus button) and removes the condition from the character, once. If the condition is already
   gone, nothing is added.
@@ -97,30 +102,15 @@ A personal module, shared publicly in case it helps someone else. It is written 
   the card offers the focus loss (pushing is done by hand, and the card says how far). The attack is compared with the Physical defense. With
   the Advanced Encounters fork (1.3.1.9 or later), only while an ordinary reaction is left, and the Vine test counts it.
   Without that API, the test is launched and the reaction is counted by hand.
-- **Conditions on rolls** (on by default): the *Exhausted* penalty, added up over the character's effects, is taken off
-  the result of skill, item and attack tests, which never goes below 0. It shows in the roll formula and on the card; a
-  box in the roll window, checked by default, turns it off for one roll. Damage and injury rolls are not concerned.
-  After a long rest, the level of *Exhausted* drops by 1 (the effect placed directly on the character, the highest
-  one), and the condition is removed at 0; a message says so. A cancelled rest or a short rest changes nothing.
-- **Injury effects** (on by default): the *Apply Injury* arrow of an injury card (GM, or whoever rolled it) adds the
-  system's injury with its duration, type and icon, rolls the effects table and puts the matching condition *in the injury*:
-  removing the injury removes the condition, and levels of *Exhausted* add up. A card says what was added. One injury per
-  card. Death has no effect roll: the injury holds the *Dead* condition; "one hand only" adds the injury without a condition. To choose the effect yourself,
-  create the injury on the sheet instead.
-  A setting decides whether *Surprised* from an injury lasts as long as the injury (default) or comes at the start of
-  each combat until the end of the character's first turn (of the first round without Advanced Encounters). The system does not count days down: change the duration on the sheet.
 - **Surprised weapons** (stow by default): when a combat starts, the weapons held in hand by a *Surprised* player character are stowed and a message says which (*Interact* draws them again); adversaries get a reminder only. Setting: stow / reminder only / nothing. A *Surprised* received later does not touch weapons.
-- **Shardblade injury roll** (on by default, needs the Stormlight Handbook): a second button next to the injury roll,
-  on the actor sheet and on the card of a character at 0 health, rolls the injury on the Handbook's Shardblade injury
-  table, without the target's deflect. The card is the system's, so its arrow and the effects above work as usual. On
-  the card of a character at 0 health, one roll per card, whichever button is used. Nothing from the Handbook's text is
-  copied into the module.
+- **Shardblade injury roll** (on by default, needs the Stormlight Handbook): a second button next to the injury roll, on the
+  card of a character at 0 health, rolls the injury on the Handbook's Shardblade injury table, without the target's
+  deflect. One roll per card, whichever button is used. Nothing from the Handbook's text is copied into the module. (The
+  button of the actor sheet belongs to Cosmere Enhanced System.)
 - **Heal with Medicine** (on by default):
-  - an action, **Treat (Medicine)**, in the module compendium: 2 focus, a DC 15 Medicine test, and a healing button on
-    the card that restores as much health as the healer's ranks in Medicine. Without a rank in Medicine, the actor sheet
-    does not offer it. It is added along with the system's *Basic
-    Actions Pack*; characters that already have their actions get it by dragging it from the compendium. To treat
-    yourself, target your own token before using it: the test has a disadvantage.
+  - Cosmere Enhanced System's **Treat (Medicine)** action (2 focus, a DC 15 Medicine test) gets a healing button on its
+    card, which restores as much health as the healer's ranks in Medicine. To treat yourself, target your own token before
+    using it: the test has a disadvantage.
     On a failed test the button is greyed out and marked *Failure*, but still heals: the GM can override the test.
   - the same button for the **Field Medicine** talent: one roll of the target's recovery die, plus the ranks in
     Medicine on a success.
@@ -134,29 +124,23 @@ A personal module, shared publicly in case it helps someone else. It is written 
   Like the system's own buttons, the healing button applies to the tokens chosen by the system setting (by default the
   selected ones): the player who clicks must own the character healed, otherwise the GM clicks.
 
-- **Stand Up** (on by default): when a character becomes Prone, the module adds the **Stand Up** free action to their
-  sheet, and removes it once they are no longer Prone; adversaries do not get it. It can be dragged to the hotbar while
-  the character is Prone: the macro keeps working after later falls (clicking it while standing raises a Foundry error).
-  Using it creates no roll and no action card. In a started combat with Advanced Encounters (Duncan-Idaho's fork,
-  1.3.1.19 or later) it does what the tracker's *Stand up* button does, and only warns when a condition forbids moving.
-  Otherwise (no Advanced Encounters, the upstream module, outside combat, or its conditions turned off) it removes Prone
-  and whispers to the owners that speed is reduced by 5 feet until their next turn; nothing is counted down.
 - **Health at 0** (on by default): when a player character drops to 0 health (damage, sheet or token bar), a card
-  seen by the owner and the GM offers **Unconscious**, which also sets Prone, and the **injury roll**, made once per
+  seen by the owner and the GM offers **Unconscious**, which also sets Prone (the rule of Cosmere Enhanced System, already applied when it is automatic),
+  and the **injury roll**, made once per
   card. Damage taken at 0 health brings the card back with the injury roll only. The card shows the conditions already
   set or ignored by immunity, and its buttons are disabled once health is above 0 again. Nothing applies without a
   click.
   Back above 0 (healing, undone damage, sheet), if Unconscious is still set, a small card with the same visibility
-  offers **Remove Unconscious**, usable once. Prone stays.
+  offers **Remove Unconscious**, or says it was done when this rule is automatic. Prone stays.
   Every NPC gets the same card, seen by the GM only, as are the injury roll made from it and the card of its effect. It also offers **Defeated**,
   which marks the combatant and puts the *Dead* condition on the token as a small icon, like other conditions (the icon
   alone outside combat). Each unlinked token has its own card. The system's damage messages are unchanged.
 
-Requires Foundry VTT 13 or later and the Cosmere RPG system 3.0.0 or later. Tested on Foundry 13.351 and, with a ported
+Requires Foundry VTT 13 or later, the Cosmere RPG system 3.0.0 or later and Cosmere Enhanced System 1.0.0 or later. Tested on Foundry 13.351 and, with a ported
 build of the system (3.2.0.1, the official system has no Foundry 14 release yet), on Foundry 14.371. Features that need
 a premium book have not been tested on Foundry 14.
 
-Nothing here is needed to play. If [libWrapper](https://github.com/ruipin/fvtt-lib-wrapper) is installed and active,
+If [libWrapper](https://github.com/ruipin/fvtt-lib-wrapper) is installed and active,
 the module registers its method wrappers through it; otherwise it wraps them itself.
 
 ### API
@@ -189,14 +173,14 @@ Hooks.once('setup', () => {
 ```
 
 - A **roll source** has a `name` shown to the player, and any of: `mode` (`'advantage'` or `'disadvantage'`),
-  `opportunity` (a new opportunity threshold for the d20; the lowest wins), `penalty` (taken off the result, never below
-  0) and `message` (a translation key or a text; `{name}` is replaced). The sources are explained in the roll window and
+  `opportunity` (a new opportunity threshold for the d20; the lowest wins), `complication` (a new complication threshold;
+  the highest wins), `bonus` (added to the result), `penalty` (taken off the result, never below 0) and `message` (a translation key or a text; `{name}` is replaced). The sources are explained in the roll window and
   on the card.
 - A **cost rule** receives the item, the actor, the consumption entries as the previous rules left them, and those
   rules' changes. It returns `{ consumption, reason, preset? }`: the new entries (the system's consumption models; do
   not modify the ones received, clone them), the text shown in the window, and optionally `{ index, amount }`, the
   amount to fill in for an entry the player can change. `addCostRule(id, rule, { last: true })` runs it after the others.
-- `api.currentStance(actor)` returns the actor's active stance (`'flamestance'`, `'vigilant-stance'`…) or `null`.
+- `api.currentStance` was removed in 0.9.0: use `game.modules.get('cosmere-enhanced-system').api.stance(actor)`.
 
 ### Hook
 
@@ -219,7 +203,7 @@ In Foundry, open *Add-on Modules* → *Install Module* and paste the manifest UR
 https://github.com/Duncan-Idaho/cosmere-advanced-cards/releases/latest/download/module.json
 ```
 
-Then enable the module in your world. Changes are listed in the [release notes](CHANGELOG.md).
+Foundry offers to install Cosmere Enhanced System with it. Then enable both in your world. Changes are listed in the [release notes](CHANGELOG.md).
 
 ## License
 

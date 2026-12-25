@@ -10,16 +10,13 @@
 import { MODULE_ID } from '../constants';
 import { logFeatureError } from '../features/log';
 import { readModes, showInDialog, type ConfigurationDialog } from './dialog';
-import { applyPenalties } from './penalty';
+import { applyAmounts } from './penalty';
 import { addDisadvantage, combine, keepPlaced, type Mode, type Modes, type Sense } from './rules';
 import { HOOK_SOURCE, type RollOptions, type RollState, type SourceState } from './state';
 
 /** Ce que les fonctions lisent d'un acteur du système. */
 export interface RollingActor {
-  getMode(modality: string): unknown;
-  items: Iterable<{ name: string; system: { id?: string; modality?: string | null } }>;
   statuses: Set<string>;
-  appliedEffects: Iterable<{ statuses: Set<string>; system: { stacks?: number | null } }>;
   uuid?: string;
   /** Les jetons de l'acteur sur la scène affichée. */
   getActiveTokens?(linked: boolean, document: boolean): unknown[];
@@ -59,7 +56,16 @@ export interface RollSource {
   message?: string | undefined;
   /** Retranché du résultat du test, qui ne descend pas sous 0. */
   penalty?: number | undefined;
+  /** Ajouté au résultat du test. */
+  bonus?: number | undefined;
+  /** Nouveau seuil de complication sur le d20 ; le plus haut des sources vaut. */
+  complication?: number | undefined;
+  /** *Determined* : l'acteur (uuid) à qui la carte offre une opportunité. */
   determined?: string | undefined;
+  /** Les cibles en cause, que le message reçoit par `{targets}`. */
+  targets?: string | undefined;
+  /** La carte dit le premier d20 lancé : le désavantage ne vaut que pour une partie des cibles. */
+  firstDie?: boolean | undefined;
 }
 
 export type RollProvider = (context: RollContext) => RollSource[];
@@ -83,6 +89,7 @@ export interface D20 {
     advantageModePlot?: Mode;
     plotDie?: boolean;
     opportunity?: number | null;
+    complication?: number | null;
   };
   evaluate(...args: unknown[]): unknown;
   resetFormula(): void;
@@ -127,6 +134,7 @@ const finite = (value: unknown): value is number => Number.isFinite(value);
 /** La forme attendue d'une source : celles d'un autre module ne sont pas sûres. */
 function toState(source: CollectedSource): SourceState {
   const { from, name, mode, opportunity, message, penalty, determined } = source;
+  const { bonus, complication, targets, firstDie } = source;
   if (typeof name !== 'string' || !name) throw new TypeError('source de jet sans nom');
   return {
     from,
@@ -137,7 +145,11 @@ function toState(source: CollectedSource): SourceState {
     opportunity: finite(opportunity) ? { value: opportunity } : undefined,
     message: typeof message === 'string' ? message : undefined,
     penalty: finite(penalty) && penalty > 0 ? { value: penalty } : undefined,
+    bonus: finite(bonus) && bonus > 0 ? { value: bonus } : undefined,
+    complication: finite(complication) ? { value: complication } : undefined,
     determined,
+    targets: typeof targets === 'string' ? targets : undefined,
+    firstDie: firstDie === true || undefined,
   };
 }
 
@@ -212,12 +224,18 @@ function setModes(roll: D20, { d20, plot }: Modes): void {
 
 function finalize(roll: D20, state: RollState): void {
   const thresholds: number[] = [];
+  const complications: number[] = [];
   for (const source of state.sources) {
     if (source.opportunity?.off) source.opportunity = undefined;
     if (source.opportunity) thresholds.push(source.opportunity.value);
+    if (source.complication?.off) source.complication = undefined;
+    if (source.complication) complications.push(source.complication.value);
   }
   if (thresholds.length) roll.options.opportunity = Math.min(...thresholds);
-  applyPenalties(roll, state.sources);
+  if (complications.length) {
+    roll.options.complication = Math.max(roll.options.complication ?? 1, ...complications);
+  }
+  applyAmounts(roll, state.sources);
 
   if (!state.sources.some(({ effect }) => effect)) return;
   const modes = modesOf(roll);

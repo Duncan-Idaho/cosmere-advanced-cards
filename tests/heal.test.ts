@@ -2,29 +2,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../lang/en.json';
 import fr from '../lang/fr.json';
-import item from '../packs-src/actions/treat-medicine.json';
 import { wrapCardRendering } from '../src/card-rendering';
 import * as heal from '../src/features/heal';
 import { FIELD_MEDICINE_ID, TREAT_ID, type SystemActor } from '../src/features/heal/system';
-import {
-  checkMedicineRank,
-  grantWithBasicActions,
-  localizeAction,
-  penalizeSelfTreatment,
-  resuscitationCost,
-} from '../src/features/heal/use';
+import { penalizeSelfTreatment, resuscitationCost } from '../src/features/heal/use';
 import { resuscitationDifficulty } from '../src/features/heal/rules';
 import type { Mode } from '../src/roll-sources/rules';
+import { cesDouble, type CesDouble } from './ces-double';
 
 const MODULE = 'cosmere-advanced-cards';
 
 class ActorStub {
   isOwner = true;
   statuses = new Set<string>();
-  actions: { system: { id: string } }[] = [];
   items: { type: string; system: { id: string } }[] = [];
   applyDamage = vi.fn(async () => {});
-  createEmbeddedDocuments = vi.fn(async () => {});
   system: SystemActor['system'];
   constructor(
     public name: string,
@@ -45,7 +37,7 @@ let warn: ReturnType<typeof vi.fn>;
 let rolled: { formula: string; toMessage: ReturnType<typeof vi.fn> }[];
 let healer: ActorStub;
 let ally: ActorStub;
-const packDocument = { system: { id: TREAT_ID }, toObject: () => ({ name: 'Treat (Medicine)' }) };
+let ces: CesDouble;
 
 const translate = (key: string, data: Record<string, string> = {}) =>
   Object.entries(data).reduce(
@@ -60,7 +52,7 @@ beforeEach(() => {
   warn = vi.fn();
   healer = new ActorStub('Soigneur', 2);
   ally = new ActorStub('Allié', 0, 'd6');
-  vi.stubGlobal('Actor', ActorStub);
+  ces = cesDouble();
   vi.stubGlobal('ChatMessage', { getSpeaker: () => ({}) });
   rolled = [];
   // Le dé donne toujours 4 ; les termes constants de la formule s'ajoutent.
@@ -92,7 +84,7 @@ beforeEach(() => {
   vi.stubGlobal('game', {
     user: { id: 'moi', isGM: false, targets },
     i18n: { localize: translate, format: translate },
-    packs: new Map([[`${MODULE}.actions`, { getDocuments: async () => [packDocument] }]]),
+    modules: ces.modules,
     settings: {
       register: (scope: string, key: string, data: { default: unknown }) =>
         (values[`${scope}.${key}`] ??= data.default),
@@ -294,12 +286,6 @@ describe('bouton de soin', () => {
 describe('utilisation de l’action', () => {
   const action = (owner = healer) => ({ type: 'action', system: { id: TREAT_ID }, actor: owner });
 
-  it('demande 1 rang en Médecine', () => {
-    expect(checkMedicineRank(action() as never, {})).toBe(true);
-    expect(checkMedicineRank(action(ally) as never, {})).toBe(false);
-    expect(warn).toHaveBeenCalledOnce();
-  });
-
   function d20(mode?: Mode) {
     return {
       terms: [{ number: 1, modifiers: [] as string[] }],
@@ -326,79 +312,6 @@ describe('utilisation de l’action', () => {
     roll.evaluate();
     expect(roll.terms[0]).toEqual({ number: 1, modifiers: [] });
     expect(roll.options.cacSelf).toBeUndefined();
-  });
-});
-
-describe('fiche d’acteur', () => {
-  function sheet(owner: ActorStub) {
-    owner.actions = [{ system: { id: TREAT_ID }, uuid: 'Actor.a.Item.soin' } as never];
-    const element = document.createElement('div');
-    element.innerHTML = `<ul><li data-item-uuid="Actor.a.Item.soin"></li>
-      <li data-item-uuid="Actor.a.Item.autre"></li></ul>`;
-    // Le hook tel que la fonction l'a inscrit.
-    const [, onRender] = vi
-      .mocked(Hooks.on)
-      .mock.calls.find(([name]) => String(name) === 'renderApplicationV2')!;
-    (onRender as unknown as (app: object) => void)({ actor: owner, element });
-    return [...element.querySelectorAll<HTMLElement>('li')].map((li) => li.dataset.itemUuid);
-  }
-
-  it('sans rang en Médecine, l’action n’est pas proposée', () => {
-    expect(sheet(ally)).toEqual(['Actor.a.Item.autre']);
-  });
-
-  it('avec un rang, elle reste', () => {
-    expect(sheet(healer)).toHaveLength(2);
-  });
-
-  it('fonction désactivée, elle reste', () => {
-    values[`${MODULE}.healActions`] = false;
-    expect(sheet(ally)).toHaveLength(2);
-  });
-});
-
-describe('arrivée sur un acteur', () => {
-  const pack = (parent: unknown) => ({ system: { id: 'basic-actions-pack' }, parent });
-
-  it('accompagne le Basic Actions Pack, une fois, chez qui l’ajoute', async () => {
-    await grantWithBasicActions(pack(healer) as never, 'autre');
-    expect(healer.createEmbeddedDocuments).not.toHaveBeenCalled();
-    await grantWithBasicActions(pack(healer) as never, 'moi');
-    expect(healer.createEmbeddedDocuments).toHaveBeenCalledExactlyOnceWith('Item', [
-      { name: 'Treat (Medicine)' },
-    ]);
-    healer.actions = [{ system: { id: TREAT_ID } }];
-    await grantWithBasicActions(pack(healer) as never, 'moi');
-    expect(healer.createEmbeddedDocuments).toHaveBeenCalledOnce();
-  });
-
-  it('prend la langue de qui l’ajoute, sauf action renommée', () => {
-    (game.i18n as { localize: (key: string) => string }).localize = (key) =>
-      (fr as Record<string, string>)[key]!;
-    const updateSource = vi.fn();
-    const added = { system: { id: TREAT_ID }, parent: healer, updateSource };
-    localizeAction({ ...added, name: item.name } as never);
-    expect(updateSource).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ name: 'Soigner (Médecine)' }),
-    );
-    localizeAction({ ...added, name: 'Premiers soins' } as never);
-    expect(updateSource).toHaveBeenCalledOnce();
-  });
-});
-
-describe('action du compendium', () => {
-  it('reprend les textes anglais', () => {
-    expect(item.name).toBe(en[`${MODULE}.heal.action.name`]);
-    expect(item.system.description.value).toBe(en[`${MODULE}.heal.action.description`]);
-  });
-
-  it('coûte 2 focus et teste la Médecine, sans formule de dégâts', () => {
-    expect(item.system.activation.consumption[0]).toMatchObject({
-      resource: 'foc',
-      value: { min: 2, max: 2 },
-    });
-    expect(item.system.skillTest.skill).toBe('med');
-    expect(item.system.damage.formula).toBeNull();
   });
 });
 
@@ -488,6 +401,32 @@ describe('Resuscitation', () => {
       [{ amount: 6, type: 'heal' }],
       expect.anything(),
     );
+  });
+
+  it('sur un mort : la règle du socle le ramène, puis il regagne sa santé', async () => {
+    ally.statuses.clear();
+    ally.statuses.add('dead');
+    ces.api.rules.run.mockImplementation(async () => {
+      expect(ally.applyDamage).not.toHaveBeenCalled();
+      ally.statuses.delete('dead');
+      return {};
+    });
+    selected = [{ actor: ally }];
+    await click(await render(message({ id: FIELD_MEDICINE_ID, total: 25, dc: 25 })));
+    expect(ces.api.rules.run).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ rule: 'life.return', actor: 'Actor.Allié' }),
+    );
+    expect(ally.applyDamage).toHaveBeenCalledOnce();
+  });
+
+  it('sans MJ actif, un mort le reste et ne regagne rien', async () => {
+    ally.statuses.clear();
+    ally.statuses.add('dead');
+    ces.api.rules.run.mockResolvedValue(null);
+    selected = [{ actor: ally }];
+    await click(await render(message({ id: FIELD_MEDICINE_ID, total: 25, dc: 25 })));
+    expect(ally.applyDamage).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledOnce();
   });
 
   it('échec au DD (24 sur 25) : aucune santé, pas de jet', async () => {

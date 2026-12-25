@@ -12,8 +12,16 @@ export interface SourceState {
   opportunity?: { value: number; off?: boolean } | undefined;
   /** Retranché du résultat du test ; `off` : décoché par le joueur. */
   penalty?: { value: number; off?: boolean } | undefined;
-  /** Clé de traduction d'un message, qui reçoit `{name}`. */
+  /** Ajouté au résultat du test ; `off` : décoché par le joueur. */
+  bonus?: { value: number; off?: boolean } | undefined;
+  /** Seuil de complication sur le d20 ; `off` : décoché par le joueur. */
+  complication?: { value: number; off?: boolean } | undefined;
+  /** Clé de traduction d'un message (ou un texte), qui reçoit `{name}` et `{targets}`. */
   message?: string | undefined;
+  /** Les noms des cibles en cause. */
+  targets?: string | undefined;
+  /** Le désavantage ne vaut que pour ces cibles : la carte dit le premier d20, pour les autres. */
+  firstDie?: boolean | undefined;
   /** *Determined* au moment du jet : l'acteur (uuid) à qui la carte offre une opportunité. */
   determined?: string | undefined;
 }
@@ -52,3 +60,6 @@ export const isExternalSource = (from: string) => from === HOOK_SOURCE || from.s
 
 export const text = (key: string, data: Record<string, string>) =>
   game.i18n!.format(`${MODULE_ID}.rolls.${key}`, data);
+
+export const messageOf = ({ name, targets = '', message }: SourceState) =>
+  message ? game.i18n!.format(message, { name, targets }) : null;

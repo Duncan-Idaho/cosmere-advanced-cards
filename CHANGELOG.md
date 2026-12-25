@@ -1,5 +1,64 @@
 # Release notes / Notes de version
 
+## 0.9.0 (pre-release)
+
+### English
+
+First pre-release of 1.0. The module now **requires Cosmere Enhanced System 1.0.0 or later** and leaves it the rules of
+conditions and stances; it keeps the cards, the buttons, the roll window and the cost window.
+
+**Before you update**
+
+1. Back up your world: Cosmere Enhanced System converts old data at its first launch, which cannot be undone.
+2. Install Cosmere Enhanced System and all the new versions (this module, Advanced Encounters 2.0, Encounter HUD) **before**
+   relaunching the world. Older versions are incompatible with it.
+3. Launch the world once as GM: your settings for the rules are taken over.
+
+**Changes**
+
+- *Rule cards* (new setting): a card with a button for a manual rule (effect of an injury, return to life, what an action
+  applies), a card that says what was done for an automatic one, with an undo when it is simple. Manual or automatic is
+  chosen in Cosmere Enhanced System.
+- *Regain consciousness* (new setting): a reminder at the end of the turn of an Unconscious player character.
+- An attack that targets a *Braced* character among others keeps the disadvantage: the card names the Braced targets and
+  gives the total of the first die, for the others.
+- Bonuses, penalties and thresholds written in any effect Cosmere Enhanced System reads now show in the roll window and
+  on the card.
+- Moved to Cosmere Enhanced System: value asked when placing a condition, *Stand Up*, *Treat (Medicine)*, effect of an
+  injury, *Exhausted* at a rest, end of *Braced*, end of stances with the combat, Shardblade button of the sheet. Their
+  settings are gone from this module.
+- API: `currentStance` is removed (use `stance` of Cosmere Enhanced System); roll sources accept `bonus` and
+  `complication`.
+
+### Français
+
+Première pré-version de la 1.0. Le module **exige désormais Cosmere Enhanced System 1.0.0 ou plus récent** et lui laisse
+les règles des états et des postures ; il garde les cartes, les boutons, la fenêtre de jet et celle des coûts.
+
+**Avant de mettre à jour**
+
+1. Sauvegardez votre monde : Cosmere Enhanced System convertit les anciennes données au premier lancement, sans retour
+   possible.
+2. Installez Cosmere Enhanced System et toutes les nouvelles versions (ce module, Advanced Encounters 2.0, Encounter HUD)
+   **avant** de relancer le monde. Les versions plus anciennes sont incompatibles avec lui.
+3. Lancez le monde une fois en MJ : vos réglages des règles sont repris.
+
+**Changements**
+
+- *Cartes de règle* (nouveau réglage) : une carte à bouton pour une règle en manuel (effet d'une blessure, retour à la vie,
+  ce qu'une action pose), une carte qui dit ce qui a été fait pour une règle en auto, avec une annulation quand elle est
+  simple. Manuel ou auto se choisit dans Cosmere Enhanced System.
+- *Reprendre conscience* (nouveau réglage) : un rappel à la fin du tour d'un personnage joueur Unconscious.
+- Une attaque qui vise un personnage *Braced* parmi d'autres garde le désavantage : la carte nomme les cibles Braced et
+  donne le total du premier dé, pour les autres.
+- Les bonus, pénalités et seuils écrits dans un effet que lit Cosmere Enhanced System se voient dans la fenêtre de jet et
+  sur la carte.
+- Passés à Cosmere Enhanced System : la valeur demandée en posant un état, *Se relever*, *Soigner (Médecine)*, l'effet
+  d'une blessure, *Exhausted* au repos, la fin de *Braced*, la fin des postures avec le combat, le bouton Shardblade de la
+  fiche. Leurs réglages ont quitté ce module.
+- API : `currentStance` est retiré (prendre `stance` de Cosmere Enhanced System) ; les sources de jet acceptent `bonus` et
+  `complication`.
+
 ## 0.5.8
 
 ### English

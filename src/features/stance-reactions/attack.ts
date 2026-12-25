@@ -1,5 +1,4 @@
 /** Ce qu'une carte d'attaque dit des réactions de posture, sans Foundry. */
-import type { Stance } from '../stances/stance';
 
 /** `null` : la carte ne le dit pas (attaque d'adversaire sans arme). */
 export type Reach = 'melee' | 'ranged' | null;
@@ -18,7 +17,7 @@ export type Reaction =
  * la défense physique. Une éraflure est une attaque ratée.
  */
 export function reactionFor(
-  stance: Stance | null,
+  stance: string | null,
   attack: Attack,
   physicalDefense: number,
 ): Reaction | null {

@@ -78,7 +78,7 @@ test(
     await page.locator('#actors .directory-item.actor', { hasText: WORLD.character }).click();
     const sheet = page.locator('.application.sheet.actor');
     await expect(sheet).toBeVisible();
-    const button = sheet.locator('.cac-shardblade-injury:visible').first();
+    const button = sheet.locator('.ces-shardblade:visible').first();
     await expect(button).toBeVisible();
     expect(
       await button.evaluate((el) => el.previousElementSibling?.getAttribute('data-action')),
@@ -103,6 +103,6 @@ test(
     );
     await expect(sheet.locator('.resource.hea')).toContainText('7');
     await settled(page);
-    await expect(sheet.locator('.cac-shardblade-injury:visible')).toHaveCount(1);
+    await expect(sheet.locator('.ces-shardblade:visible')).toHaveCount(1);
   },
 );

@@ -3,7 +3,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../lang/en.json';
 import * as conditions from '../src/features/conditions';
-import { exhaustedLevel, hasCondition } from '../src/features/conditions/state';
 import * as stances from '../src/features/stances';
 import {
   addRollProvider,
@@ -12,11 +11,19 @@ import {
   type RollSource,
 } from '../src/roll-sources';
 import { combine, type Combination, type Mode, type Sense } from '../src/roll-sources/rules';
+import { cesDouble } from './ces-double';
 import { fakeRoll, openDialog, type DialogOptions, type Roll } from './roll-doubles';
 
 /** Ce que les états apportent : doublés ici ; les vrais sont essayés par `conditions.test.ts`. */
 const provided = vi.hoisted(() => ({ sources: [] as RollSource[] }));
-vi.mock('../src/features/conditions/rolls', () => ({ conditionSources: () => provided.sources }));
+vi.mock(import('../src/roll-sources/ces'), async (original) => {
+  const { isStance, resolvedSources } = await original();
+  return {
+    isStance,
+    resolvedSources: (context, wanted) =>
+      wanted({ id: 'state:essai' } as never) ? provided.sources : resolvedSources(context, wanted),
+  };
+});
 
 const state = (...modes: Sense[]): Combination => ({
   sources: modes.map((mode) => ({ effect: { mode, outcome: 'applied' } })),
@@ -79,10 +86,10 @@ let settings: Map<string, unknown>;
 
 /** Un acteur en Flamestance. */
 const actor = {
-  getMode: () => 'flamestance',
+  uuid: 'Actor.a',
+  stance: 'flamestance',
   items: [{ name: 'Flame', system: { id: 'flamestance', modality: 'stance' } }],
   statuses: new Set<string>(),
-  appliedEffects: [],
 };
 
 const provide = (...sources: RollSource[]) => (provided.sources = sources);
@@ -99,7 +106,8 @@ beforeEach(() => {
       (_, name: string) => data[name]!,
     );
   vi.stubGlobal('game', {
-    i18n: { format },
+    i18n: { format, localize: format },
+    modules: cesDouble().modules,
     settings: {
       register: (_: string, key: string, data: { default: unknown }) =>
         settings.set(key, data.default),
@@ -139,7 +147,7 @@ function preRoll(kind: Kind, options: Record<string, unknown> = {}, extra = {}) 
   const context = { compétence: 'Skill', objet: 'Item', attaque: 'Attack' }[kind];
   const data = { skill: { id: 'inm' }, context };
   const config = { data, messageData: { speaker: {} }, ...extra };
-  hooks.get(`cosmere-rpg.pre${context}Roll`)!(roll, { actor }, config);
+  hooks.get(`cosmere-rpg.pre${context}Roll`)!(roll, { actor, system: {} }, config);
   return { roll, data };
 }
 
@@ -151,7 +159,7 @@ function open(kind: Kind, options: DialogOptions = {}, preset: Mode = 'none') {
     return { window, submit: () => (window.submit(roll), roll) };
   }
   const attack = { skillTest: { skill: 'inm', advantageMode: preset } as Record<string, unknown> };
-  hooks.get('cosmere-rpg.preAttackRollConfiguration')!(attack, { actor });
+  hooks.get('cosmere-rpg.preAttackRollConfiguration')!(attack, { actor, system: {} });
   const window = openDialog(hooks, {}, { ...options, test: attack.skillTest });
   const submit = () => {
     const { skillTest, plotDie } = window.app.data;
@@ -268,7 +276,7 @@ describe('les clics du joueur ont le dernier mot', () => {
   });
 
   it('un désavantage se retire d’un clic droit, et un clic gauche l’annule', () => {
-    actor.getMode = () => 'stonestance';
+    actor.stance = 'stonestance';
     provide(penalty('Restrained'));
     const removed = open('compétence').window;
     removed.right(removed.d20);
@@ -279,20 +287,20 @@ describe('les clics du joueur ont le dernier mot', () => {
     cancelled.left(cancelled.d20);
     expect(cancelled.app.data.skillTest.advantageMode).toBe('none');
     expect(cancelled.note()).toContain('cancels an advantage');
-    actor.getMode = () => 'flamestance';
+    actor.stance = 'flamestance';
   });
 });
 
 describe('autres effets', () => {
   it('simple message : dans la fenêtre et sur la carte, sans toucher aux dés', () => {
     provide({ name: 'Disoriented', message: 'message pour {name}' });
-    actor.getMode = () => 'stonestance';
+    actor.stance = 'stonestance';
     const { window, submit } = open('compétence');
     expect(window.note()).toBe('message pour Disoriented');
     const roll = submit();
     expect(card(roll)).toEqual(['message pour Disoriented']);
     expect(mode(roll)).toBe('none');
-    actor.getMode = () => 'flamestance';
+    actor.stance = 'flamestance';
   });
 
   it('plusieurs seuils d’opportunité : le plus bas, sauf décoché', () => {
@@ -321,9 +329,9 @@ describe('autres effets', () => {
 
   it('fenêtre d’attaque sans source : le jet qui suit ne les relit pas', () => {
     provide();
-    actor.getMode = () => 'stonestance';
+    actor.stance = 'stonestance';
     const { submit } = open('attaque');
-    actor.getMode = () => 'flamestance';
+    actor.stance = 'flamestance';
     expect(mode(submit())).toBe('none');
   });
 });
@@ -339,7 +347,7 @@ describe('désavantage imposé (« Soigner » sur soi)', () => {
       evaluate();
     });
     const data = { skill: { id: 'med' }, context: 'Item' };
-    hooks.get('cosmere-rpg.preItemRoll')!(roll, { actor }, { data });
+    hooks.get('cosmere-rpg.preItemRoll')!(roll, { actor, system: {} }, { data });
     return { roll, data };
   }
 
@@ -407,25 +415,5 @@ describe('États : jets', () => {
     const stanceOnly = preRoll('compétence').roll;
     stanceOnly.evaluate();
     expect(card(stanceOnly)).toEqual(['Flame: advantage on the d20.']);
-  });
-
-  const effect = (stacks: number | null | undefined, ...statuses: string[]) => ({
-    statuses: new Set(statuses),
-    system: { stacks },
-  });
-
-  it('présence d’un état, et niveau d’Exhausted additionné sur les effets', () => {
-    const tired = {
-      statuses: new Set(['exhausted']),
-      appliedEffects: [
-        effect(2, 'exhausted'),
-        effect(null, 'exhausted', 'slowed'),
-        effect(4, 'afflicted'),
-      ],
-    };
-    expect(hasCondition(tired, 'exhausted')).toBe(true);
-    expect(hasCondition(tired, 'prone')).toBe(false);
-    expect(exhaustedLevel(tired)).toBe(3);
-    expect(exhaustedLevel({ statuses: new Set(), appliedEffects: [] })).toBe(0);
   });
 });

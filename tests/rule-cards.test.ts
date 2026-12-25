@@ -1,0 +1,415 @@
+// @vitest-environment jsdom
+// Les cartes des règles du socle (#137) : ce qui en donne une, à qui, son bouton, son annulation ; puis le rappel
+// « Reprendre conscience » et la blessure ajoutée une seule fois par carte.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import en from '../lang/en.json';
+import fr from '../lang/fr.json';
+import type { RuleEvent } from '../src/ces';
+import * as injuryOnce from '../src/features/injury-once';
+import * as regain from '../src/features/regain-consciousness';
+import * as ruleCards from '../src/features/rule-cards';
+import { cesDouble, type CesDouble } from './ces-double';
+
+const ID = 'cosmere-advanced-cards';
+
+interface Data {
+  content: string;
+  whisper: string[];
+  blind?: boolean;
+  flags: Record<string, Record<string, unknown>>;
+}
+
+let ces: CesDouble;
+let settings: Map<string, unknown>;
+let messages: StoredCard[];
+let documents: Map<string, object>;
+let users: { id: string; isGM: boolean }[] & { activeGM?: object | null };
+let combats: { id: string; combatants: object[] }[];
+let warn: ReturnType<typeof vi.fn>;
+
+const text = (key: string, data: Record<string, string> = {}) =>
+  ((en as Record<string, string>)[key] ?? key).replace(
+    /\{(\w+)\}/g,
+    (_, name: string) => data[name]!,
+  );
+
+type StoredCard = ReturnType<typeof message>;
+
+function message(data: Data, id: string = `msg${messages.length}`) {
+  return {
+    id,
+    data,
+    isContentVisible: true,
+    whisper: data.whisper,
+    blind: !!data.blind,
+    hasSkillTest: true,
+    d20Rolls: [{ total: 15 }],
+    damageRolls: [{ options: {} }],
+    getFlag: (scope: string, key: string) => data.flags[scope]?.[key],
+    update: vi.fn(async (changes: Partial<Data>) => void Object.assign(data, changes)),
+  };
+}
+
+const hero = {
+  uuid: 'Actor.hero',
+  name: 'Kal <b>',
+  type: 'character',
+  isOwner: true,
+  statuses: new Set<string>(),
+  system: { resources: { hea: { value: 3 } } },
+  effects: new Map<string, object>(),
+  items: [] as object[],
+  useItem: vi.fn(async () => {}),
+  testUserPermission: ({ id }: { id: string }) => id !== 'other',
+};
+
+beforeEach(() => {
+  ces = cesDouble();
+  settings = new Map<string, unknown>([
+    ['ruleCards', true],
+    ['zeroHealth', true],
+    ['healActions', true],
+    ['afflictedButton', true],
+    ['regainConsciousness', true],
+  ]);
+  messages = [];
+  combats = [];
+  warn = vi.fn();
+  Object.assign(hero, { type: 'character', isOwner: true, items: [] });
+  hero.statuses.clear();
+  hero.effects.clear();
+  hero.system.resources.hea.value = 3;
+  hero.useItem.mockClear();
+  documents = new Map<string, object>([[hero.uuid, hero]]);
+  users = Object.assign(
+    [
+      { id: 'gm', isGM: true },
+      { id: 'me', isGM: false },
+      { id: 'other', isGM: false },
+    ],
+    { activeGM: {} },
+  );
+  vi.stubGlobal('game', {
+    i18n: { format: text, localize: text },
+    modules: ces.modules,
+    settings: { get: (_: string, key: string) => settings.get(key) },
+    users,
+    combats,
+    messages: {
+      get contents() {
+        return messages;
+      },
+      get: (id: string) => messages.find((one) => one.id === id),
+    },
+  });
+  vi.stubGlobal('CONFIG', { COSMERE: { statuses: { prone: { label: 'Prone' } } } });
+  vi.stubGlobal('Hooks', { on: vi.fn(), call: () => true });
+  vi.stubGlobal('ui', { notifications: { warn } });
+  vi.stubGlobal('fromUuidSync', (uuid: string) => documents.get(uuid) ?? null);
+  vi.stubGlobal('ChatMessage', {
+    getSpeaker: () => ({}),
+    create: async (data: Data) => void messages.push(message(data)),
+  });
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+const event = (
+  rule: string,
+  { phase = 'done', mode = 'manual', data = {}, ...rest }: Record<string, unknown> = {},
+) =>
+  ({
+    rule,
+    phase,
+    mode,
+    label: `label ${rule}`,
+    changes: [],
+    undo: [],
+    request: { rule, actor: hero.uuid, data },
+    ...rest,
+  }) as unknown as RuleEvent;
+
+const due = (rule: string, data: object = {}) => event(rule, { phase: 'due', data });
+
+function render(index = messages.length - 1): HTMLElement {
+  const html = document.createElement('li');
+  html.innerHTML = messages[index]!.data.content;
+  for (const feature of [ruleCards, regain]) {
+    feature.onRenderCard(messages[index] as unknown as ChatMessage, html);
+  }
+  return html;
+}
+const click = async (html: HTMLElement) => {
+  html.querySelector('button')!.click();
+  await new Promise((resolve) => setTimeout(resolve));
+};
+
+describe('règle en manuel', () => {
+  it('une carte pour les propriétaires, dont le bouton joue la demande une fois', async () => {
+    hero.statuses.add('unconscious');
+    await ruleCards.onRule(due('health.recover'), true);
+    expect(messages[0]!.whisper).toEqual(['gm', 'me']);
+    const card = render();
+    expect(card.textContent).toContain('label health.recover');
+    await click(card);
+    expect(ces.api.rules.run).toHaveBeenCalledExactlyOnceWith({
+      rule: 'health.recover',
+      actor: hero.uuid,
+      data: {},
+    });
+    expect(card.querySelector('button')!.disabled).toBe(true);
+  });
+
+  it('la règle jouée change la carte en attente, sans en ajouter une', async () => {
+    hero.statuses.add('unconscious');
+    await ruleCards.onRule(due('health.recover'), true);
+    await ruleCards.onRule(event('health.recover', { label: 'fait' }), true);
+    expect(messages).toHaveLength(1);
+    expect(render().textContent).toContain('fait');
+    expect(render().querySelector('button')).toBeNull();
+  });
+
+  it.each([
+    'health.zero',
+    'exhausted.longRest',
+    'empowered.refill',
+    'empowered.rest',
+    'surprised.turnEnd',
+    'afflicted.turnEnd',
+    'braced.end',
+    'stance.combatEnd',
+  ])('%s : pas de carte, il n’y en avait pas avant le socle', async (rule) => {
+    await ruleCards.onRule(due(rule), true);
+    expect(messages).toEqual([]);
+  });
+
+  it('le retour au-dessus de 0 suit le réglage de la santé à 0, les autres le leur', async () => {
+    settings.set('zeroHealth', false);
+    await ruleCards.onRule(due('health.recover'), true);
+    await ruleCards.onRule(due('injury.state'), false);
+    expect(messages).toEqual([]);
+    settings.set('zeroHealth', true);
+    await ruleCards.onRule(due('health.recover'), false);
+    expect(messages).toHaveLength(1);
+  });
+
+  it('bouton grisé quand il n’a plus lieu d’être, absent pour qui n’a pas le personnage', async () => {
+    hero.statuses.add('unconscious');
+    await ruleCards.onRule(due('health.recover'), true);
+    hero.system.resources.hea.value = 0;
+    expect(render().querySelector('button')!.disabled).toBe(true);
+    hero.isOwner = false;
+    expect(render().querySelector('button')).toBeNull();
+  });
+
+  it.each([
+    ['sans MJ actif', () => (users.activeGM = null)],
+    ['le socle ne joue rien', () => ces.api.rules.run.mockResolvedValue(null)],
+  ])('%s : il le dit, et le bouton resservira', async (_, arrange) => {
+    await ruleCards.onRule(due('injury.state'), true);
+    arrange();
+    const card = render();
+    await click(card);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(card.querySelector('button')!.disabled).toBe(false);
+  });
+
+  it('la blessure suit la visibilité de sa carte', async () => {
+    messages.push(message({ content: '', whisper: ['gm'], blind: true, flags: {} }, 'source'));
+    await ruleCards.onRule(due('injury.state', { message: 'source' }), true);
+    expect(messages[1]!.data).toMatchObject({ whisper: ['gm'], blind: true });
+  });
+});
+
+describe('état posé par un pouvoir', () => {
+  const POWER = 'Item.power';
+  const rule = (on: string) => ({
+    from: 'text',
+    applies: [{ status: 'prone', target: 'targets', on }],
+  });
+  const attack = (phy: number[]) =>
+    messages.push(
+      message({
+        content: '',
+        whisper: [],
+        flags: {
+          'cosmere-rpg': {
+            'message.item': POWER,
+            'message.targets': phy.map((value, index) => ({
+              uuid: `Actor.t${index}`,
+              def: { phy: value },
+            })),
+          },
+        },
+      }),
+    );
+  const request = due('action.use', { item: POWER, targets: ['Actor.t0', 'Actor.t1'] });
+
+  beforeEach(() => {
+    documents.set(POWER, { name: 'Trip', system: { id: 'trip', description: { value: '' } } });
+    documents.set('Actor.t0', { uuid: 'Actor.t0', name: 'Axe' });
+    documents.set('Actor.t1', { uuid: 'Actor.t1', name: 'Brute' });
+  });
+
+  it('à la touche : le clic ne garde que les cibles touchées', async () => {
+    ces.api.catalog.find.mockReturnValue(rule('hit'));
+    attack([14, 16]);
+    await ruleCards.onRule(request, true);
+    expect(render().textContent).toContain('Axe, Brute');
+    await click(render());
+    expect(ces.api.rules.run).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { item: POWER, targets: ['Actor.t0'] } }),
+    );
+  });
+
+  it('attaque ratée : rien n’est posé, et c’est dit', async () => {
+    ces.api.catalog.find.mockReturnValue(rule('hit'));
+    attack([20, 20]);
+    await ruleCards.onRule(request, true);
+    await click(render());
+    expect(ces.api.rules.run).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledOnce();
+  });
+
+  it('à l’usage : toutes les cibles, sans regarder l’attaque', async () => {
+    ces.api.catalog.find.mockReturnValue(rule('use'));
+    attack([20, 20]);
+    await ruleCards.onRule(request, true);
+    await click(render());
+    expect(ces.api.rules.run).toHaveBeenCalledWith(request.request);
+  });
+
+  it('un pouvoir qui ne pose qu’Afflicted a déjà son bouton', async () => {
+    ces.api.catalog.find.mockReturnValue({
+      from: 'text',
+      applies: [{ status: 'afflicted', target: 'targets', on: 'hit' }],
+    });
+    await ruleCards.onRule(request, true);
+    expect(messages).toEqual([]);
+    settings.set('afflictedButton', false);
+    await ruleCards.onRule(request, true);
+    expect(messages).toHaveLength(1);
+  });
+});
+
+describe('règle jouée par le socle', () => {
+  it.each([
+    ['surprised.turnEnd', []],
+    ['empowered.refill', []],
+    ['empowered.rest', []],
+    ['exhausted.longRest', ['gm', 'me']],
+  ])('%s : sa phrase, à %j', async (rule, whisper) => {
+    await ruleCards.onRule(event(rule), true);
+    expect(messages).toHaveLength(1);
+    expect(messages[0]!.whisper).toEqual(whisper);
+    expect(render().textContent).toContain(`label ${rule}`);
+    expect(render().querySelector('button')).toBeNull();
+  });
+
+  it('réglage coupé : rien', async () => {
+    await ruleCards.onRule(event('surprised.turnEnd'), false);
+    expect(messages).toEqual([]);
+  });
+
+  it('annulation : une fois, tant que l’état n’est pas revenu', async () => {
+    const token = { actor: hero.uuid, effect: { _id: 'e1', name: 'S', statuses: ['surprised'] } };
+    await ruleCards.onRule(event('surprised.turnEnd', { undo: [token] }), true);
+    await click(render());
+    expect(ces.api.states.restore).toHaveBeenCalledExactlyOnceWith(token);
+    hero.effects.set('e1', { statuses: new Set(['surprised']), system: {} });
+    expect(render().querySelector('button')!.disabled).toBe(true);
+  });
+
+  it('niveau d’Exhausted baissé : annulable tant qu’il est plus bas', async () => {
+    const token = {
+      actor: hero.uuid,
+      effect: { _id: 'e2', statuses: ['exhausted'], system: { stacks: 3 } },
+    };
+    await ruleCards.onRule(event('exhausted.longRest', { undo: [token] }), true);
+    const effect = { statuses: new Set(['exhausted']), system: { stacks: 2 } };
+    hero.effects.set('e2', effect);
+    expect(render().querySelector('button')!.disabled).toBe(false);
+    effect.system.stacks = 3;
+    expect(render().querySelector('button')!.disabled).toBe(true);
+  });
+
+  it('combattant caché : au MJ seul ; visible par un de ses jetons : à tous', async () => {
+    const own = { actor: { uuid: hero.uuid } };
+    combats.push({ id: 'c', combatants: [{ id: '1', hidden: true, ...own }] });
+    await ruleCards.onRule(event('surprised.turnEnd'), true);
+    expect(messages[0]!.whisper).toEqual(['gm']);
+    combats[0]!.combatants.push({ id: '2', hidden: false, ...own });
+    await ruleCards.onRule(event('surprised.turnEnd'), true);
+    expect(messages[1]!.whisper).toEqual([]);
+  });
+
+  it('dégâts d’Afflicted illisibles, en auto : un rappel à tous, sans bouton', async () => {
+    await ruleCards.onRule(event('afflicted.turnEnd', { phase: 'due', mode: 'auto' }), true);
+    expect(messages[0]!.whisper).toEqual([]);
+    expect(render().querySelector('button')).toBeNull();
+  });
+
+  it('textes présents dans les deux langues', () => {
+    const keys = (lang: object) => Object.keys(lang).filter((key) => key.includes('.ruleCards.'));
+    expect(keys(en).length).toBeGreaterThan(5);
+    expect(keys(fr)).toEqual(keys(en));
+  });
+});
+
+describe('rappel « Reprendre conscience »', () => {
+  const turnEnd = { step: 'turnEnd', actor: hero.uuid } as never;
+
+  it('à la fin du tour d’un personnage Unconscious, pour lui et le MJ', async () => {
+    await regain.remind(turnEnd);
+    expect(messages).toEqual([]);
+    hero.statuses.add('unconscious');
+    await regain.remind({ step: 'turnStart', actor: hero.uuid } as never);
+    expect(messages).toEqual([]);
+    await regain.remind(turnEnd);
+    expect(messages[0]!.whisper).toEqual(['gm', 'me']);
+    hero.type = 'adversary';
+    await regain.remind(turnEnd);
+    expect(messages).toHaveLength(1);
+  });
+
+  it('le bouton utilise l’action du socle', async () => {
+    hero.statuses.add('unconscious');
+    const action = { system: { id: 'ces-regain-consciousness' } };
+    hero.items = [action];
+    await regain.remind(turnEnd);
+    await click(render());
+    expect(hero.useItem).toHaveBeenCalledWith(action);
+    expect(ces.api.states.remove).not.toHaveBeenCalled();
+  });
+
+  it('sans l’action, il retire l’état ; l’état parti, il est grisé', async () => {
+    hero.statuses.add('unconscious');
+    await regain.remind(turnEnd);
+    await click(render());
+    expect(ces.api.states.remove).toHaveBeenCalledWith(hero, 'unconscious', expect.anything());
+    hero.statuses.clear();
+    expect(render().querySelector('button')!.disabled).toBe(true);
+  });
+});
+
+describe('une seule blessure par carte', () => {
+  it('le second clic est arrêté, pendant puis après la création', async () => {
+    const hooks = new Map<string, (...args: unknown[]) => unknown>();
+    vi.stubGlobal('Hooks', { on: (name: string, cb: () => unknown) => hooks.set(name, cb) });
+    injuryOnce.register();
+    const items: object[] = [];
+    const actor = { items } as never;
+    const card = { id: 'blessure' };
+    expect(injuryOnce.admit(card, actor)).toBe(true);
+    expect(injuryOnce.admit(card, actor)).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+    const setFlag = vi.fn(async () => {});
+    hooks.get('cosmere-rpg.applyInjury')!(card, actor, { setFlag });
+    expect(setFlag).toHaveBeenCalledWith(ID, 'injuryEffect', 'blessure');
+    items.push({ getFlag: () => 'blessure' });
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(injuryOnce.admit(card, actor)).toBe(false);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(injuryOnce.admit({ id: 'autre' }, actor)).toBe(true);
+  });
+});

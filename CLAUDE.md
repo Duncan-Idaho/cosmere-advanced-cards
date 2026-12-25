@@ -2,7 +2,9 @@
 
 Module Foundry VTT `cosmere-advanced-cards` : base des enrichissements des cartes de jet et des actions du système
 Cosmere RPG, chaque fonction activable dans les réglages. Première fonction : ouvrir automatiquement la section des
-cibles des cartes de jet. Le suivi du travail est dans les issues GitHub.
+cibles des cartes de jet. Il exige Cosmere Enhanced System (« le socle »), qui tient les règles des états, des postures et
+des actions ; ce module tient l'expérience : cartes, boutons, fenêtre de jet, fenêtre des coûts. Pas de repli sans lui. Le
+suivi du travail est dans les issues GitHub.
 
 @.claude/contract.md
 
@@ -13,11 +15,12 @@ cibles des cartes de jet. Le suivi du travail est dans les issues GitHub.
 | Foundry VTT | 13.351 et 14.371 | code non public |
 | Système `cosmere-rpg` | 3.1.2 (minimum déclaré 3.0.0) | `the-metalworks/cosmere-rpg`, tag `release-3.1.2` ; en V14, le système porté `3.2.0.1` que sert le banc |
 | libWrapper (facultatif) | 1.13.5.1 | `ruipin/fvtt-lib-wrapper`, tag `v1.13.5.1` |
+| Cosmere Enhanced System (exigé) | 1.0.0 au moins ; le banc prend la dernière release | `Duncan-Idaho/cosmere-enhanced-system` |
 | Advanced Encounters (facultatif) | dernière release du fork | `Duncan-Idaho/cosmere-advanced-encounters` |
 
 Lire le code d'une dépendance dans son dépôt public, à son tag (clone hors de ce dépôt), jamais sa branche principale.
-Le banc vise la **dernière release** de chaque module de Duncan-Idaho dont ce module dépend (aujourd'hui : le fork
-d'Advanced Encounters, résolu à chaque lancement par l'API des releases). Quand l'un d'eux publie, une issue de ce
+Le banc vise la **dernière release** de chaque module de Duncan-Idaho dont ce module dépend (aujourd'hui : le
+socle et le fork d'Advanced Encounters, résolus à chaque lancement par l'API des releases). Quand l'un d'eux publie, une issue de ce
 dépôt aligne le banc, le rejoue et publie si le code a dû changer ; sinon, pas de release vide, et l'issue le dit.
 
 Une connaissance nouvelle qui servirait au-delà de ce module (Foundry, système, modules tiers) s'écrit dans une section
@@ -36,7 +39,9 @@ E2E_GENERATION=14 npm run test:e2e   # la même suite sur Foundry 14 (Bash)
 ```
 
 - Vite, une entrée (`src/main.ts`) ; `dist/` est le dossier du module.
-- Compendiums : un JSON par document dans `packs-src/<pack>/`, compilé en `dist/packs/<pack>` par le build.
+- Pas de compendium : les actions du module sont dans celui du socle (`ces-*`).
+- Le socle est aussi une dépendance de développement (son archive au tag) : ses types pour `src/` (`import type`
+  seulement, jamais son code), ses vraies règles pour la doublure des tests (`tests/ces-double.ts`).
 - Tests Vitest dans `tests/**/*.test.ts` ; `tests/build.test.ts` construit le module et le charge avec une doublure.
 - Textes de l'interface dans `lang/en.json` et `lang/fr.json`, mêmes clés, préfixées par l'identifiant du module.
 - Classes CSS propres au module : préfixe `cac-`.
@@ -51,10 +56,16 @@ E2E_GENERATION=14 npm run test:e2e   # la même suite sur Foundry 14 (Bash)
 - Un **seul** enrobage de `CONFIG.ChatMessage.documentClass.prototype.renderHTML`, posé au hook `setup`, passe chaque
   carte rendue aux fonctions actives. Le hook `renderChatMessageHTML` ne suffit pas : Foundry l'appelle dans
   `ChatMessage#renderHTML`, avant que la classe du système n'ajoute ses sections (dont celle des cibles).
-- Ce qui change un **jet** (avantage, désavantage, seuil d'opportunité, message) passe par `src/roll-sources/` : une
+- **Le socle** se lit par `src/ces.ts` (`ces()`, `onCes`), jamais en direct. Ses annonces `rule` et `turn` n'arrivent que
+  chez le MJ actif. Aucune table d'état ou de posture ici, aucune fin d'état, aucune greffe de fiche ; un réglage dit
+  « afficher cette carte », jamais « appliquer cette règle ».
+- Ce qui change un **jet** (avantage, désavantage, seuil, bonus, pénalité, message) passe par `src/roll-sources/` : une
   fonction y apporte ses sources (`addRollProvider`) et les montre sur la carte (`showSources`) ; elles s'y combinent
-  en un seul point. De même, `src/focus-cost.ts` pour les coûts en focus. Les états d'un acteur se lisent par
-  `src/features/conditions/state.ts`.
+  en un seul point. Celles du socle y entrent par `ces.ts`, une par une, avant combinaison : ne pas prendre son total. De
+  même, `src/focus-cost.ts` pour les coûts, ceux du socle par `src/ces-costs.ts`.
+- Une cible Braced parmi d'autres pénalise toute l'attaque (décision de l'humain, #137) : `ces.ts` compte cette entrée
+  que le socle laisse de côté, et la carte donne le premier dé.
+- Les cartes des règles sont dans `src/features/rule-cards/` ; envoi, boutons et suivi communs dans `src/cards.ts`.
 - Les autres modules passent par `src/api.ts` (`game.modules.get(…).api`) et le hook
   `cosmere-advanced-cards.collectRollSources` : noms publics, décrits dans le README, à ne pas changer sans l'humain.
 - Une méthode ou un accesseur de Foundry ou du système s'enrobe par `src/wrap.ts` (libWrapper s'il est installé).
@@ -90,11 +101,14 @@ joueur.
   déclare par `knownErrors.push('…')`, avec la raison.
 - `bench-module/` (`cac-banc`, toujours actif) : attente du repos (`repos.mjs`, copie du kit, vérifiée par
   `tests/kit.test.ts`) et remise à zéro. `test-module/` (`cac-essai`) : un autre module, vu de notre API.
-- **Advanced Encounters** : l'instance a l'amont. `encounters.ts` télécharge la dernière release du fork
+- **Advanced Encounters** : l'instance a l'amont. `release-modules.ts` télécharge la dernière release du fork
   `Duncan-Idaho/cosmere-advanced-encounters` dans `.cache/` (somme SHA-256 vérifiée contre celle de GitHub), la lie à sa
   place, et la mise en place échoue si ce n'est pas elle qui est dans l'instance. `E2E_ENCOUNTERS_MODULE=<dossier>` essaie
   un fork construit ; `E2E_ENCOUNTERS_MODULE=upstream` joue avec l'amont, sans l'API des actions réservées : les essais qui
   la demandent sont sautés ou réduits au rappel (#96). Rejouer les deux quand on touche à cette API.
+- **Le socle** : même chemin, toujours actif ; `E2E_SYSTEM_MODULE=<dossier>` essaie un socle construit. Le monde d'essai part de
+  toutes ses règles en manuel ; un essai choisit l'auto par `setAutomation` (`rules.ts`), et attend la file du socle par
+  `rulesSettled`. `alone.spec.ts` démarre le module et le socle sans `cac-banc`.
 - `E2E_LIBWRAPPER=1` active libWrapper dans tout le banc : rejouer avec et sans quand on touche à un enrobage.
 - `E2E_GENERATION=14` : Foundry 14, système porté. À rejouer avec le banc V13 avant une release. Différences rencontrées :
   monde en pause à l'ouverture, saisie du chat en `<prose-mirror>`, jetons déplacés par WASD (les flèches ne bougent que la
@@ -104,7 +118,7 @@ joueur.
 ### Remise à zéro et attentes
 
 - Un essai ne restaure rien lui-même. Après chacun, `bench-module/bench.js` rend aux personnages, aux jetons et aux réglages
-  du module l'état relevé à la fin de la mise en place, supprime ce qui a été ajouté, et remet dans chaque page les dés, les
+  du module et du socle l'état relevé à la fin de la mise en place, supprime ce qui a été ajouté, et remet dans chaque page les dés, les
   cibles, la sélection, la vue et la barre latérale ; le kit ferme fenêtres et combats. Ce qui sort de là (un utilisateur
   créé, une autre session) se défait dans l'essai, par `finally`.
 - **Jamais d'attente fixe** : une assertion qui réessaie, ou, pour vérifier que « rien ne se passe »,

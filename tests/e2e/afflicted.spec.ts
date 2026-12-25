@@ -179,7 +179,7 @@ test('type absent : demandé, *vital* proposé ; annuler ne pose rien', async ({
     text: 'The target becomes Afflicted [ [[/r 1d8]] ].',
   });
   await aim(gm.page, [WORLD.adversary]);
-  const dialog = gm.page.locator('.application.dialog:has(.cac-valued-condition)');
+  const dialog = gm.page.locator('.application.dialog:has(.cac-ask-afflicted)');
 
   await buttons(gm.page, id).click();
   await expect(dialog.locator('select[name="damageType"]')).toHaveValue('vital');

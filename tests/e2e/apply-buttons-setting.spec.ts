@@ -3,7 +3,7 @@
 import { expect, test } from './fixtures';
 import { reload } from './foundry';
 import { openChat, openSidebarTab, target, tokenPoint, useFromSheet } from './gestures';
-import { MODULE_ID, WORLD } from './world';
+import { SYSTEM, WORLD } from './world';
 
 const RANK = 2;
 
@@ -30,10 +30,10 @@ test('réglages enregistrés : soin et focus visent les jetons ciblés', async (
   );
   await player.page.evaluate(
     async ({ pack, name }) => {
-      const document = await game.packs.get(pack).getDocument('cacTreatMedicine');
+      const document = await game.packs.get(pack).getDocument('cesTreatMedicine');
       await game.actors.getName(name).createEmbeddedDocuments('Item', [document.toObject()]);
     },
-    { pack: `${MODULE_ID}.actions`, name: WORLD.character },
+    { pack: `${SYSTEM}.actions`, name: WORLD.character },
   );
 
   try {

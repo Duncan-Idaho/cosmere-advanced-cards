@@ -102,7 +102,7 @@ button.cac-reroll-plot:focus-visible {
 }
 
 /* Raison du coût réduit, dans la fenêtre de consommation du système. */
-.cac-vigilant-note {
+.cac-cost-note {
   margin: 0 0 0.5rem;
   font-style: italic;
 }
@@ -146,4 +146,15 @@ button.cac-determined {
   margin: 0.25rem 0;
   font-style: italic;
   font-size: var(--font-size-12);
+}
+
+/* Cartes des règles de Cosmere Enhanced System. */
+.cac-rule-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.cac-rule-card p {
+  margin: 0;
 }

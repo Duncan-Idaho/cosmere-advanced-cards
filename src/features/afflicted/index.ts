@@ -1,7 +1,8 @@
 /** Bouton *Afflicted* sur la carte du pouvoir qui le pose (#126). Rien ne se pose sans clic. */
 import { MODULE_ID } from '../../constants';
-import { listen } from './apply';
-import { addAfflictButtons, powerOf, type AfflictingMessage } from './card';
+import { addAfflictButtons, type AfflictingMessage } from './card';
+
+export { coversUse } from './card';
 
 const SETTING = 'afflictedButton';
 
@@ -42,15 +43,6 @@ export function register(): void {
   on('updateActor', (_actor: never, changes: { system?: { resources?: { foc?: unknown } } }) => {
     if (isActive() && changes.system?.resources?.foc) refresh();
   });
-  Hooks.once('ready', () =>
-    listen((messageId) => {
-      const { messages } = game as unknown as {
-        messages: { get(id: string): AfflictingMessage | undefined };
-      };
-      const message = messages.get(messageId);
-      return message && isActive() ? (powerOf(message)?.caster ?? null) : null;
-    }),
-  );
 }
 
 export function isActive(): boolean {

@@ -5,6 +5,7 @@ import type { Page } from '@playwright/test';
 import { expect, moduleErrors, test } from './fixtures';
 import { settled } from './foundry';
 import { openSheet, openSidebarTab } from './gestures';
+import { setAutomation } from './rules';
 import { connecter, quitter } from './kit/foundry.mjs';
 import { MODULE_ID, WORLD } from './world';
 
@@ -146,6 +147,7 @@ test('talents à la forme du Handbook : l’action sans modalité fait prendre l
   gm,
   player,
 }) => {
+  await setAutomation(gm.page, 'auto');
   await prepare(gm.page);
   await likeHandbook(gm.page);
 
@@ -173,6 +175,7 @@ test('fin du combat : la posture s’arrête une seule fois avec deux MJ', async
     SECOND_GM,
   );
   try {
+    await setAutomation(gm.page, 'auto');
     await prepare(gm.page);
 
     await takeStance(player.page, 'Flamestance');
@@ -188,8 +191,8 @@ test('fin du combat : la posture s’arrête une seule fois avec deux MJ', async
     for (const page of [gm.page, second.page, player.page]) calls.push(...(await setModes(page)));
     expect(calls).toEqual([['stance', 'end-stance']]);
 
-    // Réglage coupé : la posture reste après le combat.
-    await gm.page.evaluate((id) => game.settings.set(id, 'stancesEndWithCombat', false), MODULE_ID);
+    // Règle du socle en manuel : la posture reste après le combat.
+    await setAutomation(gm.page, 'manual');
     await takeStance(player.page, 'Flamestance');
     await expect.poll(() => mode(gm.page)).toBe('flamestance');
     await fight(gm.page);

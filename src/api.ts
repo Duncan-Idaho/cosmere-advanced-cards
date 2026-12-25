@@ -3,7 +3,6 @@
  * `init` de ce module. Les noms sont publics : les changer casse ces modules. Décrit dans le README.
  */
 import { MODULE_ID } from './constants';
-import { currentStance, type Stance, type StanceActor } from './features/stances/stance';
 import { addCostRule, type CostRule } from './focus-cost';
 import { addRollProvider, type RollProvider } from './roll-sources';
 
@@ -15,8 +14,6 @@ export interface CardsApi {
   addRollSource(id: string, provider: RollProvider): void;
   /** Change un coût avant la fenêtre de consommation ; le même `id` remplace. `last` : après les autres. */
   addCostRule(id: string, rule: CostRule, options?: { last?: boolean }): void;
-  /** La posture active d'un acteur, ou `null`. */
-  currentStance(actor: Pick<StanceActor, 'getMode'>): Stance | null;
 }
 
 function check(id: unknown, callback: unknown): void {
@@ -50,7 +47,6 @@ export const api: CardsApi = Object.freeze({
       options,
     );
   },
-  currentStance,
 } satisfies CardsApi);
 
 /** Au hook `init`. */

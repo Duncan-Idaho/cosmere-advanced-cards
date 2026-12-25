@@ -1,16 +1,15 @@
 // Les modules du banc : ceux qu'un groupe d'essais active en plus, et le contrôle de ce que l'instance contient.
 import type { Page } from '@playwright/test';
 import { attendrePret } from './kit/foundry.mjs';
-import { MODULE_ID } from './world';
+import { ENCOUNTERS, MODULE_ID, SYSTEM } from './world';
 
 export const BENCH = 'cac-banc';
 export const TEST_MODULE = 'cac-essai';
-export const ENCOUNTERS = 'cosmere-advanced-encounters';
 export const HANDBOOK = 'cosmere-rpg-stormlight-handbook';
 const LIB_WRAPPER = 'lib-wrapper';
 
 /** Actifs dans tout le banc. `E2E_LIBWRAPPER=1` : libWrapper porte les enrobages du module. */
-export const ALWAYS = [BENCH, ...(process.env.E2E_LIBWRAPPER ? [LIB_WRAPPER] : [])];
+export const ALWAYS = [BENCH, SYSTEM, ...(process.env.E2E_LIBWRAPPER ? [LIB_WRAPPER] : [])];
 
 /** Les modules en plus de chaque projet Playwright (playwright.config.ts), par l'étiquette de ses essais. */
 export const GROUPS = {
@@ -29,7 +28,12 @@ const active = (page: Page) =>
  * qui diffèrent sont rechargées. La première est celle du MJ.
  */
 export async function setModules(pages: Page[], extra: readonly string[]): Promise<void> {
-  const wanted = [...new Set([MODULE_ID, ...ALWAYS, ...extra])].sort();
+  await activate(pages, [MODULE_ID, ...ALWAYS, ...extra]);
+}
+
+/** Active exactement ces modules. */
+export async function activate(pages: Page[], ids: readonly string[]): Promise<void> {
+  const wanted = [...new Set(ids)].sort();
   const isWanted = async (page: Page) => (await active(page)).sort().join() === wanted.join();
 
   const stale: Page[] = [];

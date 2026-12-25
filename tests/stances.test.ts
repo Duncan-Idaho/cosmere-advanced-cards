@@ -3,27 +3,21 @@ import en from '../lang/en.json';
 import fr from '../lang/fr.json';
 import { features } from '../src/features';
 import * as stances from '../src/features/stances';
+import { enteredStance } from '../src/features/stances/entered';
+import { cesDouble } from './ces-double';
 
 let values: Map<string, unknown>;
 let registered: Map<string, { default: unknown; onChange?: () => void }>;
-let on: Map<string, (...args: unknown[]) => void>;
 let once: Map<string, () => void>;
-let activeGM: { isSelf: boolean } | null;
 let redraw: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   values = new Map();
   registered = new Map();
-  on = new Map();
   once = new Map();
-  activeGM = { isSelf: true };
   redraw = vi.fn();
   vi.stubGlobal('game', {
-    users: {
-      get activeGM() {
-        return activeGM;
-      },
-    },
+    modules: cesDouble().modules,
     settings: {
       register: (namespace: string, key: string, data: { default: unknown }) =>
         registered.set(`${namespace}.${key}`, data),
@@ -32,7 +26,7 @@ beforeEach(() => {
     },
   });
   vi.stubGlobal('Hooks', {
-    on: (name: string, callback: (...args: unknown[]) => void) => on.set(name, callback),
+    on: () => {},
     once: (name: string, callback: () => void) => once.set(name, callback),
   });
   vi.stubGlobal('canvas', { tokens: { placeables: [{ renderFlags: { set: redraw } }] } });
@@ -54,12 +48,13 @@ type Effect = ReturnType<typeof effect>;
 function actorClass() {
   class Base {
     temporary: Effect[] = [];
+    uuid = 'Actor.icon';
     mode: string | undefined;
     effects: Effect[] = [];
     get temporaryEffects() {
       return [...this.temporary];
     }
-    getMode() {
+    get stance() {
       return this.mode;
     }
     allApplicableEffects() {
@@ -76,28 +71,11 @@ function iconActor() {
   return new Actor();
 }
 
-let uuid = 0;
-function combatant(mode?: string) {
-  const actor = {
-    uuid: `Actor.${uuid++}`,
-    getMode: () => mode,
-    setMode: vi.fn(async () => {}),
-    allApplicableEffects: () => [],
-  };
-  return { actor };
-}
-
-const deleteCombat = async (combatants: unknown[]) => {
-  on.get('deleteCombat')!({ combatants });
-  await new Promise((resolve) => setTimeout(resolve));
-};
-
 describe('postures', () => {
   it('inscrit ses réglages de monde, activés par défaut, traduits', () => {
     expect(features.stances).toBe(stances);
     expect([...registered.keys()]).toEqual([
       'cosmere-advanced-cards.stances',
-      'cosmere-advanced-cards.stancesEndWithCombat',
       'cosmere-advanced-cards.stancesRolls',
       'cosmere-advanced-cards.stancesVigilant',
       'cosmere-advanced-cards.stancesPositions',
@@ -113,52 +91,28 @@ describe('postures', () => {
     }
   });
 
-  it('lit la posture courante du système', () => {
-    const read = (mode?: string) => stances.currentStance({ getMode: () => mode });
-    for (const stance of stances.STANCES) expect(read(stance)).toBe(stance);
-    expect(read('end-stance')).toBeNull();
-    expect(read(undefined)).toBeNull();
-  });
+  describe('posture qu’un usage fait prendre', () => {
+    const talentOf = (id: string, modality: string | null = 'stance') => ({
+      type: 'talent',
+      system: { id, modality },
+    });
+    const use = (id: string, modality: string | null, parent: object | null = null) =>
+      enteredStance({ type: 'action', system: { id, modality }, parent });
 
-  describe('prise de posture avec le Handbook', () => {
-    const use = (
-      { id = 'flame-stance', modality = '' as string | null } = {},
-      talent: object | null = { type: 'talent', system: { id: 'flamestance', modality: 'stance' } },
-    ) => {
-      const { actor } = combatant();
-      on.get('cosmere-rpg.useItem')!({
-        type: 'action',
-        system: { id, modality },
-        parent: talent,
-        actor,
-      });
-      return actor.setMode.mock.calls;
-    };
-
-    it.each(['', null])('prend la posture du talent si l’action n’a pas de modalité (%o)', (m) => {
-      expect(use({ modality: m })).toEqual([['stance', 'flamestance']]);
+    it('l’action qui porte la modalité, sauf End Stance', () => {
+      expect(use('flamestance', 'stance')).toBe('flamestance');
+      expect(use('end-stance', 'stance')).toBeNull();
     });
 
-    it('même identifiant que le talent', () => {
-      const talent = { type: 'talent', system: { id: 'vigilant-stance', modality: 'stance' } };
-      expect(use({ id: 'vigilant-stance' }, talent)).toEqual([['stance', 'vigilant-stance']]);
-    });
-
-    it('laisse faire le système quand l’action porte la modalité', () => {
-      expect(use({ modality: 'stance' })).toEqual([]);
+    it.each(['', null])('l’action d’un talent, sans modalité (%o)', (modality) => {
+      expect(use('flame-stance', modality, talentOf('flamestance'))).toBe('flamestance');
+      expect(use('vigilant-stance', modality, talentOf('vigilant-stance'))).toBe('vigilant-stance');
     });
 
     it('ignore une autre action du talent, un autre talent, une action seule', () => {
-      expect(use({ id: 'some-reaction' })).toEqual([]);
-      expect(use({}, { type: 'talent', system: { id: 'flamestance', modality: null } })).toEqual(
-        [],
-      );
-      expect(use({}, null)).toEqual([]);
-    });
-
-    it('ne fait rien si le réglage est coupé', () => {
-      values.set('stances', false);
-      expect(use()).toEqual([]);
+      expect(use('some-reaction', '', talentOf('flamestance'))).toBeNull();
+      expect(use('flame-stance', '', talentOf('flamestance', null))).toBeNull();
+      expect(use('flame-stance', '')).toBeNull();
     });
   });
 
@@ -223,40 +177,6 @@ describe('postures', () => {
     it('redessine les jetons quand le réglage change', () => {
       registered.get('cosmere-advanced-cards.stances')!.onChange!();
       expect(redraw).toHaveBeenCalledWith({ redrawEffects: true });
-    });
-  });
-
-  describe('fin du combat', () => {
-    it('met fin à la posture des combattants en posture, une fois par acteur', async () => {
-      const inStance = combatant('vinestance');
-      const ended = combatant('end-stance');
-      const none = combatant();
-      await deleteCombat([inStance, inStance, ended, none, { actor: null }]);
-      expect(inStance.actor.setMode.mock.calls).toEqual([['stance', 'end-stance']]);
-      expect(ended.actor.setMode).not.toHaveBeenCalled();
-      expect(none.actor.setMode).not.toHaveBeenCalled();
-    });
-
-    it('l’échec d’un acteur n’empêche pas les suivants', async () => {
-      vi.spyOn(console, 'error').mockImplementation(() => {});
-      const failing = combatant('flamestance');
-      failing.actor.setMode.mockRejectedValue(new Error('refus'));
-      const next = combatant('windstance');
-      await deleteCombat([failing, next]);
-      expect(next.actor.setMode).toHaveBeenCalled();
-      vi.restoreAllMocks();
-    });
-
-    it.each([
-      ['un autre MJ est le MJ actif', () => (activeGM = { isSelf: false })],
-      ['aucun MJ', () => (activeGM = null)],
-      ['fin avec le combat désactivée', () => values.set('stancesEndWithCombat', false)],
-      ['postures désactivées', () => values.set('stances', false)],
-    ])('ne fait rien : %s', async (_, arrange) => {
-      arrange();
-      const inStance = combatant('flamestance');
-      await deleteCombat([inStance]);
-      expect(inStance.actor.setMode).not.toHaveBeenCalled();
     });
   });
 });

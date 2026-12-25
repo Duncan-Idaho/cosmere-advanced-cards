@@ -1,138 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  flurry,
-  inReach,
-  placeOf,
-  stoneGuards,
-  type Piece,
-} from '../src/features/stances/position-rules';
 import { registerPositions, remind, warnStone } from '../src/features/stances/positions';
+import { cesDouble, type CesDouble } from './ces-double';
 
 let next = 0;
-const piece = (x: number, y: number, extra: Partial<Piece> = {}): Piece => ({
-  id: `p${next++}`,
-  disposition: -1,
-  x,
-  y,
-  z: 0,
-  width: 1,
-  height: 1,
-  reach: 1,
-  stance: null,
-  ...extra,
-});
-const friend = (x: number, y: number, extra: Partial<Piece> = {}) =>
-  piece(x, y, { disposition: 1, ...extra });
-
-describe('portée', () => {
-  const self = friend(5, 5);
-
-  it.each([
-    ['voisin', piece(6, 5), true],
-    ['en diagonale', piece(6, 6), true],
-    ['à une case vide', piece(7, 5), false],
-    ['au-dessus d’une case', piece(6, 5, { z: 1 }), true],
-    ['au-dessus de deux cases', piece(6, 5, { z: 2 }), false],
-    ['grand jeton touchant', piece(3, 4, { width: 2, height: 2 }), true],
-  ])('%s', (_, other, expected) => {
-    expect(inReach(self, other)).toBe(expected);
-  });
-
-  it('une arme à allonge porte une case de plus', () => {
-    expect(inReach(friend(5, 5, { reach: 2 }), piece(7, 5))).toBe(true);
-    expect(inReach(friend(5, 5, { reach: 2 }), piece(8, 5))).toBe(false);
-  });
-});
-
-describe('mesure', () => {
-  const grid = { size: 100, distance: 5 };
-  const at = { x: 600, y: 600, elevation: 0, width: 1, height: 1 };
-
-  it('lit la position d’arrivée d’un jeton en cours d’animation (#114)', () => {
-    const moving = { ...at, x: 1130.5, y: 870.2, _source: at };
-    expect(placeOf(moving, grid)).toEqual({ x: 6, y: 6, z: 0, width: 1, height: 1 });
-  });
-});
-
-describe('diagonale', () => {
-  const self = (stance: string) => friend(5, 5, { stance });
-
-  it('Flame : un ennemi en diagonale compte, pas à deux cases ; un allié en diagonale l’empêche', () => {
-    const enemy = piece(6, 6);
-    expect(flurry(self('flamestance'), [enemy])).toBe('flamestance');
-    expect(flurry(self('flamestance'), [piece(7, 7)])).toBeNull();
-    expect(flurry(self('flamestance'), [enemy, friend(4, 4)])).toBeNull();
-    expect(flurry(self('flamestance'), [enemy, friend(7, 7)])).toBeNull();
-  });
-
-  it('Wind et Stone comptent la diagonale comme la face', () => {
-    expect(flurry(self('windstance'), [piece(6, 6), piece(4, 4)])).toBe('windstance');
-    const guard = self('stonestance');
-    const attacker = piece(6, 6);
-    expect(stoneGuards(attacker, [friend(7, 7)], [guard])).toHaveLength(1);
-  });
-});
-
-describe('Flame', () => {
-  const self = friend(5, 5, { stance: 'flamestance' });
-  const enemy = piece(6, 5);
-
-  it('un seul ennemi, aucun allié autour : rappel', () => {
-    expect(flurry(self, [enemy, friend(9, 9), piece(12, 5)])).toBe('flamestance');
-  });
-
-  it('aucun ou deux ennemis : rien', () => {
-    expect(flurry(self, [])).toBeNull();
-    expect(flurry(self, [enemy, piece(4, 5)])).toBeNull();
-  });
-
-  it('un allié à portée du personnage ou de l’ennemi : rien', () => {
-    expect(flurry(self, [enemy, friend(4, 5)])).toBeNull();
-    expect(flurry(self, [enemy, friend(7, 5)])).toBeNull();
-  });
-
-  it('les neutres ne sont ni ennemis ni alliés', () => {
-    expect(flurry(self, [enemy, piece(4, 5, { disposition: 0 })])).toBe('flamestance');
-  });
-});
-
-describe('Wind', () => {
-  const self = friend(5, 5, { stance: 'windstance' });
-
-  it('au moins deux ennemis à portée', () => {
-    expect(flurry(self, [piece(6, 5)])).toBeNull();
-    expect(flurry(self, [piece(6, 5), piece(4, 5), friend(5, 6)])).toBe('windstance');
-  });
-
-  it('les autres postures ne rappellent rien', () => {
-    const enemies = [piece(6, 5), piece(4, 5)];
-    expect(flurry(friend(5, 5, { stance: 'ironstance' }), enemies)).toBeNull();
-    expect(flurry(friend(5, 5), enemies)).toBeNull();
-  });
-});
-
-describe('Stone', () => {
-  const guard = friend(5, 5, { stance: 'stonestance' });
-  const attacker = piece(6, 5);
-  const ally = friend(7, 5);
-
-  it('un ennemi à portée attaque un allié', () => {
-    expect(stoneGuards(attacker, [ally], [guard, attacker, ally])).toEqual([
-      { guard, victims: [ally] },
-    ]);
-  });
-
-  it('rien si le gardien est la seule cible, ou l’allié lui-même en Stonestance', () => {
-    const other = friend(7, 6, { stance: 'stonestance' });
-    expect(stoneGuards(attacker, [guard], [guard, attacker])).toEqual([]);
-    expect(stoneGuards(attacker, [other], [guard, attacker, other])).toEqual([]);
-  });
-
-  it('rien si l’attaquant est hors de portée ou du même camp', () => {
-    expect(stoneGuards(piece(8, 5), [ally], [guard])).toEqual([]);
-    expect(stoneGuards(friend(6, 5), [ally], [guard])).toEqual([]);
-  });
-});
 
 describe('messages', () => {
   let values: Map<string, unknown>;
@@ -142,31 +12,29 @@ describe('messages', () => {
   let combat: { id: string; active: boolean; started: boolean; round: number };
   let damage: { formula: string; type: string } | undefined;
   let activeGM: boolean;
+  let ces: CesDouble;
 
   const token = (
     id: string,
     column: number,
     disposition: number,
     stance?: string,
-    { hidden = false, statuses = [] as string[] } = {},
+    { hidden = false, statuses = [] as string[], row = 5, reach = 5 } = {},
   ) => ({
     id,
+    uuid: `Token.${id}`,
     name: id,
     actorId: `actor-${id}`,
-    x: column * 100,
-    y: 500,
-    width: 1,
-    height: 1,
-    elevation: 0,
+    x: column,
+    y: row,
     disposition,
     hidden,
     actor: {
       uuid: `Actor.${id}`,
       name: id,
       statuses: new Set(statuses),
-      items: [],
-      getMode: () => stance,
-      setMode: async () => {},
+      stance,
+      reach,
       allApplicableEffects: () => [],
       testUserPermission: (user: { id: string }) => user.id === 'owner',
     },
@@ -174,7 +42,6 @@ describe('messages', () => {
 
   const scene = {
     id: 'scene',
-    grid: { size: 100, distance: 5 },
     get tokens() {
       return tokens;
     },
@@ -187,7 +54,9 @@ describe('messages', () => {
     combat = { id: `combat${next++}`, active: true, started: true, round: 1 };
     damage = { formula: '1d6', type: 'keen' };
     activeGM = true;
+    ces = cesDouble();
     vi.stubGlobal('game', {
+      modules: ces.modules,
       settings: {
         register: () => {},
         get: (_: string, key: string) => values.get(key) ?? true,
@@ -220,13 +89,18 @@ describe('messages', () => {
     vi.stubGlobal('fromUuidSync', () => ({ system: { damage } }));
   });
 
+  function place(placed: typeof tokens) {
+    tokens = placed;
+    for (const one of placed) ces.tokens.set(one.uuid, one);
+  }
+
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
   it('rappelle une fois par round, au MJ et au propriétaire', async () => {
-    tokens = [token('hero', 5, 1, 'flamestance'), token('foe', 6, -1)];
+    place([token('hero', 5, 1, 'flamestance'), token('foe', 6, -1)]);
     await remind();
     await remind();
     expect(created).toHaveLength(1);
@@ -238,19 +112,50 @@ describe('messages', () => {
   });
 
   it('ignore les ennemis cachés ou morts', async () => {
-    tokens = [
+    place([
       token('hero', 5, 1, 'windstance'),
       token('foe', 6, -1),
       token('hidden', 4, -1, undefined, { hidden: true }),
       token('dead', 4, -1, undefined, { statuses: ['dead'] }),
-    ];
+    ]);
     await remind();
     expect(created).toEqual([]);
   });
 
+  const enemies = () =>
+    (
+      created[0]!.flags as {
+        'cosmere-advanced-cards': { flurry: { enemies: { id: string }[] } };
+      }
+    )['cosmere-advanced-cards'].flurry.enemies.map(({ id }) => id);
+
+  it('Flame : un allié au contact du personnage ou de l’ennemi l’empêche ; un neutre non', async () => {
+    const hero = token('hero', 5, 1, 'flamestance');
+    const foe = token('foe', 6, -1);
+    for (const ally of [token('ally', 4, 1), token('ally', 7, 1, undefined, { row: 6 })]) {
+      place([hero, foe, ally]);
+      await remind();
+    }
+    expect(created).toEqual([]);
+    place([hero, foe, token('ally', 9, 1), token('neutral', 4, 0)]);
+    await remind();
+    expect(created).toHaveLength(1);
+    expect(enemies()).toEqual(['foe']);
+  });
+
+  it('Wind : deux ennemis à portée, diagonale et allonge comprises', async () => {
+    const foes = [token('near', 6, -1, undefined, { row: 6 }), token('far', 3, -1)];
+    place([token('hero', 5, 1, 'windstance'), ...foes]);
+    await remind();
+    expect(created).toEqual([]);
+    place([token('hero', 5, 1, 'windstance', { reach: 10 }), ...foes]);
+    await remind();
+    expect(enemies()).toEqual(['near', 'far']);
+  });
+
   it('les écoutes groupent les mouvements ; rien hors du MJ actif ou réglage coupé', async () => {
     vi.useFakeTimers();
-    tokens = [token('hero', 5, 1, 'flamestance'), token('foe', 6, -1)];
+    place([token('hero', 5, 1, 'flamestance'), token('foe', 6, -1)]);
     registerPositions(() => true);
     activeGM = false;
     hooks.get('updateToken')!();
@@ -279,15 +184,28 @@ describe('messages', () => {
   });
 
   it('Stone : message au MJ et à l’attaquant', async () => {
-    tokens = [token('guard', 5, 1, 'stonestance'), token('foe', 6, -1), token('ally', 7, 1)];
+    place([token('guard', 5, 1, 'stonestance'), token('foe', 6, -1), token('ally', 7, 1)]);
     await warnStone(card(['Actor.ally']));
     expect(created).toHaveLength(1);
     expect(created[0]!.whisper).toEqual(['gm', 'other']);
     expect(created[0]!.content).toContain('"allies":"ally"');
   });
 
+  it('Stone : ni pour le gardien visé, ni pour un allié en Stonestance, ni hors de portée', async () => {
+    place([
+      token('guard', 5, 1, 'stonestance'),
+      token('foe', 6, -1),
+      token('ally', 7, 1, 'stonestance'),
+    ]);
+    await warnStone(card(['Actor.guard']));
+    await warnStone(card(['Actor.ally']));
+    place([token('guard', 3, 1, 'stonestance'), token('foe', 6, -1), token('ally', 7, 1)]);
+    await warnStone(card(['Actor.ally']));
+    expect(created).toEqual([]);
+  });
+
   it('Stone : ni pour un soin, ni sans jet, ni sans dégâts', async () => {
-    tokens = [token('guard', 5, 1, 'stonestance'), token('foe', 6, -1), token('ally', 7, 1)];
+    place([token('guard', 5, 1, 'stonestance'), token('foe', 6, -1), token('ally', 7, 1)]);
     await warnStone(card(['Actor.ally'], []));
     damage = { formula: '1d6', type: 'heal' };
     await warnStone(card(['Actor.ally']));

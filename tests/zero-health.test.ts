@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../lang/en.json';
 import { wrapCardRendering } from '../src/card-rendering';
 import * as zeroHealth from '../src/features/zero-health';
+import { cesDouble, type CesDouble } from './ces-double';
 
 const MODULE = 'cosmere-advanced-cards';
 
@@ -67,6 +68,7 @@ let messages: ReturnType<typeof toMessage>[];
 let updateMessage: ReturnType<typeof vi.fn>;
 let veto: boolean;
 let user: { id: string; isGM: boolean };
+let ces: CesDouble;
 let combats: { combatants: CombatantStub[] }[];
 
 interface CombatantStub {
@@ -106,6 +108,14 @@ beforeEach(() => {
   actor = new ActorStub();
   user = { id: 'me', isGM: false };
   combats = [];
+  ces = cesDouble();
+  // Comme la règle du socle : ce qui manque, sauf immunité.
+  ces.api.rules.run.mockImplementation(async () => {
+    for (const status of ['unconscious', 'prone']) {
+      if (!actor.system.immunities.condition[status]) actor.statuses.add(status);
+    }
+    return {};
+  });
   created = [];
   messages = [];
   updateMessage = vi.fn();
@@ -124,7 +134,10 @@ beforeEach(() => {
     settings: { register: vi.fn(), get: () => enabled },
     i18n: { localize: translate, format: translate },
     user,
-    users: [{ id: 'me' }, { id: 'gm', isGM: true }, { id: 'other' }],
+    modules: ces.modules,
+    users: Object.assign([{ id: 'me' }, { id: 'gm', isGM: true }, { id: 'other' }], {
+      activeGM: { id: 'gm' } as object | null,
+    }),
     messages: { contents: messages, get: (id: string) => messages.find((m) => m.id === id) },
     combats,
   });
@@ -142,7 +155,9 @@ beforeEach(() => {
   zeroHealth.register();
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // Les cartes à redessiner attendent une minuterie.
+  await new Promise((resolve) => setTimeout(resolve, 110));
   vi.unstubAllGlobals();
 });
 
@@ -220,10 +235,11 @@ describe('boutons', () => {
 
   it('pose Unconscious et Prone', async () => {
     await click(render(), 'unconscious');
-    expect(actor.toggleStatusEffect.mock.calls).toEqual([
-      ['unconscious', { active: true }],
-      ['prone', { active: true }],
-    ]);
+    expect(ces.api.rules.run).toHaveBeenCalledExactlyOnceWith({
+      rule: 'health.zero',
+      actor: 'Actor.pj',
+      data: {},
+    });
     const card = render();
     expect(button(card, 'unconscious')!.disabled).toBe(true);
     expect(card.textContent).toContain('Already Unconscious.');
@@ -237,9 +253,17 @@ describe('boutons', () => {
     const card = render();
     expect(card.textContent).toContain('Immune to Unconscious.');
     expect(button(card, 'unconscious')!.disabled).toBe(true);
-    actor.statuses.clear();
-    await click(render(), 'unconscious');
-    expect(actor.toggleStatusEffect.mock.calls).toEqual([['prone', { active: true }]]);
+  });
+
+  it('sans MJ actif, le dit et garde le bouton', async () => {
+    (game.users as unknown as { activeGM: null }).activeGM = null;
+    const warn = vi.fn();
+    vi.stubGlobal('ui', { notifications: { warn } });
+    const card = render();
+    await click(card, 'unconscious');
+    expect(warn).toHaveBeenCalled();
+    expect(ces.api.rules.run).not.toHaveBeenCalled();
+    expect(button(card, 'unconscious')!.disabled).toBe(false);
   });
 
   it('ne lance la blessure qu’une fois par carte, même depuis un second affichage', async () => {
@@ -254,8 +278,9 @@ describe('boutons', () => {
 
   describe('jet de blessure de Shardblade', () => {
     const withHandbook = () => {
-      (game as unknown as { modules: Map<string, unknown> }).modules = new Map([
+      (game as unknown as { modules: Map<string, unknown> }).modules = new Map<string, unknown>([
         ['cosmere-rpg-stormlight-handbook', { active: true }],
+        ['cosmere-enhanced-system', { api: ces.api }],
       ]);
     };
 
@@ -316,7 +341,7 @@ describe('boutons', () => {
     await actor.setHealth(3);
     await click(stale, 'unconscious');
     await click(stale, 'injury');
-    expect(actor.toggleStatusEffect).not.toHaveBeenCalled();
+    expect(ces.api.rules.run).not.toHaveBeenCalled();
     expect(actor.rollInjury).not.toHaveBeenCalled();
   });
 
@@ -349,80 +374,11 @@ describe('boutons', () => {
   });
 });
 
-describe('retour au-dessus de 0', () => {
-  beforeEach(async () => {
-    await actor.setHealth(0);
-    actor.statuses.add('unconscious').add('prone');
-  });
-
-  it('propose de retirer Unconscious, et lui seul, aux propriétaires', async () => {
-    await actor.setHealth(3);
-    await actor.setHealth(5);
-    expect(created).toHaveLength(2);
-    expect(created[1]!.whisper).toEqual(['me', 'gm']);
-    expect(render(1).textContent).toContain('Kal <b> is back above 0 health.');
-    await click(render(1), 'wake');
-    expect([...actor.statuses]).toEqual(['prone']);
-  });
-
-  it('ne propose rien sans Unconscious, chez un autre client ou réglage désactivé', async () => {
-    await actor.setHealth(3, 'other');
-    actor.system.resources.hea.value = 0;
-    enabled = false;
-    await actor.setHealth(3);
-    enabled = true;
-    actor.system.resources.hea.value = 0;
-    actor.statuses.delete('unconscious');
-    await actor.setHealth(3);
-    expect(created).toHaveLength(1);
-  });
-
-  it('ne sert qu’une fois, même si l’état est reposé', async () => {
-    await actor.setHealth(3);
-    const stale = render(1);
-    await click(render(1), 'wake');
-    actor.statuses.add('unconscious');
-    expect(button(render(1), 'wake')!.disabled).toBe(true);
-    expect(button(render(1), 'wake')!.textContent).toContain('Unconscious removed');
-    await click(stale, 'wake');
-    expect(actor.toggleStatusEffect).toHaveBeenCalledTimes(1);
-  });
-
-  it('reste possible si le retrait échoue', async () => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-    await actor.setHealth(3);
-    actor.toggleStatusEffect.mockRejectedValueOnce(new Error('refus'));
-    await click(render(1), 'wake');
-    expect(button(render(1), 'wake')!.disabled).toBe(false);
-    log.mockRestore();
-  });
-
-  it('est désactivée à 0 et après une chute plus récente', async () => {
-    await actor.setHealth(3);
-    await actor.setHealth(0);
-    expect(button(render(1), 'wake')!.disabled).toBe(true);
-    await actor.setHealth(3);
-    expect(button(render(1), 'wake')!.disabled).toBe(true);
-    expect(button(render(3), 'wake')!.disabled).toBe(false);
-  });
-
-  it('est redessinée avec les autres', async () => {
-    await actor.setHealth(3);
-    updateMessage.mockClear();
-    fire('deleteActiveEffect', {});
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    expect(updateMessage).toHaveBeenCalledWith(messages[1]);
-  });
-
-  it('reste au MJ pour un PNJ, même soigné par un joueur', async () => {
-    actor.type = 'adversary';
-    await actor.setHealth(3);
-    expect(created[1]!.whisper).toEqual(['gm']);
-    expect(created[1]!.flags[MODULE]!.gmOnly).toBe(true);
-    expect(render(1).style.display).toBe('none');
-    user.isGM = true;
-    expect(button(render(1), 'wake')).not.toBeNull();
-  });
+it('retour au-dessus de 0 : sa carte vient de la règle du socle', async () => {
+  await actor.setHealth(0);
+  actor.statuses.add('unconscious');
+  await actor.setHealth(3);
+  expect(created).toHaveLength(1);
 });
 
 describe('PNJ', () => {
@@ -535,8 +491,17 @@ describe('PNJ', () => {
     expect(own).toHaveBeenCalledWith(restricted);
   });
 
-  it('garde au MJ le jet d’effet d’une blessure restreinte', () => {
-    const update = preCreate({}, { [MODULE]: { injuryEffect: { source: 'msg0' } } });
-    expect(update).toHaveBeenCalledWith(restricted);
+  it('garde au MJ l’effet que le socle tire pour une blessure restreinte', () => {
+    const table = { core: { RollTable: 'VZKozajxpYEmjeL5' } };
+    const create = (whisper: string[], flags: object = table) => {
+      const message = { speaker: {}, flags, whisper, updateSource: vi.fn() };
+      fire('preCreateChatMessage', message);
+      return message.updateSource;
+    };
+    expect(create(['gm'])).toHaveBeenCalledWith(restricted);
+    // La blessure d'un personnage, visible de son joueur ou de tous, et une autre table.
+    expect(create(['gm', 'me'])).not.toHaveBeenCalled();
+    expect(create([])).not.toHaveBeenCalled();
+    expect(create(['gm'], { core: { RollTable: 'autre' } })).not.toHaveBeenCalled();
   });
 });

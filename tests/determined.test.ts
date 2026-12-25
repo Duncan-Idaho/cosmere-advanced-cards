@@ -6,6 +6,7 @@ import fr from '../lang/fr.json';
 import * as conditions from '../src/features/conditions';
 import * as focusButtons from '../src/features/focus-buttons';
 import { registerRollSources } from '../src/roll-sources';
+import { cesDouble, type CesDouble } from './ces-double';
 import { fakeRoll, type Roll } from './roll-doubles';
 
 const FLAG = 'cosmere-advanced-cards.determined';
@@ -21,47 +22,41 @@ let interact: ReturnType<typeof vi.fn>;
 const format = (key: string, data: Record<string, string> = {}) =>
   key === 'COSMERE.Status.Determined'
     ? 'Determined'
-    : (en as Record<string, string>)[key]!.replace(/\{(\w+)\}/g, (_, name: string) => data[name]!);
+    : ((en as Record<string, string>)[key] ?? key).replace(
+        /\{(\w+)\}/g,
+        (_, name: string) => data[name]!,
+      );
 
-/** Un acteur et ses effets ; `item` : l'état vient d'un objet, que le système ne sait pas retirer. */
-function fakeActor({ determined = true, item = false, isOwner = true } = {}) {
-  const self = {
-    uuid: 'Actor.a',
-    isOwner,
-    statuses: new Set(determined ? ['determined'] : []),
-    appliedEffects: [] as {
-      statuses: Set<string>;
-      parent: unknown;
-      delete: ReturnType<typeof vi.fn>;
-      update: ReturnType<typeof vi.fn>;
-    }[],
-    toggleStatusEffect: vi.fn(async () => {
-      if (!item) self.statuses.delete('determined');
-    }),
-    items: [],
-    getMode: () => undefined,
-  };
-  if (item) {
-    self.appliedEffects.push({
-      statuses: new Set(['determined']),
-      parent: {},
-      delete: vi.fn(),
-      update: vi.fn(async () => void self.statuses.delete('determined')),
-    });
-  }
-  return self;
-}
+let ces: CesDouble;
+let update: ReturnType<typeof vi.fn>;
+
+const fakeActor = ({ determined = true, isOwner = true } = {}) => ({
+  uuid: 'Actor.a',
+  isOwner,
+  statuses: new Set(determined ? ['determined'] : []),
+});
+
+/** L'effet qui porte l'état ; `removable` faux : il est dans un objet, que le socle laisse. */
+const carried = (removable: boolean) =>
+  ces.api.states.get.mockReturnValue({
+    instances: [{ active: true, removable, effect: 'Effect.d' }],
+  });
 
 beforeEach(() => {
   values = new Map();
   registered = new Map();
   hooks = new Map();
   actor = fakeActor();
+  ces = cesDouble();
+  update = vi.fn(async () => {});
+  carried(true);
+  ces.api.states.remove.mockImplementation(async () => actor.statuses.delete('determined'));
   user = { isGM: false, targets: new Set() };
   warn = vi.fn();
   interact = vi.fn(() => true);
   vi.stubGlobal('game', {
     user,
+    modules: ces.modules,
     i18n: { format, localize: format },
     settings: {
       register: (namespace: string, key: string, data: { default: unknown }) =>
@@ -76,7 +71,7 @@ beforeEach(() => {
     call: interact,
   });
   vi.stubGlobal('ChatMessage', { getSpeakerActor: () => actor });
-  vi.stubGlobal('fromUuid', async () => actor);
+  vi.stubGlobal('fromUuid', async (uuid: string) => (uuid === 'Effect.d' ? { update } : actor));
   vi.stubGlobal('ui', { notifications: { warn } });
   conditions.register();
   focusButtons.register();
@@ -156,7 +151,7 @@ describe('bouton de Determined', () => {
     const before = render(message);
     expect(focus(before)).toEqual([]);
     await click(before);
-    expect(actor.toggleStatusEffect).toHaveBeenCalledWith('determined', { active: false });
+    expect(ces.api.states.remove).toHaveBeenCalledWith(actor, 'Effect.d', expect.anything());
     expect(message.flags.get(FLAG)).toBe(true);
 
     const after = render(message);
@@ -197,10 +192,11 @@ describe('bouton de Determined', () => {
   });
 
   it('état porté par un objet : son effet est désactivé', async () => {
-    actor = fakeActor({ item: true });
+    carried(false);
     const message = fakeMessage(skillRoll());
     await click(render(message));
-    expect(actor.appliedEffects[0]!.update).toHaveBeenCalledWith({ disabled: true });
+    expect(update).toHaveBeenCalledWith({ disabled: true });
+    expect(ces.api.states.remove).not.toHaveBeenCalled();
     expect(message.flags.get(FLAG)).toBe(true);
   });
 
@@ -210,7 +206,7 @@ describe('bouton de Determined', () => {
     await click(render(message));
     actor.isOwner = false;
     await click(render(message));
-    expect(actor.toggleStatusEffect).not.toHaveBeenCalled();
+    expect(ces.api.states.remove).not.toHaveBeenCalled();
     expect(message.setFlag).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledOnce();
   });

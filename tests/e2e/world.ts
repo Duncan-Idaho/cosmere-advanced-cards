@@ -1,5 +1,8 @@
 // Le monde d'essai : les noms par lesquels le peuplement et les essais retrouvent les documents.
 export const MODULE_ID = 'cosmere-advanced-cards';
+/** Cosmere Enhanced System, le socle que notre module exige. */
+export const SYSTEM = 'cosmere-enhanced-system';
+export const ENCOUNTERS = 'cosmere-advanced-encounters';
 
 export const WORLD = {
   gm: 'Gamemaster',

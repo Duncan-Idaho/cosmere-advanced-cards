@@ -4,6 +4,7 @@ import en from '../lang/en.json';
 import fr from '../lang/fr.json';
 import * as stances from '../src/features/stances';
 import { registerFocusCost } from '../src/focus-cost';
+import { cesDouble } from './ces-double';
 
 type Callback = (...args: unknown[]) => unknown;
 
@@ -18,13 +19,18 @@ beforeEach(() => {
   const defaults = new Map<string, unknown>();
   vi.stubGlobal('game', {
     user: { id: 'moi' },
-    i18n: { format: (key: string, data: { name: string }) => `${key} ${data.name}` },
+    i18n: {
+      format: (key: string, data: { name: string }) => `${key} ${data.name}`,
+      localize: (key: string) => key,
+    },
+    modules: cesDouble().modules,
     settings: {
       register: (_: string, key: string, data: { default: unknown }) =>
         defaults.set(key, data.default),
       get: (_: string, key: string) => values.get(key) ?? defaults.get(key),
     },
   });
+  vi.stubGlobal('CONFIG', {});
   vi.stubGlobal('Hooks', {
     on: (name: string, callback: Callback) => on.set(name, callback),
     once: () => {},
@@ -55,7 +61,7 @@ function consumption(min = 1, max = min, resource = 'foc'): Consumption {
   };
 }
 
-const actor = (mode?: string) => ({ name: 'Kal', getMode: () => mode });
+const actor = (stance?: string) => ({ uuid: 'Actor.kal', name: 'Kal', stance });
 
 function action(id: string, list = [consumption()], mode: string | undefined = 'vigilant-stance') {
   return { actor: actor(mode), system: { id, activation: { consumption: list } } };
@@ -127,7 +133,7 @@ describe('Vigilant : coût en focus', () => {
     on.get('renderItemConsumeDialog')!(dialog, element);
     const notes = element.querySelectorAll('form .cac-cost-note');
     expect(notes).toHaveLength(1);
-    expect(notes[0]!.textContent).toBe('cosmere-advanced-cards.stances.vigilant.reason Kal');
+    expect(notes[0]!.textContent).toBe('cosmere-advanced-cards.costs.less Kal');
   });
 
   it('la fenêtre au coût normal ne dit rien, même après un usage réduit', () => {
@@ -187,7 +193,7 @@ describe('Vigilant : changement de posture gratuit', () => {
 
   it('textes présents dans les deux langues', () => {
     for (const lang of [en, fr] as Record<string, string>[]) {
-      for (const key of ['reason', 'freeChange']) {
+      for (const key of ['freeChange']) {
         expect(lang[`cosmere-advanced-cards.stances.vigilant.${key}`]).toContain('{name}');
       }
     }

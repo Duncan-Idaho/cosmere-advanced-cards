@@ -1,9 +1,8 @@
 /** Le bouton de soin des cartes de « Soigner » et de *Field Medicine*. */
+import { ces } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { applyTargets } from '../../apply-targets';
 import { recoveryFormula, succeeds, type HealKind } from './rules';
-import { revive } from '../zero-health/defeat';
-import type { FallActor } from '../zero-health/system';
 import {
   healKind,
   medicineRank,
@@ -107,7 +106,10 @@ async function heal(message: HealMessage, heal: Heal, actor: SystemActor): Promi
         : await fieldAmount(message, heal, actor);
   // *Resuscitation* réussie : un mort revient à la vie, avant de regagner sa santé.
   if (heal.resuscitation && heal.success && actor.statuses.has('dead')) {
-    await revive(actor as unknown as FallActor);
+    const data = { item: heal.item.uuid };
+    await ces().rules.run({ rule: 'life.return', actor: actor.uuid, data });
+    // Le MJ actif le fait : sans lui, le mort le reste et ne regagne rien.
+    if (ces().states.has(actor, 'dead')) return warn('noGm', { name: actor.name });
   }
   if (amount > 0) {
     await actor.applyDamage([{ amount, type: 'heal' }], { originatingItem: heal.item });

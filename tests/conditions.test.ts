@@ -1,47 +1,62 @@
 // @vitest-environment jsdom
-// Restrained, Empowered, Disoriented et Prone (#67) : ce que chaque état apporte, puis les hooks du système avec une
-// posture.
+// Ce que le socle dit d'un jet, en sources : états du lanceur et des cibles, posture, puis les hooks du système.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../lang/en.json';
 import * as conditions from '../src/features/conditions';
-import { conditionSources } from '../src/features/conditions/rolls';
 import * as stances from '../src/features/stances';
 import { registerRollSources, type RollContext, type RollItem } from '../src/roll-sources';
+import { resolvedSources } from '../src/roll-sources/ces';
+import { cesDouble, type CesDouble, type FakeToken } from './ces-double';
 import { fakeRoll, openDialog } from './roll-doubles';
 
 let hooks: Map<string, (...args: unknown[]) => unknown>;
 let settings: Map<string, unknown>;
 let targets: Set<unknown>;
+let ces: CesDouble;
+let next = 0;
 
 const actor = (...statuses: string[]) => ({
-  getMode: () => null as string | null,
+  uuid: `Actor.${next++}`,
   items: [{ name: 'Flame', system: { id: 'flamestance', modality: 'stance' } }],
   statuses: new Set(statuses),
-  appliedEffects: [],
+  stance: undefined as string | undefined,
+  exhausted: undefined as number[] | undefined,
+  getActiveTokens: undefined as (() => FakeToken[]) | undefined,
 });
 
-const token = (prone: boolean, hidden = false) => ({
-  actor: actor(...(prone ? ['prone'] : [])),
-  document: { hidden },
-});
+/** Un jeton visé, à `column` cases de l'origine. */
+function aim(name: string, statuses: string[] = [], { column = 1, hidden = false } = {}) {
+  const document = {
+    uuid: `Token.${name}`,
+    name,
+    x: column,
+    y: 0,
+    hidden,
+    actor: actor(...statuses),
+  };
+  ces.tokens.set(document.uuid, document);
+  targets.add({ name, document });
+  return document;
+}
 
 const weapon = (type: string): RollItem => ({
-  system: { id: 'strike' },
+  system: { id: 'strike', damage: { type: 'keen' } },
   parent: { system: { attack: { type } } },
 });
 const MELEE = weapon('melee');
+
+const lookup = (key: string) => (en as Record<string, string>)[key] ?? key;
+const format = (key: string, data: Record<string, string> = {}) =>
+  lookup(key).replace(/\{(\w+)\}/g, (_, name: string) => data[name]!);
 
 beforeEach(() => {
   hooks = new Map();
   settings = new Map();
   targets = new Set();
-  const lookup = (key: string) => (en as Record<string, string>)[key] ?? key;
+  ces = cesDouble();
   vi.stubGlobal('game', {
-    i18n: {
-      localize: lookup,
-      format: (key: string, data: Record<string, string> = {}) =>
-        lookup(key).replace(/\{(\w+)\}/g, (_, name: string) => data[name]!),
-    },
+    i18n: { localize: lookup, format },
+    modules: ces.modules,
     settings: {
       register: (_: string, key: string, data: { default: unknown }) =>
         settings.set(key, data.default),
@@ -49,16 +64,7 @@ beforeEach(() => {
     },
     user: { targets },
   });
-  vi.stubGlobal('CONFIG', {
-    COSMERE: {
-      statuses: Object.fromEntries(
-        ['restrained', 'empowered', 'disoriented', 'prone'].map((id) => [
-          id,
-          { label: id[0]!.toUpperCase() + id.slice(1) },
-        ]),
-      ),
-    },
-  });
+  vi.stubGlobal('CONFIG', {});
   vi.stubGlobal('Hooks', {
     on: (name: string, callback: (...args: unknown[]) => unknown) => hooks.set(name, callback),
     once: () => {},
@@ -68,179 +74,131 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const sources = (context: Partial<RollContext>, ...statuses: string[]) =>
-  conditionSources({
-    actor: actor(...statuses),
-    skill: 'inm',
-    isAttack: false,
-    opportunity: null,
-    ...context,
-  });
-const key = (name: string) => `cosmere-advanced-cards.rolls.conditions.${name}`;
+  resolvedSources(
+    { actor: actor(...statuses), skill: 'inm', isAttack: false, opportunity: null, ...context },
+    () => true,
+  );
+const key = (name: string) => `cosmere-advanced-cards.rolls.notes.${name}`;
 
 describe('états de l’acteur', () => {
   it('sans état : rien', () => {
     expect(sources({})).toEqual([]);
   });
 
-  it('Restrained : désavantage sur tout test, avec le rappel', () => {
+  it('Restrained : désavantage sur tout test, avec le rappel du socle', () => {
     for (const skill of ['inm', 'prc', null]) {
       expect(sources({ skill }, 'restrained')).toEqual([
-        { name: 'Restrained', mode: 'disadvantage', message: key('restrained') },
+        {
+          name: 'Restrained',
+          mode: 'disadvantage',
+          message: expect.stringMatching(/^Restrained.*escape/) as string,
+        },
       ]);
     }
   });
 
   it('Empowered : avantage sur tout test', () => {
-    expect(sources({}, 'empowered')).toEqual([{ name: 'Empowered', mode: 'advantage' }]);
+    expect(sources({}, 'empowered')).toMatchObject([{ name: 'Empowered', mode: 'advantage' }]);
   });
 
-  it('Disoriented : désavantage en Perception, simple message ailleurs', () => {
-    expect(sources({ skill: 'prc' }, 'disoriented')).toEqual([
+  it('Disoriented : désavantage en Perception sans le rappel, simple rappel ailleurs', () => {
+    expect(sources({ skill: 'prc' }, 'disoriented')).toMatchObject([
       { name: 'Disoriented', mode: 'disadvantage' },
     ]);
-    for (const skill of ['inm', null]) {
-      expect(sources({ skill }, 'disoriented')).toEqual([
-        { name: 'Disoriented', message: key('disoriented') },
-      ]);
-    }
+    expect(sources({ skill: 'inm' }, 'disoriented')).toEqual([
+      { name: 'Disoriented', message: expect.stringContaining('Disoriented') as string },
+    ]);
+  });
+
+  it('Exhausted porté par plusieurs effets : une pénalité, la somme', () => {
+    const tired = { ...actor(), exhausted: [2, 3] };
+    expect(sources({ actor: tired })).toEqual([{ name: 'Exhausted', penalty: 5 }]);
+  });
+
+  it('Determined : l’acteur à qui la carte offre l’opportunité', () => {
+    const roller = actor('determined');
+    expect(sources({ actor: roller })).toEqual([{ name: 'Determined', determined: roller.uuid }]);
+  });
+
+  it('un bonus, un seuil de complication ou un autre dé écrits dans un effet', () => {
+    const entry = (data: object) => ({
+      id: 'effect:x:0',
+      source: { uuid: 'x', label: 'Charme' },
+      label: 'Charme',
+      outcome: 'applied',
+      ...data,
+    });
+    ces.api.rolls.resolve = (() => ({
+      modifiers: [
+        entry({ id: 'a', kind: 'bonus', value: 2 }),
+        entry({ id: 'b', kind: 'complication', value: 3 }),
+        entry({ id: 'c', kind: 'advantage', die: 'plot' }),
+      ],
+    })) as never;
+    expect(sources({})).toEqual([
+      { name: 'Charme', bonus: 2 },
+      { name: 'Charme', complication: 3 },
+      { name: 'Charme', message: key('advantage.plot') },
+    ]);
   });
 });
 
-describe('Prone sur les cibles', () => {
-  const attack = (item: RollItem = MELEE) => sources({ isAttack: true, item });
-  const aim = (...tokens: unknown[]) => tokens.forEach((one) => targets.add(one));
-  const advantage = [{ name: 'Prone', mode: 'advantage' }];
+describe('états des cibles', () => {
+  const attack = (item: RollItem = MELEE, roller = actor()) =>
+    sources({ isAttack: true, item, actor: roller });
 
-  it('sans cible, ou aucune à terre : rien', () => {
-    expect(attack()).toEqual([]);
-    aim(token(false));
-    expect(attack()).toEqual([]);
+  it('Prone : avantage quand toutes sont à terre, une seule source', () => {
+    aim('A', ['prone']);
+    expect(attack()).toMatchObject([{ name: 'Prone', mode: 'advantage' }]);
+    aim('B', ['prone']);
+    expect(attack()).toHaveLength(1);
   });
 
-  it('toutes à terre, mêlée ou mains nues : avantage', () => {
-    aim(token(true), token(true));
-    expect(attack()).toEqual(advantage);
-    for (const id of ['unarmed-attack', 'strike-unarmed']) {
-      expect(attack({ system: { id } })).toEqual(advantage);
-    }
+  it('Prone : une partie des cibles seulement, une note qui les nomme', () => {
+    aim('A', ['prone']);
+    aim('B');
+    expect(attack()).toEqual([{ name: 'Prone', message: key('partial'), targets: 'A' }]);
   });
 
-  it('une partie seulement : message', () => {
-    aim(token(true), token(false));
-    expect(attack()).toEqual([{ name: 'Prone', message: key('proneSome') }]);
+  it('Prone : rien à distance ni hors d’allonge, une note si le type est douteux', () => {
+    aim('A', ['prone'], { column: 3 });
+    expect(attack(weapon('ranged'))).toEqual([]);
+    const at = { uuid: 'Token.moi', x: 0, y: 0, actor: null };
+    expect(attack(MELEE, { ...actor(), getActiveTokens: () => [at] })).toEqual([]);
+    const shot = { system: { description: { value: 'range 80/320 ft' } } };
+    expect(attack(shot)).toEqual([{ name: 'Prone', message: key('doubtful') }]);
   });
 
-  const described = (value: string): RollItem => ({ system: { description: { value } } });
-
-  it('action sans type, dont rien ne parle de portée : de mêlée', () => {
-    aim(token(true));
-    expect(attack({ system: {} })).toEqual(advantage);
-    expect(attack(described('<p>Attack +3, reach 5 ft.</p>'))).toEqual(advantage);
+  it('un lanceur sans jeton sur la scène est réputé au contact', () => {
+    aim('A', ['prone'], { column: 9 });
+    expect(attack()).toMatchObject([{ mode: 'advantage' }]);
   });
 
-  it('action sans type qui parle de portée : message, pas d’avantage', () => {
-    aim(token(true));
-    for (const text of ['range 80/320 ft', 'Ranged attack', 'Portée 6 m', 'Attaque à distance']) {
-      expect(attack(described(`<p>${text}</p>`))).toEqual([
-        { name: 'Prone', message: key('proneUnknown') },
-      ]);
-    }
+  it('Braced : désavantage, avec le rappel du couvert', () => {
+    aim('A', ['braced']);
+    expect(attack()).toEqual([{ name: 'Braced', mode: 'disadvantage', message: key('braced') }]);
   });
 
-  describe('selon la distance entre les jetons', () => {
-    // Cases de 100 px pour 5 pieds ; l'attaquant en (0, 0).
-    const placed = (column: number, extra: object = {}) => ({
-      x: column * 100,
-      y: 0,
-      elevation: 0,
-      width: 1,
-      height: 1,
-      parent: { grid: { size: 100, distance: 5 } },
-      ...extra,
-    });
-    const at = (column: number) => ({ actor: actor('prone'), document: placed(column) });
-    const from = (item: RollItem, ...documents: object[]) =>
-      sources({
-        isAttack: true,
-        item,
-        actor: { ...actor(), getActiveTokens: () => documents },
-      });
-    const self = placed(0);
-    const far = [{ name: 'Prone', message: key('proneFar') }];
-    const long = (active: boolean): RollItem => ({
-      system: {},
-      parent: {
-        system: { attack: { type: 'melee', range: { value: 5 } } },
-        isTraitActive: (trait: string) => active && trait === 'reach',
+  it('Braced : une seule cible suffit à pénaliser toute l’attaque, et la source la nomme', () => {
+    aim('A', ['braced']);
+    aim('B');
+    expect(attack()).toEqual([
+      {
+        name: 'Braced',
+        mode: 'disadvantage',
+        message: key('bracedSome'),
+        targets: 'A',
+        firstDie: true,
       },
-    });
-
-    it('arme de mêlée : avantage à portée, message au-delà (lancer)', () => {
-      aim(at(1));
-      expect(from(MELEE, self)).toEqual(advantage);
-      targets.clear();
-      aim(at(2));
-      expect(from(MELEE, self)).toEqual(far);
-    });
-
-    it('allonge : une case de plus, si le trait est actif', () => {
-      aim(at(2));
-      expect(from(long(true), self)).toEqual(advantage);
-      expect(from(long(false), self)).toEqual(far);
-    });
-
-    it('l’altitude compte', () => {
-      aim({ actor: actor('prone'), document: placed(1, { elevation: 15 }) });
-      expect(from(MELEE, self)).toEqual(far);
-    });
-
-    it('attaque sans arme : l’allonge écrite dans la description, sinon 5 pieds', () => {
-      aim(at(2));
-      expect(from(described('Attack +3, reach 10 ft.'), self)).toEqual(advantage);
-      expect(from(described('Allonge 3 m'), self)).toEqual(advantage);
-      expect(from(described('Attack +3.'), self)).toEqual(far);
-      expect(from({ system: { id: 'unarmed-attack' } }, self)).toEqual(far);
-    });
-
-    it('attaque de jet (allonge et portée) : la distance décide', () => {
-      const thrown = described('reach 5 ft or range 20/60 ft');
-      aim(at(1));
-      expect(from(thrown, self)).toEqual(advantage);
-      targets.clear();
-      aim(at(4));
-      expect(from(thrown, self)).toEqual(far);
-    });
-
-    it('le jeton contrôlé compte parmi ceux de l’acteur', () => {
-      aim(at(5));
-      expect(from(MELEE, self, placed(4, { object: { controlled: true } }))).toEqual(advantage);
-    });
-
-    it('sans jeton de l’attaquant : comme sans distance', () => {
-      aim(at(9));
-      expect(from(MELEE)).toEqual(advantage);
-      expect(from(described('reach 5 ft or range 20/60 ft'))).toEqual([
-        { name: 'Prone', message: key('proneUnknown') },
-      ]);
-    });
+    ]);
   });
 
-  it('arme à distance : message, pas d’avantage', () => {
-    aim(token(true));
-    expect(attack(weapon('ranged'))).toEqual([{ name: 'Prone', message: key('proneRanged') }]);
-  });
-
-  it('hors attaque, ou un soin : rien', () => {
-    aim(token(true));
+  it('hors attaque ou jeton caché : rien', () => {
+    aim('A', ['prone', 'braced']);
     expect(sources({ item: MELEE })).toEqual([]);
-    expect(attack({ system: { damage: { type: 'heal' } } })).toEqual([]);
-  });
-
-  it('un jeton caché ne révèle pas son état', () => {
-    aim(token(true, true));
+    targets.clear();
+    aim('B', ['prone', 'braced'], { hidden: true });
     expect(attack()).toEqual([]);
-    aim(token(true));
-    expect(attack()).toEqual([{ name: 'Prone', message: key('proneSome') }]);
   });
 });
 
@@ -251,7 +209,7 @@ describe('par les hooks du système', () => {
     registerRollSources();
   });
 
-  function card(roll: { options: object }) {
+  function card(roll: object) {
     const html = document.createElement('div');
     html.innerHTML = '<div class="chat-card"></div>';
     for (const feature of [stances, conditions]) {
@@ -271,43 +229,70 @@ describe('par les hooks du système', () => {
     return roll;
   }
 
-  it('Flamestance et Restrained s’annulent', () => {
-    const roller = { ...actor('restrained'), getMode: () => 'flamestance' };
-    const roll = skillRoll(roller);
+  function attackRoll(roller = actor()) {
+    const roll = fakeRoll({ advantageMode: 'none' });
+    hooks.get('cosmere-rpg.preAttackRoll')!(
+      roll,
+      { ...MELEE, actor: roller },
+      { data: { skill: { id: 'lwp' }, context: 'Attack' } },
+    );
+    roll.evaluate();
+    return roll;
+  }
+
+  it('Flamestance et Restrained s’annulent, une seule fois', () => {
+    const roll = skillRoll({ ...actor('restrained'), stance: 'flamestance' });
     expect(roll.options.advantageMode).toBe('none');
     expect(card(roll)).toEqual([
       'Flame: its advantage cancels a disadvantage.',
       'Restrained: its disadvantage cancels an advantage.',
-      'Restrained: the disadvantage does not apply to a test to escape; remove it in that case.',
+      expect.stringContaining('escape'),
     ]);
   });
 
-  it('réglage coupé : aucun état n’agit', () => {
+  it('réglage coupé : aucun état n’agit, la posture reste', () => {
     settings.set('conditions', false);
-    const roll = skillRoll(actor('restrained', 'empowered', 'disoriented'));
-    expect(roll.options.advantageMode).toBe('none');
-    expect(card(roll)).toEqual([]);
+    const roll = skillRoll({ ...actor('restrained'), stance: 'flamestance' });
+    expect(roll.options.advantageMode).toBe('advantage');
+    expect(card(roll)).toEqual(['Flame: advantage on the d20.']);
   });
 
   it('attaque avec fenêtre : la frappe d’une arme contre une cible à terre', () => {
-    targets.add(token(true));
+    aim('A', ['prone']);
     const options = { skillTest: { skill: 'lwp' } as { cacSources?: unknown } };
-    const item = { ...MELEE, actor: actor() };
-    hooks.get('cosmere-rpg.preAttackRollConfiguration')!(options, item);
+    hooks.get('cosmere-rpg.preAttackRollConfiguration')!(options, { ...MELEE, actor: actor() });
     const dialog = openDialog(hooks, {}, { test: options.skillTest });
     expect(dialog.app.data.skillTest.advantageMode).toBe('advantage');
     expect(dialog.note()).toContain('Prone');
   });
 
-  it('attaque sans fenêtre : l’action jetée donne le type', () => {
-    targets.add(token(true));
-    const roll = fakeRoll({ advantageMode: 'none' });
-    const item = { ...MELEE, actor: actor() };
-    hooks.get('cosmere-rpg.preAttackRoll')!(roll, item, {
-      data: { skill: { id: 'lwp' }, context: 'Attack' },
-    });
-    roll.evaluate();
-    expect(roll.options.advantageMode).toBe('advantage');
-    expect(card(roll)).toEqual(['Prone: advantage on the d20.']);
+  /** Les deux dés tels que Foundry les garde : dans l'ordre du lancer. */
+  const thrown = (roll: ReturnType<typeof fakeRoll>, first: number, second: number) => {
+    const kept = Math.min(first, second);
+    const results = [first, second].map((result) => ({ result, active: result === kept }));
+    return { ...roll, terms: [{ results }], total: kept + 4, _total: kept + 4 };
+  };
+
+  it('une cible Braced sur deux : la carte la nomme et donne le premier dé pour l’autre', () => {
+    aim('Kal', ['braced']);
+    aim('Syl');
+    const roll = attackRoll();
+    expect(roll.options.advantageMode).toBe('disadvantage');
+    const lines = card(thrown(roll, 15, 3));
+    expect(lines[0]).toBe('Braced: disadvantage on the d20.');
+    expect(lines[1]).toContain('because of Kal');
+    expect(lines[2]).toBe('First d20 rolled: 15, for a total of 19 against the other targets.');
+  });
+
+  it('le premier dé n’est pas donné quand un autre désavantage vaut pour toutes', () => {
+    aim('Kal', ['braced']);
+    aim('Syl');
+    const lines = card(thrown(attackRoll(actor('restrained')), 15, 3));
+    expect(lines.join()).not.toContain('First d20');
+  });
+
+  it('toutes les cibles Braced : pas de premier dé à lire', () => {
+    aim('Kal', ['braced']);
+    expect(card(thrown(attackRoll(), 15, 3)).join()).not.toContain('First d20');
   });
 });

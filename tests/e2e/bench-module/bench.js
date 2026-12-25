@@ -7,7 +7,7 @@ import { suivreHooks } from './repos.mjs';
 const quiet = suivreHooks();
 
 const ID = 'cac-banc';
-const CARDS = 'cosmere-advanced-cards';
+const MODULES = ['cosmere-advanced-cards', 'cosmere-enhanced-system'];
 /** Ce qu'un essai change d'un acteur ou d'un jeton gardé. */
 const ACTOR_FIELDS = ['name', 'system', 'flags', 'ownership'];
 const TOKEN_FIELDS = ['x', 'y', 'elevation', 'disposition', 'hidden'];
@@ -15,8 +15,9 @@ const TOKEN_FIELDS = ['x', 'y', 'elevation', 'disposition', 'hidden'];
 /** L'état de cette page à son chargement. */
 let page;
 
-const cardSettings = () =>
-  [...game.settings.settings.values()].filter((setting) => setting.namespace === CARDS);
+/** Les réglages de notre module et du socle. */
+const ownSettings = () =>
+  [...game.settings.settings.values()].filter(({ namespace }) => MODULES.includes(namespace));
 
 const pick = (data, fields) => Object.fromEntries(fields.map((field) => [field, data[field]]));
 
@@ -24,12 +25,18 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Fin de la mise en place (MJ) : le monde de départ, gardé dans un réglage pour survivre aux rechargements. */
 async function remember() {
+  // Les messages de la mise en place aussi : le premier essai part du même état que les suivants.
+  await quiet.attendre(2_000);
+  await ChatMessage.deleteDocuments([], { deleteAll: true });
   await game.settings.set(ID, 'start', {
     paused: game.paused,
     actors: game.actors.map((actor) => actor.toObject()),
     tokens: game.scenes.active.tokens.map((token) => token.toObject()),
     settings: Object.fromEntries(
-      cardSettings().map(({ key }) => [key, game.settings.get(CARDS, key)]),
+      ownSettings().map(({ namespace, key }) => [
+        `${namespace}.${key}`,
+        game.settings.get(namespace, key),
+      ]),
     ),
   });
 }
@@ -38,10 +45,11 @@ async function remember() {
 const chatMode = () => (game.release.generation < 14 ? 'rollMode' : 'messageMode');
 
 async function resetSettings(start) {
-  for (const { key, scope } of cardSettings()) {
+  for (const { namespace, key, scope } of ownSettings()) {
     if (scope === 'world' && !game.user.isGM) continue;
-    if (same(game.settings.get(CARDS, key), start.settings[key])) continue;
-    await game.settings.set(CARDS, key, start.settings[key]);
+    const value = start.settings[`${namespace}.${key}`];
+    if (same(game.settings.get(namespace, key), value)) continue;
+    await game.settings.set(namespace, key, value);
   }
   const mode = chatMode();
   if (game.settings.get('core', mode) !== page.chatMode) {

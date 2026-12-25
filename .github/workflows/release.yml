@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TAG: ${{ github.event.release.tag_name }}
+      # Une pré-version donne l'adresse de son propre manifeste.
+      KIND: ${{ github.event.release.prerelease && 'prerelease' || 'stable' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,7 +28,7 @@ jobs:
       - run: npm test
       - name: Manifeste et archive
         run: |
-          node scripts/release-manifest.ts "$TAG" dist/module.json
+          node scripts/release-manifest.ts "$TAG" dist/module.json "$KIND"
           (cd dist && zip -qr ../module.zip .)
       - name: Attacher à la release
         env:
