@@ -255,15 +255,15 @@ describe('boutons', () => {
     expect(button(card, 'unconscious')!.disabled).toBe(true);
   });
 
-  it('sans MJ actif, le dit et garde le bouton', async () => {
+  it('sans MJ actif, les états sont posés par qui clique', async () => {
     (game.users as unknown as { activeGM: null }).activeGM = null;
-    const warn = vi.fn();
-    vi.stubGlobal('ui', { notifications: { warn } });
-    const card = render();
-    await click(card, 'unconscious');
-    expect(warn).toHaveBeenCalled();
-    expect(ces.api.rules.run).not.toHaveBeenCalled();
-    expect(button(card, 'unconscious')!.disabled).toBe(false);
+    ces.api.rules.run.mockResolvedValue(null);
+    ces.api.states.apply.mockImplementation((async (_: unknown, status: string) =>
+      actor.statuses.add(status)) as never);
+    actor.system.immunities.condition.prone = true;
+    await click(render(), 'unconscious');
+    expect([...actor.statuses]).toEqual(['unconscious']);
+    expect(ces.api.states.apply).toHaveBeenCalledOnce();
   });
 
   it('ne lance la blessure qu’une fois par carte, même depuis un second affichage', async () => {

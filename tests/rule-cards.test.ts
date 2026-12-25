@@ -203,7 +203,13 @@ describe('règle en manuel', () => {
   });
 
   it.each([
-    ['sans MJ actif', () => (users.activeGM = null)],
+    [
+      'sans MJ actif',
+      () => {
+        users.activeGM = null;
+        ces.api.rules.run.mockResolvedValue(null);
+      },
+    ],
     ['le socle ne joue rien', () => ces.api.rules.run.mockResolvedValue(null)],
   ])('%s : il le dit, et le bouton resservira', async (_, arrange) => {
     await ruleCards.onRule(due('injury.state'), true);
@@ -212,6 +218,14 @@ describe('règle en manuel', () => {
     await click(card);
     expect(warn).toHaveBeenCalledOnce();
     expect(card.querySelector('button')!.disabled).toBe(false);
+  });
+
+  it('sans MJ actif, l’effet d’une blessure se joue chez qui clique', async () => {
+    await ruleCards.onRule(due('injury.state'), true);
+    users.activeGM = null;
+    await click(render());
+    expect(ces.api.rules.run).toHaveBeenCalledOnce();
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('la blessure suit la visibilité de sa carte', async () => {

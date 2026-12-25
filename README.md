@@ -58,7 +58,7 @@ A personal module, shared publicly in case it helps someone else. It is written 
 - **Rule cards** (on by default): Cosmere Enhanced System applies its rules manually or automatically, as you set there.
   - *Manual*: a card seen by the owner and the GM has a button for the effect of an injury, a return to life, and what an
     action applies or removes (*Brace*, *Stand Up*, conditions announced by a power). The button works after a reload; a GM
-    must be connected.
+    must be connected, except for the effect of an injury.
   - *Automatic*: a card says what was done: end of *Surprised*, investiture refilled by *Empowered*, end of *Empowered* and
     level of *Exhausted* at a rest, injury completed. An undo button is there when it is simple. A hidden combatant is
     announced to the GM only.

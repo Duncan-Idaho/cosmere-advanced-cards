@@ -178,7 +178,6 @@
   "cosmere-advanced-cards.costs.moreChoice": "{name}, {source}: pay {amount} {resource} more than the amount you would have spent.",
   "cosmere-advanced-cards.heal.warnings.noGm": "A GM must be connected to bring {name} back to life.",
   "cosmere-advanced-cards.injury.alreadyAdded": "This injury is already on the sheet.",
-  "cosmere-advanced-cards.zeroHealth.noGm": "A GM must be connected to set these conditions.",
   "cosmere-advanced-cards.afflicted.ask.damage": "Damage",
   "cosmere-advanced-cards.afflicted.ask.damageType": "Damage type",
   "cosmere-advanced-cards.afflicted.ask.add": "Add",

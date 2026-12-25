@@ -48,14 +48,16 @@ const missing = (actor: FallActor) =>
 /** Les jets déjà faits sont notés sur le personnage : son propriétaire ne peut pas modifier la carte d'un autre. */
 const rolledKey = (message: FallMessage) => `injuryRolls.${message.id}`;
 
-/** La règle du socle, quel que soit son mode ; vrai : elle n'a pas pu agir. */
+/**
+ * La règle du socle, quel que soit son mode ; vrai : le bouton peut resservir. Le socle 1.0.0 la fait jouer par le MJ
+ * actif : sans lui, les mêmes états sont posés d'ici, avec les droits de qui clique (demande de l'humain, #137).
+ */
 async function knockOut(actor: FallActor): Promise<boolean> {
-  if (!hasActiveGM()) {
-    ui.notifications!.warn(text('noGm'));
-    return true;
-  }
   await ces().rules.run({ rule: 'health.zero', actor: actor.uuid, data: {} });
-  return false;
+  if (hasActiveGM()) return false;
+  const reason = { rule: MODULE_ID, label: text('unconscious') };
+  for (const status of missing(actor)) await ces().states.apply(actor, status, { reason });
+  return missing(actor).length > 0;
 }
 
 async function rollInjury(
