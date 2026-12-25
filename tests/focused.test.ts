@@ -6,6 +6,7 @@ import * as conditions from '../src/features/conditions';
 import * as offhand from '../src/features/offhand-strike';
 import * as stances from '../src/features/stances';
 import { registerFocusCost } from '../src/focus-cost';
+import { cesDouble } from './ces-double';
 
 type Callback = (...args: unknown[]) => unknown;
 
@@ -21,6 +22,7 @@ beforeEach(() => {
       format: (key: string, data: { name: string }) => `${key.split('.').at(-1)} ${data.name}`,
       localize: (key: string) => key,
     },
+    modules: cesDouble().modules,
     settings: {
       register: (_: string, key: string, data: { default: unknown }) =>
         defaults.set(key, data.default),
@@ -59,9 +61,10 @@ const cost = (min: number, max = min, resource = 'foc') =>
   new Entry({ resource, value: { min, max } });
 
 const actor = (focused = true, mode?: string) => ({
+  uuid: 'Actor.kal',
   name: 'Kal',
   statuses: new Set(focused ? ['focused'] : []),
-  getMode: () => mode,
+  stance: mode,
 });
 
 function action(consumption: Entry[], who = actor(), id = 'brace') {
@@ -108,14 +111,14 @@ describe('Focused : coût en focus', () => {
   it('coût simple : 1 de moins, avec la raison ; l’objet reste tel quel', async () => {
     const item = action([cost(2)]);
     const original = item.system.activation.consumption;
-    expect(open(item)).toEqual({ costs: [[1, 1, 1]], notes: ['reason Kal'] });
+    expect(open(item)).toEqual({ costs: [[1, 1, 1]], notes: ['less Kal'] });
     await new Promise((resolve) => setTimeout(resolve));
     expect(item.system.activation.consumption).toBe(original);
     expect(original[0]!.value).toEqual({ min: 2, max: 2 });
   });
 
   it('coût ramené à 0', () => {
-    expect(open(action([cost(1)]))).toEqual({ costs: [[0, 0, 0]], notes: ['reason Kal'] });
+    expect(open(action([cost(1)]))).toEqual({ costs: [[0, 0, 0]], notes: ['less Kal'] });
   });
 
   it('une seule réduction, sur le focus seulement', () => {
@@ -130,12 +133,12 @@ describe('Focused : coût en focus', () => {
 
   it('se cumule avec Vigilant', () => {
     const item = action([cost(3)], actor(true, 'vigilant-stance'), 'dodge');
-    expect(open(item)).toEqual({ costs: [[1, 1, 1]], notes: ['reason Kal', 'reason Kal'] });
+    expect(open(item)).toEqual({ costs: [[1, 1, 1]], notes: ['less Kal', 'less Kal'] });
   });
 
   it('avec Vigilant, ne descend pas sous 0', () => {
     const item = action([cost(1)], actor(true, 'vigilant-stance'), 'dodge');
-    expect(open(item)).toEqual({ costs: [[0, 0, 0]], notes: ['reason Kal'] });
+    expect(open(item)).toEqual({ costs: [[0, 0, 0]], notes: ['less Kal'] });
   });
 
   it.each([
@@ -145,7 +148,7 @@ describe('Focused : coût en focus', () => {
     const { costs, notes } = open(strike(trait));
     expect(costs).toEqual([expected]);
     expect(notes).toHaveLength(2);
-    expect(notes[1]).toBe('reason Kal');
+    expect(notes[1]).toBe('less Kal');
   });
 
   it.each([
@@ -153,7 +156,7 @@ describe('Focused : coût en focus', () => {
     [cost(2, -1), [1, -1, 1]],
     [cost(0, -1), [0, -1, 0]],
   ])('montant au choix du joueur : bornes réduites, et la raison le dit', (entry, expected) => {
-    expect(open(action([entry]))).toEqual({ costs: [expected], notes: ['reasonChoice Kal'] });
+    expect(open(action([entry]))).toEqual({ costs: [expected], notes: ['lessChoice Kal'] });
   });
 
   it.each([
@@ -175,10 +178,11 @@ describe('Focused : coût en focus', () => {
 
   it('textes présents dans les deux langues', () => {
     for (const lang of [en, fr] as Record<string, string>[]) {
-      for (const key of ['reason', 'reasonChoice']) {
-        const value = lang[`cosmere-advanced-cards.conditions.focused.${key}`];
-        expect(value).toContain('{name}');
-        expect(value).toContain('{condition}');
+      for (const key of ['less', 'lessChoice', 'more', 'moreChoice']) {
+        const value = lang[`cosmere-advanced-cards.costs.${key}`];
+        for (const name of ['{name}', '{source}', '{amount}', '{resource}']) {
+          expect(value).toContain(name);
+        }
       }
     }
   });

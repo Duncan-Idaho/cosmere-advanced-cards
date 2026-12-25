@@ -5,6 +5,7 @@ import en from '../lang/en.json';
 import * as stances from '../src/features/stances';
 import { registerRollSources } from '../src/roll-sources';
 import type { Mode } from '../src/roll-sources/rules';
+import { cesDouble } from './ces-double';
 import { fakeRoll, openDialog, type DialogOptions, type Roll } from './roll-doubles';
 
 let values: Map<string, unknown>;
@@ -13,7 +14,10 @@ let hooks: Map<string, (...args: unknown[]) => unknown>;
 let speaking: unknown;
 
 const format = (key: string, data: Record<string, string> = {}) =>
-  (en as Record<string, string>)[key]!.replace(/\{(\w+)\}/g, (_, name: string) => data[name]!);
+  ((en as Record<string, string>)[key] ?? key).replace(
+    /\{(\w+)\}/g,
+    (_, name: string) => data[name]!,
+  );
 
 beforeEach(() => {
   values = new Map();
@@ -22,6 +26,7 @@ beforeEach(() => {
   speaking = null;
   vi.stubGlobal('game', {
     i18n: { format, localize: format },
+    modules: cesDouble().modules,
     settings: {
       register: (namespace: string, key: string, data: { default: unknown }) =>
         registered.set(`${namespace}.${key}`, data),
@@ -45,9 +50,8 @@ afterEach(() => {
 function actor(stance?: string) {
   return {
     uuid: 'Actor.a',
-    getMode: () => stance,
-    setMode: async () => {},
-    allApplicableEffects: () => [],
+    statuses: new Set<string>(),
+    stance,
     items: [{ name: `Talent ${stance}`, system: { id: stance, modality: 'stance' } }],
   };
 }
@@ -122,7 +126,11 @@ describe('avantage sans fenêtre', () => {
   it('jet d’une action : la posture de l’acteur de l’objet', () => {
     const roll = fakeRoll();
     const config = { data: { skill: { id: 'inm' }, context: 'Item' } };
-    hooks.get('cosmere-rpg.preItemRoll')!(roll, { actor: actor('flamestance') }, config);
+    hooks.get('cosmere-rpg.preItemRoll')!(
+      roll,
+      { actor: actor('flamestance'), system: {} },
+      config,
+    );
     roll.evaluate();
     expect(d20(roll)).toEqual([2, ['kh']]);
   });
@@ -290,7 +298,11 @@ describe('plage d’opportunité de Blood', () => {
   it('attaque de toute compétence, à partir du seuil de l’action', () => {
     const roll = fakeRoll({ opportunity: 19 });
     const config = { data: { skill: { id: 'ins' }, context: 'Attack' } };
-    hooks.get('cosmere-rpg.preAttackRoll')!(roll, { actor: actor('bloodstance') }, config);
+    hooks.get('cosmere-rpg.preAttackRoll')!(
+      roll,
+      { actor: actor('bloodstance'), system: { skillTest: { opportunity: 19 } } },
+      config,
+    );
     roll.evaluate();
     expect(roll.options.opportunity).toBe(17);
   });

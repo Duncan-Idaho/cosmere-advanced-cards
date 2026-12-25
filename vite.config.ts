@@ -29,5 +29,9 @@ export default defineConfig({
     sourcemap: true,
     lib: { entry: 'src/main.ts', formats: ['es'], fileName: () => 'cosmere-advanced-cards.js' },
   },
-  test: { include: ['tests/**/*.test.ts'] },
+  test: {
+    include: ['tests/**/*.test.ts'],
+    // Le socle est une dépendance en TypeScript : ses vraies règles servent de doublure (tests/ces-double.ts).
+    server: { deps: { inline: ['cosmere-enhanced-system'] } },
+  },
 });

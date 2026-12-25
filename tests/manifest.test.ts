@@ -18,8 +18,16 @@ describe('module.json', () => {
     ]);
   });
 
-  it('ne requiert aucun module', () => {
-    expect(manifest.relationships).not.toHaveProperty('requires');
+  it('exige Cosmere Enhanced System, avec l’adresse de son manifeste', () => {
+    expect(manifest.relationships.requires).toEqual([
+      {
+        id: 'cosmere-enhanced-system',
+        type: 'module',
+        manifest:
+          'https://github.com/Duncan-Idaho/cosmere-enhanced-system/releases/latest/download/module.json',
+        compatibility: { minimum: '1.0.0' },
+      },
+    ]);
   });
 
   it('avertit que le module est écrit par une IA', () => {
@@ -30,10 +38,9 @@ describe('module.json', () => {
     expect(manifest.esmodules).toEqual(['cosmere-advanced-cards.js']);
   });
 
-  it('déclare le compendium d’actions du module', () => {
-    expect(manifest.packs).toMatchObject([
-      { name: 'actions', path: 'packs/actions', type: 'Item', system: 'cosmere-rpg' },
-    ]);
+  it('n’a ni compendium ni canal : les actions et les écritures sont au socle', () => {
+    expect(manifest).not.toHaveProperty('packs');
+    expect(manifest).not.toHaveProperty('socket');
   });
 
   it('a les mêmes clés de traduction en anglais et en français', () => {

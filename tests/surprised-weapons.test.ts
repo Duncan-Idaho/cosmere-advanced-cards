@@ -3,14 +3,16 @@ import en from '../lang/en.json';
 import fr from '../lang/fr.json';
 import { features } from '../src/features';
 import * as feature from '../src/features/surprised-weapons';
+import { cesDouble } from './ces-double';
 
 const ID = 'cosmere-advanced-cards';
 type Hook = (...args: unknown[]) => unknown;
 
 let hooks: Map<string, Hook>;
+/** Le travail que la fonction inscrit dans la file du socle. */
+let run: ((event: object) => Promise<void>) | undefined;
 let mode: string;
-let injuryMode: string;
-let isGM: boolean;
+let combats: Map<string, unknown>;
 let created: ReturnType<typeof vi.fn>;
 let n = 0;
 
@@ -31,7 +33,6 @@ function actor(
     name,
     type,
     statuses: new Set(surprised ? ['surprised'] : []),
-    appliedEffects: [],
     items,
   };
 }
@@ -42,31 +43,37 @@ const combat = (...actors: ReturnType<typeof actor>[]) => ({
 });
 
 const start = async (c: ReturnType<typeof combat>) => {
-  hooks.get('combatStart')!(c, { round: 1, turn: null });
-  await new Promise((resolve) => setTimeout(resolve));
+  combats.set(c.id, c);
+  await run!({ step: 'combatStart', combat: c.id });
 };
 
 beforeEach(() => {
   hooks = new Map();
   mode = 'unequip';
-  injuryMode = 'injury';
-  isGM = true;
+  combats = new Map();
   created = vi.fn(async () => {});
+  const ces = cesDouble();
   vi.stubGlobal('game', {
     settings: {
       register: vi.fn(),
-      get: (_: string, key: string) => (key === 'surprisedWeapons' ? mode : injuryMode),
+      get: (_: string, key: string) => (key === 'surprisedWeapons' ? mode : undefined),
     },
-    users: {
-      get activeGM() {
-        return { isSelf: isGM };
-      },
-    },
+    combats,
+    modules: ces.modules,
     i18n: { format: (key: string, data: object) => `${key} ${JSON.stringify(data)}` },
   });
-  vi.stubGlobal('Hooks', { on: (name: string, cb: Hook) => hooks.set(name, cb) });
+  vi.stubGlobal('Hooks', {
+    on: (name: string, cb: Hook) => hooks.set(name, cb),
+    once: (name: string, cb: Hook) => hooks.set(name, cb),
+  });
   vi.stubGlobal('ChatMessage', { create: created });
   feature.register();
+  feature.onCombatStart();
+  // Le socle rend son API à la fin de son `init`, qui peut passer avant le nôtre.
+  hooks.get('cosmere-enhanced-system.init')!(ces.api);
+  const [step, , handler] = ces.api.turns.on.mock.calls[0]!;
+  expect(step).toBe('combatStart');
+  run = handler;
 });
 
 describe('Surprised au lancement du combat', () => {
@@ -115,32 +122,6 @@ describe('Surprised au lancement du combat', () => {
   it('personne de surpris : aucun message', async () => {
     await start(combat(actor('Hero', { items: [weapon('Épée')] })));
     expect(created).not.toHaveBeenCalled();
-  });
-
-  it('Surprised d’une blessure en mode combat, effet encore désactivé : compté', async () => {
-    injuryMode = 'combat';
-    const sword = weapon('Épée');
-    const injury = {
-      type: 'injury',
-      effects: [{ statuses: new Set(['surprised']) }],
-      system: {},
-      name: 'x',
-      update: vi.fn(),
-    };
-    await start(combat(actor('Hero', { items: [sword, injury] })));
-    expect(sword.update).toHaveBeenCalled();
-  });
-
-  it('une seule exécution : le hook revenu, ou un client qui n’est pas le MJ actif', async () => {
-    const sword = weapon('Épée');
-    const c = combat(actor('Hero', { surprised: true, items: [sword] }));
-    await start(c);
-    await start(c);
-    expect(created).toHaveBeenCalledTimes(1);
-    isGM = false;
-    const d = combat(actor('Hero', { surprised: true, items: [sword] }));
-    await start(d);
-    expect(created).toHaveBeenCalledTimes(1);
   });
 
   it('textes en et fr, fonction au registre', () => {

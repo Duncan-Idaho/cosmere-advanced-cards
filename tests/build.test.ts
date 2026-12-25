@@ -24,7 +24,6 @@ describe('module construit', () => {
       'styles/cosmere-advanced-cards.css',
       'README.md',
       'LICENSE',
-      'packs/actions/CURRENT',
     ]) {
       expect(existsSync(join(outDir, file)), file).toBe(true);
     }
@@ -62,6 +61,8 @@ describe('module construit', () => {
       },
     });
     await import(pathToFileURL(join(outDir, 'cosmere-advanced-cards.js')).href);
+    // Inscrit dès le chargement : l'`init` du socle peut passer avant le nôtre.
+    expect(hooks.has('cosmere-enhanced-system.init')).toBe(true);
     call('init');
     expect(register.mock.calls).toEqual([
       ['cosmere-advanced-cards', 'expandTargets', expect.objectContaining({ default: 'gm' })],
@@ -70,15 +71,8 @@ describe('module construit', () => {
       ['cosmere-advanced-cards', 'focusButtons', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'focusResistance', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'healActions', expect.objectContaining({ default: true })],
-      ['cosmere-advanced-cards', 'injuryEffect', expect.objectContaining({ default: true })],
-      ['cosmere-advanced-cards', 'injurySurprised', expect.objectContaining({ default: 'injury' })],
       ['cosmere-advanced-cards', 'shardbladeInjury', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'stances', expect.objectContaining({ default: true })],
-      [
-        'cosmere-advanced-cards',
-        'stancesEndWithCombat',
-        expect.objectContaining({ default: true }),
-      ],
       ['cosmere-advanced-cards', 'stancesRolls', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'stancesVigilant', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'stancesPositions', expect.objectContaining({ default: true })],
@@ -94,9 +88,9 @@ describe('module construit', () => {
         'surprisedWeapons',
         expect.objectContaining({ default: 'unequip' }),
       ],
-      ['cosmere-advanced-cards', 'valuedConditions', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'raiseStakes', expect.objectContaining({ default: true })],
-      ['cosmere-advanced-cards', 'standUp', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'ruleCards', expect.objectContaining({ default: true })],
+      ['cosmere-advanced-cards', 'regainConsciousness', expect.objectContaining({ default: true })],
     ]);
     expect(ChatMessageStub.prototype.renderHTML).toBe(original);
     call('setup');

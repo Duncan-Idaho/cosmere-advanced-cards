@@ -5,23 +5,15 @@ import en from '../lang/en.json';
 import * as conditions from '../src/features/conditions';
 import { registerRollSources } from '../src/roll-sources';
 import { installPenaltyFloor } from '../src/roll-sources/penalty';
+import { cesDouble } from './ces-double';
 import { fakeRoll, openDialog, type Roll } from './roll-doubles';
 
 let hooks: Map<string, (...args: unknown[]) => unknown>;
 let settings: Map<string, unknown>;
-let effects: { statuses: Set<string>; system: { stacks?: number | null } }[];
 
-const actor = {
-  getMode: () => null,
-  items: [],
-  statuses: new Set<string>(),
-  get appliedEffects() {
-    return effects;
-  },
-};
+const actor = { uuid: 'Actor.a', statuses: new Set<string>(), exhausted: [] as number[] };
 
-const exhausted = (...levels: (number | null)[]) =>
-  (effects = levels.map((stacks) => ({ statuses: new Set(['exhausted']), system: { stacks } })));
+const exhausted = (...levels: number[]) => (actor.exhausted = levels);
 
 class OperatorTerm {
   constructor(readonly data: { operator: string }) {}
@@ -34,15 +26,12 @@ beforeEach(() => {
   exhausted();
   hooks = new Map();
   settings = new Map();
-  const localize = (key: string) =>
-    key === 'COSMERE.Status.Exhausted' ? 'Exhausted' : ((en as Record<string, string>)[key] ?? key);
-  vi.stubGlobal('CONFIG', {
-    COSMERE: { statuses: { exhausted: { label: 'COSMERE.Status.Exhausted' } } },
-  });
+  const localize = (key: string) => (en as Record<string, string>)[key] ?? key;
   const format = (key: string, data: Record<string, string> = {}) =>
     localize(key).replace(/\{(\w+)\}/g, (_, name: string) => data[name]!);
   vi.stubGlobal('game', {
     i18n: { format, localize },
+    modules: cesDouble().modules,
     settings: {
       register: (_: string, key: string, data: { default: unknown }) =>
         settings.set(key, data.default),
@@ -85,12 +74,11 @@ function preRoll(kind: Kind, extra = {}) {
   return { roll, data };
 }
 
-const LINE = (value: number) => `Exhausted: −${value} to the test result.`;
+const LINE = (value: number, name = 'Exhausted') => `${name}: −${value} to the test result.`;
 
 describe.each<Kind>(['Skill', 'Item', 'Attack'])('jet %s sans fenêtre', (kind) => {
-  it.each<[string, (number | null)[], number]>([
+  it.each<[string, number[], number]>([
     ['un niveau', [1], 1],
-    ['un effet sans niveau compte pour 1', [null], 1],
     ['plusieurs niveaux', [3], 3],
     ['plusieurs effets additionnés', [2, 3], 5],
   ])('%s', (_, levels, total) => {
@@ -99,7 +87,7 @@ describe.each<Kind>(['Skill', 'Item', 'Attack'])('jet %s sans fenêtre', (kind) 
     roll.evaluate();
     expect(added(roll)).toEqual([['-', total]]);
     expect(roll.resetFormula).toHaveBeenCalled();
-    expect(card(roll)).toEqual([LINE(total)]);
+    expect(card(roll)).toEqual([LINE(total, levels.map(() => 'Exhausted').join(', '))]);
   });
 
   it('sans l’état ou réglage coupé : ni terme ni ligne', () => {

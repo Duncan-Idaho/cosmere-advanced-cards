@@ -26,6 +26,14 @@ describe('manifeste de release', () => {
     });
   });
 
+  it('une pré-version pointe vers son propre manifeste, pas vers la dernière stable', () => {
+    expect(releaseManifest(source, 'v0.9.0', true)).toMatchObject({
+      version: '0.9.0',
+      manifest: `${REPO}/releases/download/v0.9.0/module.json`,
+      download: `${REPO}/releases/download/v0.9.0/module.zip`,
+    });
+  });
+
   it.each(['', 'latest', 'v1.2', 'v1.2.3/..', 'v1.2.3 ', 'release-1.2.3'])(
     'refuse le tag « %s »',
     (tag) => {
@@ -40,6 +48,11 @@ describe('manifeste de release', () => {
       writeFileSync(file, JSON.stringify(source));
       execFileSync(process.execPath, [resolve('scripts/release-manifest.ts'), 'v0.0.2', file]);
       expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(releaseManifest(source, 'v0.0.2'));
+      const script = resolve('scripts/release-manifest.ts');
+      execFileSync(process.execPath, [script, 'v0.0.2', file, 'prerelease']);
+      expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(
+        releaseManifest(source, 'v0.0.2', true),
+      );
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }

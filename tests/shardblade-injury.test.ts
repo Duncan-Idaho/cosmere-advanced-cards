@@ -4,7 +4,6 @@ import en from '../lang/en.json';
 import fr from '../lang/fr.json';
 import * as shardblade from '../src/features/shardblade-injury';
 import { rollShardbladeInjury, TABLE_UUID } from '../src/features/shardblade-injury/roll';
-import { addSheetButton } from '../src/features/shardblade-injury/sheet';
 
 const ID = 'cosmere-advanced-cards';
 const SYSTEM_TABLE = 'Compendium.cosmere-rpg.tables.RollTable.system';
@@ -154,7 +153,6 @@ describe('fonction', () => {
       for (const key of [
         `${ID}.settings.shardbladeInjury.name`,
         `${ID}.settings.shardbladeInjury.hint`,
-        `${ID}.shardbladeInjury.tooltip`,
         `${ID}.shardbladeInjury.noTable`,
         `${ID}.shardbladeInjury.failed`,
         `${ID}.zeroHealth.injuryShardblade`,
@@ -162,32 +160,5 @@ describe('fonction', () => {
         expect(lang[key], key).toBeTruthy();
       }
     }
-  });
-});
-
-describe('bouton de la fiche', () => {
-  const sheet = () => {
-    const element = document.createElement('div');
-    element.innerHTML =
-      '<div class="controls"><a role="button" data-action="roll-injury"></a></div>';
-    return { actor, element };
-  };
-
-  it('se pose après celui du système, une seule fois', () => {
-    const app = sheet();
-    addSheetButton(app);
-    addSheetButton(app);
-    const buttons = app.element.querySelectorAll('.cac-shardblade-injury');
-    expect(buttons).toHaveLength(1);
-    expect(buttons[0]!.previousElementSibling!.getAttribute('data-action')).toBe('roll-injury');
-  });
-
-  it('est reposé quand un composant se redessine', () => {
-    const app = sheet();
-    addSheetButton(app);
-    app.element.innerHTML =
-      '<div class="controls"><a role="button" data-action="roll-injury"></a></div>';
-    app.element.dispatchEvent(new CustomEvent('render'));
-    expect(app.element.querySelectorAll('.cac-shardblade-injury')).toHaveLength(1);
   });
 });

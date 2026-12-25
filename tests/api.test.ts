@@ -13,7 +13,7 @@ type Callback = (...args: unknown[]) => unknown;
 let hooks: Map<string, Callback>;
 let listeners: Callback[];
 const module: { api?: typeof api } = {};
-const actor = { name: 'Kal', getMode: () => 'flamestance' };
+const actor = { name: 'Kal' };
 
 beforeEach(() => {
   hooks = new Map();
@@ -57,11 +57,10 @@ function card(rolled: { options: object }) {
   return [...html.querySelectorAll('.cac-roll-source')].map((line) => line.textContent);
 }
 
-it('posée sur le module, avec la posture courante', () => {
+it('posée sur le module ; la posture en cours se lit chez le socle, sans relais', () => {
   registerApi();
   expect(module.api).toBe(api);
-  expect(api.currentStance(actor)).toBe('flamestance');
-  expect(api.currentStance({ getMode: () => 'end-stance' })).toBeNull();
+  expect(Object.keys(api)).toEqual(['addRollSource', 'addCostRule']);
 });
 
 it('refuse une inscription sans identifiant ou sans fonction', () => {

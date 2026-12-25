@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../lang/en.json';
 import fr from '../lang/fr.json';
 import { features } from '../src/features';
+import { cesDouble } from './ces-double';
 import * as reactions from '../src/features/stance-reactions';
 import { reactionFor } from '../src/features/stance-reactions/attack';
 
@@ -28,7 +29,7 @@ function actor(name: string, mode?: string, { owner = true, cog = 12, foc = 3 } 
     uuid: `Actor.${name}`,
     name,
     isOwner: owner,
-    getMode: () => mode,
+    stance: mode,
     system: { defenses: { cog: { value: cog } }, resources: { foc: { value: foc } } },
     items,
     useItem: vi.fn(async () => {}),
@@ -118,13 +119,14 @@ beforeEach(() => {
         `${key.replace(`${ID}.stanceReactions.`, '')} ${data.name}`,
     },
     modules: {
-      get: () => ({
-        active: encounters,
-        api: {
-          getRemainingReactions: (c: { remaining: number | null }) => c.remaining,
-          useReaction,
+      get: (id: string) =>
+        cesDouble().modules.get(id) ?? {
+          active: encounters,
+          api: {
+            getRemainingReactions: (c: { remaining: number | null }) => c.remaining,
+            useReaction,
+          },
         },
-      }),
     },
     combat: {
       started: true,

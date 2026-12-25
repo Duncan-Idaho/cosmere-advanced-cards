@@ -9,6 +9,7 @@ import {
   registerEncounters,
   REGISTER_HOOK,
 } from '../src/features/stances/encounters';
+import { cesDouble, type CesDouble } from './ces-double';
 
 const CARDS = 'cosmere-advanced-cards';
 const ENCOUNTERS = 'cosmere-advanced-encounters';
@@ -18,13 +19,14 @@ let api: { addActionGroup: ReturnType<typeof vi.fn> } | undefined;
 let flags: Record<string, unknown>;
 let combat: { started: boolean; round: number; combatants: unknown[] };
 let owner: boolean;
+let ces: CesDouble;
 let mode: string;
 let once: Map<string, (api: unknown) => void>;
 
 const combatant = {
   tokenId: 'hero',
   get actor() {
-    return { isOwner: owner, getMode: () => mode };
+    return { uuid: 'Actor.hero', isOwner: owner, stance: mode };
   },
   getFlag: (scope: string, key: string) => flags[`${scope}.${key}`],
   setFlag: vi.fn(async (scope: string, key: string, value: unknown) => {
@@ -38,6 +40,7 @@ beforeEach(() => {
   flags = { [`${CARDS}.flurry`]: { enemies: [{ id: 'foe', name: 'Foe' }] } };
   combat = { started: true, round: 2, combatants: [combatant] };
   owner = true;
+  ces = cesDouble();
   mode = 'flamestance';
   once = new Map();
   vi.stubGlobal('game', {
@@ -46,7 +49,9 @@ beforeEach(() => {
         return new Set(targets);
       },
     },
-    modules: { get: () => ({ active: true, api }) },
+    modules: {
+      get: (id: string) => ces.modules.get(id) ?? { active: true, api },
+    },
     combats: { get: () => combat },
     i18n: {
       localize: (key: string) => key,
@@ -73,7 +78,7 @@ const attack = {
 };
 const action = (id: string) => ({ type: 'action', system: { id } });
 const context = (item: object, stance = mode) =>
-  ({ item, actor: { getMode: () => stance }, combatant }) as never;
+  ({ item, actor: { uuid: 'Actor.hero', stance }, combatant }) as never;
 
 describe('filtre de l’action réservée', () => {
   it('accepte Gain Advantage pour Flame, Disengage pour Wind, et pas l’inverse', () => {
@@ -201,17 +206,14 @@ describe('bouton du rappel', () => {
 describe('surcoût de Stonestance', () => {
   const token = (id: string, x: number, disposition: number, stance?: string) => ({
     id,
-    x: x * 100,
-    y: 500,
-    width: 1,
-    height: 1,
-    elevation: 0,
+    uuid: `Token.${id}`,
+    x,
+    y: 5,
     disposition,
     hidden: false,
-    actor: { items: [], statuses: new Set(), getMode: () => stance },
+    actor: { uuid: `Actor.${id}`, statuses: new Set<string>(), stance },
   });
   const scene = {
-    grid: { size: 100, distance: 5 },
     tokens: [
       token('guard', 5, 1, 'stonestance'),
       token('brute', 6, -1),
@@ -219,10 +221,13 @@ describe('surcoût de Stonestance', () => {
       token('far', 12, -1),
     ],
   };
+  beforeEach(() => {
+    for (const one of scene.tokens) ces.tokens.set(one.uuid, one);
+  });
   const cost = (item: object, from = 'brute', value = 1, type = 'act') =>
     stoneCost({
       item,
-      actor: { getMode: () => undefined },
+      actor: { uuid: 'Actor.brute' },
       cost: { type, value },
       combatant: { getFlag: () => undefined, token: { id: from, parent: scene } },
     } as never);
