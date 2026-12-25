@@ -398,6 +398,17 @@ test('carte d’un adversaire écrite par le joueur à qui il est confié : le M
     { name: WORLD.adversary, user },
   );
   await expect.poll(() => statuses(player.page, WORLD.adversary)).toContain('unconscious');
+  // Le maximum posé, le système ne garde pas toujours la santé écrite avec lui : 0 est remis, une fois tout arrivé.
+  await gm.page.evaluate(
+    (name) => game.actors.getName(name).update({ 'system.resources.hea.value': 0 }),
+    WORLD.adversary,
+  );
+  const health = (page: Page) =>
+    page.evaluate(
+      (name) => game.actors.getName(name).system.resources.hea.value as number,
+      WORLD.adversary,
+    );
+  await expect.poll(() => health(player.page)).toBe(0);
   await openChat(player.page);
   await player.page.evaluate(
     (name) => game.actors.getName(name).update({ 'system.resources.hea.value': 3 }),
