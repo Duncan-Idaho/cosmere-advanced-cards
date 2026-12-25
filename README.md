@@ -3,7 +3,7 @@
 Enhancements for the roll and action chat cards of the [Cosmere RPG](https://github.com/the-metalworks/cosmere-rpg)
 system for Foundry VTT. Each enhancement can be turned on or off in the module settings.
 
-It needs [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system) (1.1.0 or later), which holds
+It needs [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system) (1.2.0 or later), which holds
 the rules: what conditions and stances change, when they start and end, and which of these rules are applied by
 themselves. This module holds the experience: cards, buttons, roll window, cost window.
 
@@ -136,7 +136,7 @@ A personal module, shared publicly in case it helps someone else. It is written 
   which marks the combatant and puts the *Dead* condition on the token as a small icon, like other conditions (the icon
   alone outside combat). Each unlinked token has its own card. The system's damage messages are unchanged.
 
-Requires Foundry VTT 13 or later, the Cosmere RPG system 3.0.0 or later and Cosmere Enhanced System 1.1.0 or later. Tested on Foundry 13.351 and, with a ported
+Requires Foundry VTT 13 or later, the Cosmere RPG system 3.0.0 or later and Cosmere Enhanced System 1.2.0 or later. Tested on Foundry 13.351 and, with a ported
 build of the system (3.2.0.1, the official system has no Foundry 14 release yet), on Foundry 14.371. Features that need
 a premium book have not been tested on Foundry 14.
 

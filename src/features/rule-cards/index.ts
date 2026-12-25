@@ -10,6 +10,7 @@ import {
   cardContent,
   followActors,
   hasActiveGM,
+  isBack,
   postCard,
   type CardActor,
   type CardMessage,
@@ -143,27 +144,12 @@ interface EffectActor extends CardActor {
   getFlag(scope: string, key: string): unknown;
   setFlag(scope: string, key: string, value: unknown): Promise<unknown>;
   system?: { resources?: { hea?: { value: number } } };
-  effects?: {
-    get(id: string): { statuses: Set<string>; system: { stacks?: number | null } } | undefined;
-  };
 }
 
 /** Une règle qui n'a plus lieu d'être : le personnage a repris conscience, ou est retombé. */
 const isPending = (actor: EffectActor, { rule }: RuleRequest) =>
   rule !== 'health.recover' ||
   ((actor.system?.resources?.hea?.value ?? 0) > 0 && ces().states.has(actor, 'unconscious'));
-
-/** L'état retiré est déjà revenu, ou son niveau. */
-function isBack(actor: EffectActor, { effect }: UndoToken): boolean {
-  const { _id, statuses, system } = effect as {
-    _id: string;
-    statuses?: string[];
-    system?: { stacks?: number };
-  };
-  const current = actor.effects?.get(_id);
-  if (!current || !(statuses ?? []).every((status) => current.statuses.has(status))) return false;
-  return 'name' in effect || (current.system.stacks ?? 1) >= (system?.stacks ?? 1);
-}
 
 const BUTTONS: Partial<Record<RuleRequest['rule'], { icon: string; label: string }>> = {
   'health.recover': { icon: 'fa-bed', label: 'button.recover' },

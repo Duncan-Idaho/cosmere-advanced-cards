@@ -3,6 +3,7 @@
  * fin ; ici, la comparaison à la défense, l'éraflure, l'option payée en focus et le clic.
  */
 import {
+  aimedTargets,
   attackTotal,
   cardTargets,
   hitTargets,
@@ -11,8 +12,8 @@ import {
   type Defense,
 } from '../../attack-cards';
 import {
-  actorFromUuid,
   cardButton,
+  combatantOf,
   hasActiveGM,
   type CardActor,
   type CardMessage,
@@ -120,27 +121,6 @@ function powerOf(message: AfflictingMessage): Power | null {
   return { caster, item, afflictions, defense };
 }
 
-/**
- * Les cibles au moment du clic : celles de la carte que l'attaque touche (une éraflure est une attaque ratée) ; sans
- * attaque, les jetons visés.
- */
-function targetsOf(message: AfflictingMessage, defense: Defense): Target[] | null {
-  const total = attackTotal(message);
-  if (total !== null && cardTargets(message).length) {
-    const hit = hitTargets(message, total, defense);
-    return hit.length
-      ? hit.flatMap(({ uuid }) => actorFromUuid<Target>(uuid) ?? [])
-      : (warn('noHit'), null);
-  }
-  const targeted = [...game.user!.targets].flatMap(
-    (token) => (token.actor as unknown as Target | null) ?? [],
-  );
-  if (!targeted.length) return (warn('noTarget'), null);
-  if (total === null) return targeted;
-  const hit = targeted.filter((actor) => total >= actor.system.defenses[defense].value);
-  return hit.length ? hit : (warn('noHit'), null);
-}
-
 const costFor = ({ focus }: Affliction, targets: number) =>
   focus ? focus.cost * (focus.perTarget ? targets : 1) : 0;
 
@@ -156,31 +136,18 @@ const warnImmune = (actor: Target) =>
     }),
   );
 
-/** Le combattant de qui agit, quand la fin se compte sur ses tours. */
-function casterCombatant(caster: Caster): string | null {
-  const { combats } = game as unknown as {
-    combats: Iterable<{
-      started: boolean;
-      combatants: Iterable<{ id: string; actor: { uuid: string } | null }>;
-    }>;
-  };
-  for (const { started, combatants } of combats) {
-    if (!started) continue;
-    for (const { id, actor } of combatants) if (actor?.uuid === caster.uuid) return id;
-  }
-  return null;
-}
-
 async function onClick(
   message: AfflictingMessage,
   { caster, item, defense }: Power,
   affliction: Affliction,
 ): Promise<void> {
-  const susceptible = targetsOf(message, defense)?.filter((target) => {
+  const aimed = aimedTargets<Target>(message, defense, true);
+  if (typeof aimed === 'string') return warn(aimed);
+  const susceptible = aimed.filter((target) => {
     if (immune(target)) warnImmune(target);
     return !immune(target);
   });
-  if (!susceptible?.length) return;
+  if (!susceptible.length) return;
   // Sans MJ, seulement les personnages de qui clique ; les autres sont laissés, et ne coûtent rien.
   const targets = susceptible.filter((target) => hasActiveGM() || target.isOwner);
   if (targets.length < susceptible.length) warn('noGm');
@@ -208,7 +175,9 @@ async function onClick(
       origin: item.uuid,
       reason: { rule: MODULE_ID, label: item.name, item: item.uuid, message: message.id },
       ...(duration && { duration }),
-      ...(turnOf === 'origin' && { start: { combatant: casterCombatant(caster) } }),
+      ...(turnOf === 'origin' && {
+        start: { combatant: combatantOf(caster.uuid)?.combatant ?? null },
+      }),
     });
     if (result.ok) posed.push(target.name);
     else if (result.refused === 'immune') warnImmune(target);

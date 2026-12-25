@@ -25,7 +25,7 @@ describe('module.json', () => {
         type: 'module',
         manifest:
           'https://github.com/Duncan-Idaho/cosmere-enhanced-system/releases/latest/download/module.json',
-        compatibility: { minimum: '1.1.0' },
+        compatibility: { minimum: '1.2.0' },
       },
     ]);
   });

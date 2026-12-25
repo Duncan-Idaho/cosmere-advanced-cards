@@ -17,6 +17,7 @@ import * as ruleCards from './rule-cards';
 import * as surprisedWeapons from './surprised-weapons';
 import * as stanceReactions from './stance-reactions';
 import * as stances from './stances';
+import * as stateDuration from './state-duration';
 import * as zeroHealth from './zero-health';
 
 export { logFeatureError };
@@ -45,6 +46,7 @@ export const features: FeatureRegistry = {
   shardbladeInjury,
   stances,
   conditions,
+  stateDuration,
   offhandStrike,
   dialogRollMode,
   stanceReactions,
