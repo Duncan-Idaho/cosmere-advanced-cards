@@ -2,7 +2,7 @@
 // prépare le monde ; la fonction rendue libère la place, même en échec. Sans service : « banc en jeu non disponible ».
 import { miseEnPlace } from './kit/mise-en-place.mjs';
 import { ALWAYS, checkVersion, setModules } from './modules';
-import { releaseModules } from './release-modules';
+import { releaseModules, removeCopies } from './release-modules';
 import { seedWorld } from './seed';
 import { MODULE_ID, WORLD } from './world';
 
@@ -10,7 +10,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // Avant la réservation : la place n'attend pas le réseau. Sans jeton, rien à télécharger : le kit dira
   // « banc en jeu non disponible ».
   const linked = process.env.FOUNDRY_BANCS_JETON ? await releaseModules() : [];
-  return miseEnPlace({
+  const release = await miseEnPlace({
     module: MODULE_ID,
     // `E2E_GENERATION=14` : la même suite sur Foundry 14, avec le système Cosmere porté que sert le service.
     generation: process.env.E2E_GENERATION ?? '13',
@@ -33,5 +33,12 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
       });
       await seedWorld(page);
     },
-  })();
+  })().catch((error: unknown) => {
+    removeCopies();
+    throw error;
+  });
+  return async () => {
+    await release();
+    removeCopies();
+  };
 }

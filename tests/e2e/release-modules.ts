@@ -4,7 +4,15 @@
 // `upstream` (l'amont, celui de l'instance, sans l'API des actions réservées).
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { ENCOUNTERS, SYSTEM } from './world';
 
@@ -76,6 +84,17 @@ async function lastRelease(id: string): Promise<LinkedModule> {
   return module;
 }
 
+/** Une copie propre à ce lancement : Foundry verrouille et modifie les compendiums, que deux bancs se disputeraient. */
+const RUN = path.join(CACHE, `banc-${process.pid}`);
+
+function copied({ id, folder }: LinkedModule): LinkedModule {
+  const copy = path.join(RUN, id);
+  cpSync(folder, copy, { recursive: true });
+  return linked(id, copy);
+}
+
+export const removeCopies = () => rmSync(RUN, { recursive: true, force: true });
+
 /** Les modules à lier à la place de ceux de l'instance. */
 export async function releaseModules(): Promise<LinkedModule[]> {
   const choose = async (id: string, given: string | undefined): Promise<LinkedModule[]> => {
@@ -86,5 +105,5 @@ export async function releaseModules(): Promise<LinkedModule[]> {
   return [
     ...(await choose(SYSTEM, E2E_SYSTEM_MODULE)),
     ...(await choose(ENCOUNTERS, E2E_ENCOUNTERS_MODULE)),
-  ];
+  ].map(copied);
 }
