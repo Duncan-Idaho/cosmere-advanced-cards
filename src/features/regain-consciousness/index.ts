@@ -12,7 +12,7 @@ import {
   type CardActor,
   type CardMessage,
 } from '../../cards';
-import { ces, onCes, type TurnEvent } from '../../ces';
+import { ces, onCes, type RuleRequest, type TurnEvent } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
 
@@ -27,8 +27,13 @@ declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   }
 }
 
+interface Action {
+  uuid: string;
+  system: { id?: string };
+}
+
 interface Fallen extends CardActor {
-  items: Iterable<{ system: { id?: string } }>;
+  items: Iterable<Action>;
   useItem(item: object): Promise<unknown>;
 }
 
@@ -44,14 +49,45 @@ export async function remind({ step, actor: uuid }: TurnEvent): Promise<void> {
   await postCard(actor, content, ownerIds(actor), { [FLAG]: { actor: uuid } });
 }
 
+/** Les actions dont le rappel joue lui-même la règle : leur carte de règle ferait double emploi. */
+const playing = new Set<string>();
+
+export const isPlaying = ({ data }: RuleRequest) => playing.has(data.item as string);
+
+/**
+ * Le bouton est le geste : règle en manuel, il utilise l'action puis demande au socle de la jouer. `useItem` ne rend rien
+ * pour une action sans jet, utilisée ou non : le hook du système dit qu'elle l'a été.
+ */
+async function useAndPlay(actor: Fallen, action: Action): Promise<void> {
+  const { rules } = ces();
+  if (rules.mode('action.use') !== 'manual') return void (await actor.useItem(action));
+  const hooks = Hooks as unknown as {
+    on(name: string, callback: (item: { uuid: string }) => void): number;
+    off(name: string, id: number): void;
+  };
+  let used = false;
+  const id = hooks.on('cosmere-rpg.useItem', ({ uuid }) => {
+    used ||= uuid === action.uuid;
+  });
+  playing.add(action.uuid);
+  try {
+    await actor.useItem(action);
+    if (!used) return;
+    const request = { rule: 'action.use' as const, actor: actor.uuid, data: { item: action.uuid } };
+    if (!(await rules.run(request))) {
+      ui.notifications!.warn(text('refused', { name: actor.name }));
+    }
+  } finally {
+    hooks.off('cosmere-rpg.useItem', id);
+    playing.delete(action.uuid);
+  }
+}
+
 async function regain(actor: Fallen): Promise<void> {
   const { states } = ces();
   if (!states.has(actor, STATUS)) return;
   const action = [...actor.items].find(({ system }) => system.id === ACTION_ID);
-  if (action) {
-    await actor.useItem(action);
-    return;
-  }
+  if (action) return useAndPlay(actor, action);
   // Un personnage qui n'a pas l'action (elle s'ajoute par le socle) : ce qu'elle fait, sans sa carte.
   const reason = { rule: MODULE_ID, label: text('button') };
   const result = await states.remove(actor, STATUS, { reason });

@@ -1,5 +1,17 @@
 # Release notes / Notes de version
 
+## 1.1.2
+
+### English
+
+- *Regain consciousness reminder*: with the action rule set to manual in Cosmere Enhanced System, one click on the
+  button now removes *Unconscious*, without a second card to click.
+
+### Français
+
+- Rappel *Reprendre conscience* : avec la règle des actions en manuel dans Cosmere Enhanced System, un seul clic sur le
+  bouton retire désormais *Unconscious*, sans seconde carte à cliquer.
+
 ## 1.1.1
 
 ### English
