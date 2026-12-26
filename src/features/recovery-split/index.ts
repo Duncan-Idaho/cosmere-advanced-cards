@@ -125,7 +125,8 @@ export function onRenderCard(chatMessage: ChatMessage, html: HTMLElement): void 
 function findRecovery(message: Message): Recovery | null {
   const itemUuid = message.getFlag('cosmere-rpg', 'message.item') as string | undefined;
   if (itemUuid) {
-    const item = fromUuidSync(itemUuid as never) as unknown as {
+    // Imbriqué dans un paquet, il ne se lit pas ici : `null` sans erreur, ce n'est pas le *Recover* d'un personnage.
+    const item = fromUuidSync(itemUuid as never, { strict: false }) as unknown as {
       system?: { id?: string };
       actor?: Actor | null;
     } | null;

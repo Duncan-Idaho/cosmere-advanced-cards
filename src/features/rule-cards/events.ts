@@ -11,9 +11,14 @@ import * as zeroHealth from '../zero-health';
 export const text = (key: string, data: Record<string, string> = {}) =>
   game.i18n!.format(`${MODULE_ID}.ruleCards.${key}`, data);
 
+/** `null` sans erreur pour un document imbriqué dans un paquet, que Foundry ne lit pas de façon synchrone. */
 const documentOf = <T>(uuid: unknown): T | null =>
   typeof uuid === 'string'
-    ? (globalThis as unknown as { fromUuidSync(uuid: string): T | null }).fromUuidSync(uuid)
+    ? (
+        globalThis as unknown as {
+          fromUuidSync(uuid: string, options: { strict: false }): T | null;
+        }
+      ).fromUuidSync(uuid, { strict: false })
     : null;
 
 const itemOf = ({ data }: RuleRequest) => documentOf<SystemItem>(data.item);
