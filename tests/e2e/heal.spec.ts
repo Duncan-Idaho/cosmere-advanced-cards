@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { settled, withoutGm } from './foundry';
-import { openChat, openSheet, target, tokenPoint } from './gestures';
+import { openChat, openSheet, target, tokenPoint, chatCard } from './gestures';
 import { SYSTEM, WORLD } from './world';
 
 const ALLY = WORLD.ally;
@@ -85,7 +85,7 @@ async function healFromCard(player: Page, messageId: string, tokenName: string):
     .poll(() => player.evaluate(() => canvas.tokens.controlled.map((t: any) => t.name)))
     .toEqual([tokenName]);
   await openChat(player);
-  await player.locator(`#chat [data-message-id="${messageId}"] button.cac-heal`).click();
+  await chatCard(player, messageId).locator(`button.cac-heal`).click();
 }
 
 test('Soigner (Médecine) : un allié regagne les rangs en Médecine, pour 2 focus', async ({
@@ -114,7 +114,7 @@ test('Soigner raté : le bouton est grisé avec « Échec » et soigne quand mê
 
   const messageId = await useFromSheet(player.page, 'Treat (Medicine)', -20);
   await openChat(player.page);
-  const button = player.page.locator(`#chat [data-message-id="${messageId}"] button.cac-heal`);
+  const button = chatCard(player.page, messageId).locator(`button.cac-heal`);
   await expect(button).toContainText('Failure');
   await expect(button).toBeEnabled();
   await expect(button).toHaveCSS('filter', 'grayscale(1)');
@@ -206,9 +206,7 @@ test('Resuscitation : Field Medicine sur une cible Unconscious coûte 3 focus et
   // 4 focus au départ, 3 consommés au lieu de 1.
   await expect.poll(() => state(gm.page, WORLD.character)).toMatchObject({ focus: 1 });
   await openChat(player.page);
-  await expect(
-    player.page.locator(`#chat [data-message-id="${messageId}"] button.cac-heal`),
-  ).toContainText('Revive');
+  await expect(chatCard(player.page, messageId).locator(`button.cac-heal`)).toContainText('Revive');
   await healFromCard(player.page, messageId, ALLY);
 
   await expect.poll(async () => (await state(gm.page, ALLY)).health).toBeGreaterThan(1);
@@ -263,7 +261,7 @@ for (const [outcome, modifier] of [
     const messageId = await useFromSheet(player.page, 'Field Medicine', modifier);
     await expect.poll(() => state(gm.page, WORLD.character)).toMatchObject({ focus: 1 });
     await openChat(player.page);
-    const card = player.page.locator(`#chat [data-message-id="${messageId}"]`);
+    const card = chatCard(player.page, messageId);
     // Le délai depuis la mort n'est pas suivi : la carte le rappelle.
     await expect(card.locator('.cac-heal-delay')).toContainText(String(RANK));
     await healFromCard(player.page, messageId, ALLY);

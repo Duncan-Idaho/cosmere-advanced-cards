@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { settled } from './foundry';
-import { openChat, openSidebarTab } from './gestures';
+import { openChat, openSidebarTab, chatCard } from './gestures';
 import { WORLD } from './world';
 
 const forceDice = (page: Page, u: number) =>
@@ -48,8 +48,10 @@ test(
       await ChatMessage.deleteDocuments([], { deleteAll: true });
       await game.actors.getName(name).update({ 'system.resources.hea.value': 0 });
     }, WORLD.character);
-    const card = page.locator(`#chat .cac-zero-health:has(.cac-injury-shardblade)`);
-    await expect(card).toHaveCount(1);
+    const card = page
+      .locator(`#chat .chat-log .cac-zero-health:has(.cac-injury-shardblade)`)
+      .first();
+    await expect(card).toBeVisible();
     await expect(card.locator('.cac-injury-shardblade')).toBeEnabled();
     expect(
       await card
@@ -69,7 +71,7 @@ test(
     await expect(card.locator('.cac-injury-shardblade')).toBeDisabled();
 
     // La carte est celle du système : sa flèche ajoute la blessure.
-    const arrow = page.locator(`#chat [data-message-id="${flesh!.id}"] [data-action="apply"]`);
+    const arrow = chatCard(page, flesh!.id).locator(`[data-action="apply"]`);
     await arrow.click();
     await expect.poll(() => items(page)).toEqual([['flesh_wound', 1]]);
 

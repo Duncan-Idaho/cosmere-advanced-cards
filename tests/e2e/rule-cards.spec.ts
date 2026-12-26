@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { reload, settled, withoutGm } from './foundry';
-import { openChat, openSheet, target } from './gestures';
+import { openChat, openSheet, target, chatCard } from './gestures';
 import { nextRound, rulesSettled, setAutomation, startCombat, takeTurn } from './rules';
 import { MODULE_ID, SYSTEM, WORLD } from './world';
 
@@ -41,7 +41,7 @@ async function cardOf(page: Page, rule: string) {
     .toBe(true);
   const card = (await ruleCards(page)).filter((card) => card.rule === rule).at(-1)!;
   await openChat(page);
-  return { ...card, line: page.locator(`#chat .chat-log [data-message-id="${card.id}"]`) };
+  return { ...card, line: chatCard(page, card.id) };
 }
 
 const count = async (page: Page, rule: string) =>

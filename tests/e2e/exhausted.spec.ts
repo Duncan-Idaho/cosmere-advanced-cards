@@ -2,7 +2,7 @@
 // la touche qui la saute, puis l'icône de la carte qui ajoute un d20.
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openChat, openSheet, rollSkillFromSheet } from './gestures';
+import { openChat, openSheet, rollSkillFromSheet, chatCard } from './gestures';
 import { WORLD } from './world';
 
 async function exhaust(gm: Page, player: Page, level: number): Promise<void> {
@@ -57,7 +57,7 @@ const rollOf = (page: Page, id: string) =>
 
 async function card(page: Page, id: string): Promise<Locator> {
   await openChat(page);
-  return page.locator(`#chat [data-message-id="${id}"]`);
+  return chatCard(page, id);
 }
 
 test('avec la fenêtre : case cochée d’avance, terme au jet, ligne sur la carte ; décochable', async ({

@@ -3,7 +3,7 @@
 // couvert ». Contre plusieurs cibles, une seule Braced suffit à pénaliser l'attaque.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openChat, openSheet, useFromSheet } from './gestures';
+import { openChat, openSheet, useFromSheet, chatCard } from './gestures';
 import { rulesSettled, setAutomation } from './rules';
 import { WORLD } from './world';
 
@@ -136,7 +136,7 @@ test('une cible Braced sur deux : désavantage d’office, le premier dé et la 
   const id = await useFromSheet(player.page, 'Griffe d’essai');
   for (const { page } of [player, gm]) {
     await openChat(page);
-    const card = page.locator(`#chat .chat-log [data-message-id="${id}"]`);
+    const card = chatCard(page, id);
     const lines = card.locator('.cac-roll-source');
     await expect(lines.filter({ hasText: 'disadvantage on the d20' })).toContainText('Braced');
     await expect(lines.filter({ hasText: WORLD.adversary })).toHaveCount(1);

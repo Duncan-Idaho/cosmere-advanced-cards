@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { settled } from './foundry';
-import { openChat, openSheet, target } from './gestures';
+import { openChat, openSheet, target, chatCard } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 const WEAPON = 'Couteau d’essai';
@@ -51,7 +51,7 @@ const rollOf = (page: Page, id: string) =>
 
 async function cardLines(page: Page, id: string): Promise<Locator> {
   await openChat(page);
-  return page.locator(`#chat [data-message-id="${id}"] .cac-roll-source`);
+  return chatCard(page, id).locator(`.cac-roll-source`);
 }
 
 test('Restrained avec la fenêtre : désavantage prérempli, gardé puis retiré', async ({

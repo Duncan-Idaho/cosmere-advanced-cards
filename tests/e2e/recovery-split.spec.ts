@@ -2,7 +2,7 @@
 // saisie dans la fenêtre sous le jet, application à l'acteur.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openChat, openSheet } from './gestures';
+import { openChat, openSheet, chatCard } from './gestures';
 import { WORLD } from './world';
 
 /** Santé et focus de départ : assez bas pour que tout le jet ait sa place en santé et en focus. */
@@ -47,7 +47,7 @@ async function fromSheet(
   return {
     id,
     total: await page.evaluate((id) => game.messages.get(id).rolls[0].total as number, id),
-    card: page.locator(`#chat [data-message-id="${id}"]`),
+    card: chatCard(page, id),
   };
 }
 
@@ -89,7 +89,7 @@ test('un joueur répartit Recover puis un repos court entre santé et focus', as
     await expect(panel.locator('button, input')).toHaveCount(0);
     // Le MJ voit ce qui a été appliqué, sans fenêtre ni bouton de soin.
     await openChat(gm.page);
-    const gmCard = gm.page.locator(`#chat .message:has(.cac-recovery)`);
+    const gmCard = gm.page.locator(`#chat .chat-log .message:has(.cac-recovery)`).first();
     await expect(gmCard.locator('.cac-recovery')).toBeVisible();
     await expect(gmCard.locator('.cac-recovery input, .apply-buttons')).toHaveCount(0);
   });
