@@ -3,7 +3,14 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { reload } from './foundry';
-import { openChat, rollSkillFromSheet, target, tokenPoint, useFromSheet } from './gestures';
+import {
+  openChat,
+  rollSkillFromSheet,
+  target,
+  tokenPoint,
+  useFromSheet,
+  chatCard,
+} from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 /** Fixe les dés du joueur : près de 0, la face haute ; près de 1, la face basse. */
@@ -42,7 +49,7 @@ async function say(page: Page, command: string): Promise<string> {
 /** Les boutons de focus d'une carte, dans le journal ouvert par son onglet. */
 async function focusButtons(page: Page, messageId: string): Promise<Locator> {
   await openChat(page);
-  const bar = page.locator(`#chat [data-message-id="${messageId}"] .cac-focus-buttons`);
+  const bar = chatCard(page, messageId).locator(`.cac-focus-buttons`);
   await expect(bar).toBeVisible();
   return bar;
 }
@@ -133,7 +140,7 @@ test('carte d’attaque : dans la section des dégâts ; sans l’option, seul l
   await gm.page.evaluate((id) => game.settings.set(id, 'focusResistance', false), MODULE_ID);
   await reload(player.page);
   await openChat(player.page);
-  const card = player.page.locator(`#chat [data-message-id="${messageId}"]`);
+  const card = chatCard(player.page, messageId);
   await expect(card.locator('[data-action="reduce-focus"]')).toBeVisible();
   await expect(card.locator('.cac-focus-buttons')).toHaveCount(0);
 });

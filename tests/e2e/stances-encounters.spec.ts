@@ -96,7 +96,7 @@ const actions = (page: Page) =>
   }, ENCOUNTERS);
 
 const reminder = (page: Page) =>
-  page.locator('#chat .chat-message', { hasText: 'Flamestance' }).first();
+  page.locator('#chat .chat-log .chat-message', { hasText: 'Flamestance' }).first();
 
 const clearTargets = (page: Page) =>
   page.evaluate(() => {
@@ -215,7 +215,9 @@ test(
     await target(page, WORLD.ally);
     await useFromSheet(page, CLAW, { extraMessages: 1 });
     await expect.poll(() => actions(gm.page)).toMatchObject({ base: 1 });
-    await expect(page.locator('#chat .chat-message', { hasText: 'Stonestance' })).toBeVisible();
+    await expect(
+      page.locator('#chat .chat-log .chat-message', { hasText: 'Stonestance' }).first(),
+    ).toBeVisible();
   },
 );
 

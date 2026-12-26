@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { settled, withoutGm } from './foundry';
-import { openChat } from './gestures';
+import { openChat, chatCard } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 interface Power {
@@ -54,8 +54,7 @@ async function use(
   return gm.evaluate((index) => game.messages.contents[index].id as string, before);
 }
 
-const card = (page: Page, id: string) =>
-  page.locator(`#chat .chat-log li.chat-message[data-message-id="${id}"]`);
+const card = (page: Page, id: string) => chatCard(page, id);
 const buttons = (page: Page, id: string) => card(page, id).locator('button.cac-afflict');
 
 const effects = (page: Page, name: string) =>

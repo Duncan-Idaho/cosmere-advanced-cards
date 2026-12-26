@@ -2,11 +2,10 @@
 // visible chez le joueur et le MJ, état retiré, +1 focus, plus de bouton.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openChat, rollSkillFromSheet } from './gestures';
+import { openChat, rollSkillFromSheet, chatCard } from './gestures';
 import { WORLD } from './world';
 
-const card = (page: Page, messageId: string) =>
-  page.locator(`#chat [data-message-id="${messageId}"]`);
+const card = (page: Page, messageId: string) => chatCard(page, messageId);
 
 const determined = (page: Page) =>
   page.evaluate(

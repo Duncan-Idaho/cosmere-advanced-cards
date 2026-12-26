@@ -2,7 +2,7 @@
 // suit le nouveau résultat chez le joueur et chez le MJ. Le hasard est fixé pour savoir ce que le jet produit.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openChat, rollSkillFromSheet, target } from './gestures';
+import { openChat, rollSkillFromSheet, target, chatCard } from './gestures';
 import { WORLD } from './world';
 
 /** Fixe les dés d'un client : près de 0, la face haute ; près de 1, la face basse. */
@@ -27,8 +27,7 @@ const rolled = (page: Page, messageId: string) =>
     };
   }, messageId);
 
-const card = (page: Page, messageId: string) =>
-  page.locator(`#chat [data-message-id="${messageId}"]`);
+const card = (page: Page, messageId: string) => chatCard(page, messageId);
 
 const focusAmounts = (page: Page, messageId: string) =>
   card(page, messageId)

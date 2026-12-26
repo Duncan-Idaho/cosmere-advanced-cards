@@ -2,7 +2,7 @@
 // cliquer une compétence, valider le dialogue de jet du système ; puis la carte chez le MJ et chez le joueur.
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openChat, rollSkillFromSheet, target } from './gestures';
+import { openChat, rollSkillFromSheet, target, chatCard } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 type Mode = 'gm' | 'all' | 'none';
@@ -28,7 +28,7 @@ async function setMode(gm: Page, player: Page, mode: Mode): Promise<void> {
 /** La section des cibles d'une carte, dans le journal de discussion ouvert par son onglet. */
 async function targetsTray(page: Page, messageId: string): Promise<Locator> {
   await openChat(page);
-  const card = page.locator(`#chat [data-message-id="${messageId}"]`);
+  const card = chatCard(page, messageId);
   const tray = card.locator('.chat-card-tray.collapsible:has(.target-list)');
   await expect(tray).toBeVisible();
   await expect(tray.locator('.target .name')).toHaveText([WORLD.adversary]);

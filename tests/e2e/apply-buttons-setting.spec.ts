@@ -2,7 +2,7 @@
 // (Cosmere 3.2.0 l'y range en texte), puis les boutons de soin et de focus de la carte visent les jetons choisis.
 import { expect, test } from './fixtures';
 import { reload } from './foundry';
-import { openChat, openSidebarTab, target, tokenPoint, useFromSheet } from './gestures';
+import { openChat, openSidebarTab, target, tokenPoint, useFromSheet, chatCard } from './gestures';
 import { SYSTEM, WORLD } from './world';
 
 const RANK = 2;
@@ -59,7 +59,7 @@ test('réglages enregistrés : soin et focus visent les jetons ciblés', async (
       .toEqual([WORLD.ally]);
 
     await openChat(player.page);
-    const card = player.page.locator(`#chat [data-message-id="${messageId}"]`);
+    const card = chatCard(player.page, messageId);
     await card.locator('button.cac-heal').click();
     await expect.poll(async () => (await resources(WORLD.character)).health).toBe(1 + RANK);
 

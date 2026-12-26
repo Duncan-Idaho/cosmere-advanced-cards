@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { settled } from './foundry';
-import { openChat } from './gestures';
+import { openChat, chatCard } from './gestures';
 import { nextRound, rulesSettled, startCombat, takeTurn } from './rules';
 import { MODULE_ID, SYSTEM, WORLD } from './world';
 
@@ -62,8 +62,7 @@ async function use(player: Page): Promise<string> {
   );
 }
 
-const card = (page: Page, id: string) =>
-  page.locator(`#chat .chat-log li.chat-message[data-message-id="${id}"]`);
+const card = (page: Page, id: string) => chatCard(page, id);
 
 const states = (page: Page, name: string = FOE) =>
   page.evaluate((name) => [...game.actors.getName(name).statuses].sort() as string[], name);

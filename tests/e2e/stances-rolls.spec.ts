@@ -3,7 +3,7 @@
 // prend est essayé par `stances.spec.ts`).
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openChat, openSheet } from './gestures';
+import { openChat, openSheet, chatCard } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 async function takeStance(gm: Page, player: Page, stance: string): Promise<void> {
@@ -48,7 +48,7 @@ const rollOf = (page: Page, id: string) =>
 
 async function cardLines(page: Page, id: string): Promise<Locator> {
   await openChat(page);
-  return page.locator(`#chat [data-message-id="${id}"] .cac-roll-source`);
+  return chatCard(page, id).locator(`.cac-roll-source`);
 }
 
 test('compétence avec la fenêtre : avantage prérempli, expliqué, retirable', async ({

@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { withoutGm } from './foundry';
-import { openChat, openSidebarTab, openSheet } from './gestures';
+import { openChat, openSidebarTab, openSheet, chatCard } from './gestures';
 import { MODULE_ID, WORLD } from './world';
 
 const HEALTH = 5;
@@ -64,7 +64,7 @@ const cardButton = (
   page: Page,
   id: string,
   name: 'unconscious' | 'injury' | 'defeated' | 'rule-run',
-) => page.locator(`#chat [data-message-id="${id}"] button.cac-${name}`);
+) => chatCard(page, id).locator(`button.cac-${name}`);
 
 async function prepare(gm: Page): Promise<void> {
   await gm.evaluate(
@@ -158,7 +158,7 @@ test('dégâts annulés : la petite carte retire Unconscious, pas Prone', async 
   await expect.poll(() => character(gm.page).then((c) => c.statuses)).toContain('prone');
 
   // L'annulation depuis la carte de dégâts du système.
-  await gm.page.locator('#chat [data-action="undo"]:visible').click();
+  await gm.page.locator('#chat .chat-log [data-action="undo"]:visible').first().click();
   await expect.poll(() => character(gm.page).then((c) => c.health)).toBe(HEALTH);
   await expect.poll(() => recoveries(gm.page).then((r) => r.length)).toBe(1);
   const [recovery] = await recoveries(gm.page);
@@ -277,7 +277,7 @@ test('les PNJ : cartes et blessure pour le MJ seul, chaque bouton sur son jeton'
     return { id: message.id as string, token: message.speaker.token as string };
   });
   expect(injury.token).toBe(ids[1]);
-  const line = (page: Page, id: string) => page.locator(`#chat [data-message-id="${id}"]`);
+  const line = (page: Page, id: string) => chatCard(page, id);
   await expect(line(gm.page, injury.id)).toBeVisible();
   const count = await gm.page.evaluate(() => game.messages.size as number);
   await line(gm.page, injury.id).locator('[data-action="apply"]').click();

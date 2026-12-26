@@ -2,7 +2,7 @@
 // les boutons de la carte. L'attaque du MJ passe par l'API : le geste essayé est celui des boutons.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openChat, openSheet } from './gestures';
+import { openChat, openSheet, chatCard } from './gestures';
 import { ENCOUNTERS, MODULE_ID, WORLD } from './world';
 
 /** Un personnage en posture que le joueur ne possède pas. */
@@ -44,8 +44,7 @@ async function prepare(gm: Page): Promise<void> {
 
 const messageCount = (page: Page) => page.evaluate(() => game.messages.size as number);
 const lastMessage = (page: Page) => page.evaluate(() => game.messages.contents.at(-1).id as string);
-const card = (page: Page, id: string) =>
-  page.locator(`#chat .chat-log li.chat-message[data-message-id="${id}"]`);
+const card = (page: Page, id: string) => chatCard(page, id);
 const buttons = (page: Page, id: string) => card(page, id).locator('button.cac-reaction');
 
 /** La défense physique du personnage décide si l'attaque le touche. */

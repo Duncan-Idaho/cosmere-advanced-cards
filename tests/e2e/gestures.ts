@@ -125,3 +125,10 @@ export async function useFromSheet(
   await expect(sheet).toHaveCount(0);
   return id;
 }
+
+/**
+ * La carte d'un message dans le journal. Foundry 14 peut l'y afficher deux fois : son journal recharge des messages
+ * déjà là quand le repère qu'il garde pointe sur un message supprimé. La première est celle qu'il redessine (#144).
+ */
+export const chatCard = (page: Page, messageId: string): Locator =>
+  page.locator(`#chat .chat-log li.chat-message[data-message-id="${messageId}"]`).first();
