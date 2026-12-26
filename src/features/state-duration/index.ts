@@ -1,13 +1,11 @@
 /**
- * Durée des états (#141), Foundry 14 seulement : le socle n'y compte les durées que là. Un bouton choisit la fin sur la
- * carte du pouvoir, un message écrit la fin.
+ * Fin des états à durée (#141), Foundry 14 seulement : le socle n'y compte les durées que là, et n'écrit aucune carte.
+ * Un message dit la fin. La durée, elle, vient du catalogue du socle : rien ne la choisit ici.
  */
-import { followActors } from '../../cards';
+import { followActors, type CardMessage } from '../../cards';
 import { onCes } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
-import type { RuleRequest } from '../../ces';
-import { addDurationButtons, alreadyPlaced, type PowerMessage } from './card';
 import { addUndoButton, FLAG, onStateChange } from './message';
 
 const SETTING = 'stateDurations';
@@ -42,12 +40,6 @@ export function isActive(): boolean {
   return isV14() && game.settings!.get(MODULE_ID, SETTING);
 }
 
-/** La carte de règle `action.use` de ce pouvoir n'a plus rien à poser. */
-export const coversRequest = (request: RuleRequest) =>
-  request.rule === 'action.use' && isActive() && alreadyPlaced(request);
-
 export function onRenderCard(message: ChatMessage, html: HTMLElement): void {
-  const card = message as unknown as PowerMessage;
-  addDurationButtons(SETTING, card, html);
-  addUndoButton(SETTING, card, html);
+  addUndoButton(SETTING, message as unknown as CardMessage, html);
 }

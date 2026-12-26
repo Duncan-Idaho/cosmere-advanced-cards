@@ -1,5 +1,17 @@
 # Release notes / Notes de version
 
+## 1.1.1
+
+### English
+
+- The *… : duration…* button of the power cards, and its window, are removed: durations are fixed by the power, and
+  Cosmere Enhanced System already applies the state with them. The message when a state ends, and its undo, stay.
+
+### Français
+
+- Le bouton *… : durée…* des cartes de pouvoir, et sa fenêtre, sont retirés : la durée est fixée par le pouvoir, et
+  Cosmere Enhanced System pose déjà l'état avec. Le message de fin d'un état, et son annulation, restent.
+
 ## 1.1.0
 
 ### English
