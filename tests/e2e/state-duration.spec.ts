@@ -1,5 +1,5 @@
-// Durée des états (#141) : en Foundry 14, le joueur pose un état par le bouton de la carte du pouvoir, sur un adversaire
-// qu'il ne possède pas ; l'état finit au moment choisi et un seul message l'écrit. En Foundry 13, pas de bouton.
+// Fin des états à durée (#141) : en Foundry 14, un pouvoir à durée fixe, joué par la carte de règle sur un adversaire que le
+// joueur ne possède pas, finit au bon moment et un seul message l'écrit.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { settled } from './foundry';
@@ -16,7 +16,16 @@ const register = (page: Page) =>
   page.evaluate(
     ({ id, power }) => {
       game.modules.get(id).api.catalog.register('cac-essai', {
-        [power]: { applies: [{ status: 'slowed', target: 'targets', on: 'use' }] },
+        [power]: {
+          applies: [
+            {
+              status: 'slowed',
+              target: 'targets',
+              on: 'use',
+              duration: { value: 1, units: 'turns', expiry: 'turnEnd' },
+            },
+          ],
+        },
       });
     },
     { id: SYSTEM, power: POWER },
@@ -68,7 +77,7 @@ const endMessages = (page: Page) =>
     MODULE_ID,
   );
 
-test('Foundry 14 : le bouton pose jusqu’à la fin du prochain tour de la cible, un seul message l’écrit', async ({
+test('Foundry 14 : la durée du catalogue, posée par la carte de règle, finit au bon tour, un seul message l’écrit', async ({
   gm,
   player,
 }) => {
@@ -80,18 +89,11 @@ test('Foundry 14 : le bouton pose jusqu’à la fin du prochain tour de la cible
   await rulesSettled(gm.page, player.page);
   await openChat(player.page);
 
-  const id = await use(player.page);
-  const button = card(player.page, id).locator('button.cac-duration');
-  await expect(button).toHaveText([/Slowed: duration…/]);
-  await button.click();
-  const dialog = player.page.locator('.cac-ask-duration');
-  await dialog.locator('select').selectOption('targetEnd');
-  await player.page.locator('button[data-action="place"]').click();
-  await expect(dialog).toHaveCount(0);
-  await expect.poll(() => states(gm.page)).toEqual(['slowed']);
-  // La carte de la règle en manuel ne propose plus de le poser une seconde fois, sans fin.
+  await use(player.page);
+  // Le geste : la carte de la règle en manuel pose l'état avec la durée du catalogue.
   const rule = player.page.locator('#chat .chat-log button.cac-rule-run').last();
-  await expect(rule).toBeDisabled();
+  await rule.click();
+  await expect.poll(() => states(gm.page)).toEqual(['slowed']);
 
   await takeTurn(gm.page, FOE);
   await rulesSettled(gm.page, player.page);
@@ -113,14 +115,4 @@ test('Foundry 14 : le bouton pose jusqu’à la fin du prochain tour de la cible
   await undo.click();
   await expect.poll(() => states(player.page)).toEqual(['slowed']);
   await expect(undo).toBeDisabled();
-});
-
-test('Foundry 13 : pas de bouton de durée', async ({ gm, player }) => {
-  test.skip(V14, 'Foundry 13');
-  await register(player.page);
-  await openChat(player.page);
-  const id = await use(player.page);
-  await expect(card(player.page, id)).toBeVisible();
-  await settled(player.page, gm.page);
-  await expect(card(player.page, id).locator('button.cac-duration')).toHaveCount(0);
 });

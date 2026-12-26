@@ -18,7 +18,6 @@ import {
 import { ces, onCes, type RuleEvent, type RuleRequest, type UndoToken } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
-import * as stateDuration from '../state-duration';
 import { GM_ONLY_FLAG, hideFromPlayers } from '../zero-health/gm-only';
 import { audienceOf, isAnnounced, isOffered, isReminder, isShown, linesOf, text } from './events';
 
@@ -174,9 +173,7 @@ function draw(message: CardMessage, html: HTMLElement): void {
         SETTING,
         message,
         { className: 'cac-rule-run', icon: shape.icon, label: text(shape.label) },
-        !actor.getFlag(MODULE_ID, playedKey(message)) &&
-          isPending(actor, request) &&
-          !stateDuration.coversRequest(request),
+        !actor.getFlag(MODULE_ID, playedKey(message)) && isPending(actor, request),
         () => run(request),
       ),
     );
