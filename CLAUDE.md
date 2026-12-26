@@ -65,7 +65,7 @@ E2E_GENERATION=14 npm run test:e2e   # la même suite sur Foundry 14 (Bash)
   en un seul point. Celles du socle y entrent par `ces.ts`, une par une, avant combinaison : ne pas prendre son total. De
   même, `src/focus-cost.ts` pour les coûts, ceux du socle par `src/ces-costs.ts`.
 - Une cible Braced parmi d'autres pénalise toute l'attaque (décision de l'humain, #137) : `ces.ts` compte cette entrée
-  que le socle laisse de côté, et la carte donne le premier dé.
+  `partial` (le socle 1.6.0 la compte aussi dans son résultat net, qu'on ne lit pas), et la carte donne le premier dé.
 - Les cartes des règles sont dans `src/features/rule-cards/` ; envoi, boutons et suivi communs dans `src/cards.ts`.
 - Les autres modules passent par `src/api.ts` (`game.modules.get(…).api`) et le hook
   `cosmere-advanced-cards.collectRollSources` : noms publics, décrits dans le README, à ne pas changer sans l'humain.
