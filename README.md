@@ -67,7 +67,8 @@ A personal module, shared publicly in case it helps someone else. It is written 
     announced to its owners and the GM only.
   - When the damage of *Afflicted* cannot be read, a reminder asks for it to be applied by hand.
 - **Regain consciousness reminder** (on by default): when an Unconscious player character ends their turn, a card for its
-  owner and the GM has a button that uses the *Regain Consciousness* action.
+  owner and the GM has a button that uses the *Regain Consciousness* action. One click removes the condition, whether
+  the rules of Cosmere Enhanced System are manual or automatic.
 - **One injury per card**: the system's *Apply Injury* arrow would add one at each click.
 - **Afflicted button on power cards** (on by default): when the text of the action used announces *Afflicted*, the card
   gets a button, for the GM and the owner of the caster, that places the condition with its amount and type.

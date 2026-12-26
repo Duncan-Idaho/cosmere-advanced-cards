@@ -5,6 +5,7 @@ import { MODULE_ID } from '../../constants';
 import * as afflicted from '../afflicted';
 import * as heal from '../heal';
 import { healKind, type SystemItem } from '../heal/system';
+import * as regainConsciousness from '../regain-consciousness';
 import * as zeroHealth from '../zero-health';
 
 export const text = (key: string, data: Record<string, string> = {}) =>
@@ -35,7 +36,10 @@ export function isOffered({ rule, request }: RuleEvent): boolean {
     case 'life.return':
       return !(heal.isActive() && healKind(item) === 'field');
     case 'action.use':
-      return !(afflicted.isActive() && item && afflicted.coversUse(item));
+      return (
+        !regainConsciousness.isPlaying(request) &&
+        !(afflicted.isActive() && item && afflicted.coversUse(item))
+      );
     default:
       return false;
   }

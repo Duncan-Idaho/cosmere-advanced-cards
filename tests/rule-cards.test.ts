@@ -449,6 +449,67 @@ describe('rappel « Reprendre conscience »', () => {
     expect(ces.api.states.remove).not.toHaveBeenCalled();
   });
 
+  /** Comme le système : le hook ne part que si l’action est utilisée ; en manuel, le socle annonce alors la règle. */
+  function usable(used = true) {
+    const hooks = new Map<string, (item: object) => void>();
+    vi.stubGlobal('Hooks', {
+      on: (name: string, callback: (item: object) => void) => (hooks.set(name, callback), 1),
+      off: (name: string) => hooks.delete(name),
+      call: () => true,
+    });
+    const action = { uuid: 'Item.regain', system: { id: 'ces-regain-consciousness' } };
+    const request = { rule: 'action.use', actor: hero.uuid, data: { item: action.uuid } };
+    hero.items = [action];
+    hero.useItem.mockImplementationOnce(async () => {
+      if (!used) return;
+      hooks.get('cosmere-rpg.useItem')!(action);
+      if (ces.api.rules.mode() === 'manual') {
+        await ruleCards.onRule(due('action.use', { item: action.uuid }), true);
+      }
+    });
+    return { request, hooks };
+  }
+
+  async function clickReminder() {
+    hero.statuses.add('unconscious');
+    await regain.remind(turnEnd);
+    const card = render(0);
+    await click(card);
+    return card.querySelector('button')!;
+  }
+
+  it('en manuel, le clic joue aussi la règle, sans seconde carte', async () => {
+    const { request, hooks } = usable();
+    ces.api.rules.run.mockImplementationOnce(async () => {
+      hero.statuses.delete('unconscious');
+      return { phase: 'done' };
+    });
+    const button = await clickReminder();
+    expect(ces.api.rules.run).toHaveBeenCalledExactlyOnceWith(request);
+    expect(messages).toHaveLength(1);
+    expect(button.disabled).toBe(true);
+    expect(hooks.size).toBe(0);
+    // Ensuite, l’action utilisée depuis la fiche a sa carte de règle.
+    await ruleCards.onRule(due('action.use', request.data), true);
+    expect(messages).toHaveLength(2);
+  });
+
+  it('en manuel, usage annulé ou refusé : l’état reste, le bouton peut resservir', async () => {
+    const { hooks } = usable(false);
+    const button = await clickReminder();
+    expect(ces.api.rules.run).not.toHaveBeenCalled();
+    expect(button.disabled).toBe(false);
+    expect(hooks.size).toBe(0);
+  });
+
+  it('en auto, le socle joue seul la règle', async () => {
+    ces.api.rules.mode.mockReturnValue('auto');
+    usable();
+    await clickReminder();
+    expect(hero.useItem).toHaveBeenCalledOnce();
+    expect(ces.api.rules.run).not.toHaveBeenCalled();
+  });
+
   it('sans l’action, il retire l’état ; l’état parti, il est grisé', async () => {
     hero.statuses.add('unconscious');
     await regain.remind(turnEnd);
