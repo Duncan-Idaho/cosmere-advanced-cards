@@ -251,34 +251,41 @@ test('état posé par un pouvoir sans jet : bouton en manuel, rien à cliquer en
   await expect(card.line.locator('button')).toHaveCount(0);
 });
 
-test('tour fini Unconscious : le rappel utilise « Reprendre conscience »', async ({
-  gm,
-  player,
-}) => {
-  await giveAction(gm.page, 'cesRegainConscio');
-  await setAutomation(gm.page, 'manual', { 'action.use': 'auto' });
-  await gm.page.evaluate(
-    (name) => game.actors.getName(name).update({ 'system.resources.hea.value': 3 }),
-    HERO,
-  );
-  await setStatus(gm.page, 'unconscious');
-  await startCombat(gm.page, [HERO, WORLD.adversary]);
-  await takeTurn(gm.page, HERO);
-  await takeTurn(gm.page, WORLD.adversary);
-  await openChat(player.page);
-  const button = player.page.locator('#chat .chat-log button.cac-regain');
-  await expect(button).toHaveCount(1);
-  await button.click();
-  await expect.poll(() => statuses(gm.page)).not.toContain('unconscious');
-  await expect(button).toBeDisabled();
+for (const mode of ['manual', 'auto'] as const) {
+  test(`tour fini Unconscious, action.use ${mode} : un clic sur le rappel`, async ({
+    gm,
+    player,
+  }) => {
+    await giveAction(gm.page, 'cesRegainConscio');
+    await setAutomation(gm.page, 'manual', { 'action.use': mode });
+    await gm.page.evaluate(
+      (name) => game.actors.getName(name).update({ 'system.resources.hea.value': 3 }),
+      HERO,
+    );
+    await setStatus(gm.page, 'unconscious');
+    await setStatus(gm.page, 'prone');
+    await startCombat(gm.page, [HERO, WORLD.adversary]);
+    await takeTurn(gm.page, HERO);
+    await takeTurn(gm.page, WORLD.adversary);
+    await openChat(player.page);
+    const button = player.page.locator('#chat .chat-log button.cac-regain');
+    await expect(button).toHaveCount(1);
+    await button.click();
+    await expect.poll(() => statuses(gm.page)).not.toContain('unconscious');
+    await expect(button).toBeDisabled();
+    await rulesSettled(gm.page, player.page);
+    expect(await statuses(gm.page)).toContain('prone');
+    // Pas de seconde carte à cliquer.
+    await expect(player.page.locator('#chat .chat-log button.cac-rule-run')).toHaveCount(0);
 
-  // Conscient, plus de rappel ; réglage coupé non plus.
-  await nextRound(gm.page);
-  await takeTurn(gm.page, HERO);
-  await takeTurn(gm.page, WORLD.adversary);
-  await rulesSettled(gm.page, player.page);
-  await expect(button).toHaveCount(1);
-});
+    // Conscient, plus de rappel ; réglage coupé non plus.
+    await nextRound(gm.page);
+    await takeTurn(gm.page, HERO);
+    await takeTurn(gm.page, WORLD.adversary);
+    await rulesSettled(gm.page, player.page);
+    await expect(button).toHaveCount(1);
+  });
+}
 
 test('réglage « Cartes de règle » coupé : la règle agit, sans carte', async ({ gm }) => {
   await gm.page.evaluate((id) => game.settings.set(id, 'ruleCards', false), MODULE_ID);
