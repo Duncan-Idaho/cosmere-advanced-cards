@@ -1,5 +1,5 @@
 /** Quelles annonces du socle donnent une carte, à qui, et ce qu'elle dit. */
-import { actorFromUuid, gmIds, ownerIds, type CardActor } from '../../cards';
+import { actorFromUuid, gmIds, isHidden, ownerIds, statusLabel, type CardActor } from '../../cards';
 import { ces, type RuleEvent, type RuleRequest } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import * as afflicted from '../afflicted';
@@ -62,24 +62,6 @@ export function isAnnounced({ rule, request }: RuleEvent): boolean {
   }
 }
 
-interface Combatant {
-  id: string;
-  hidden: boolean;
-  actor: { uuid: string } | null;
-}
-
-/** Tous ses combattants sont cachés : les joueurs ne doivent rien en lire. */
-function isHidden({ actor, combat, combatant }: RuleRequest): boolean {
-  const { combats } = game as unknown as {
-    combats: Iterable<{ id: string; combatants: Iterable<Combatant> }>;
-  };
-  const own = [...combats]
-    .filter(({ id }) => !combat || id === combat)
-    .flatMap(({ combatants }) => [...combatants])
-    .filter((one) => (combatant ? one.id === combatant : one.actor?.uuid === actor));
-  return own.length > 0 && own.every(({ hidden }) => hidden);
-}
-
 export interface Audience {
   whisper: string[];
   blind?: boolean;
@@ -110,21 +92,13 @@ function recipientsOf(event: RuleEvent, actor: CardActor): Audience {
     if (source) return { whisper: [...source.whisper], blind: source.blind };
   }
   // Caché : ni les autres joueurs, ni personne pour un adversaire. Ses propriétaires, eux, le savent.
-  if (isHidden(request)) return { whisper: ownerIds(actor) };
+  if (isHidden(request.actor, request.combat, request.combatant))
+    return { whisper: ownerIds(actor) };
   const forOwners =
     (phase === 'due' && !isReminder(event)) ||
     ['exhausted.longRest', 'health.recover', 'injury.state'].includes(rule);
   return { whisper: forOwners ? ownerIds(actor) : [] };
 }
-
-const statusLabel = (status: string) => {
-  const { COSMERE } = CONFIG as unknown as {
-    COSMERE: { statuses: Record<string, { label: string } | undefined> };
-  };
-  const label = COSMERE.statuses[status]?.label;
-  // Braced est au socle, pas au système.
-  return label ? game.i18n!.localize(label) : status.charAt(0).toUpperCase() + status.slice(1);
-};
 
 const namesOf = (uuids: unknown) =>
   (Array.isArray(uuids) ? uuids : [])

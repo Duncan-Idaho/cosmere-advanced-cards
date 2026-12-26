@@ -29,6 +29,36 @@ export const cardTargets = (message: AttackMessage) =>
 export const hitTargets = (message: AttackMessage, total: number, defense: Defense) =>
   cardTargets(message).filter((target) => total >= target.def[defense]);
 
+interface Defender {
+  system: { defenses: Record<Defense, { value: number }> };
+}
+
+/**
+ * Les cibles au moment du clic : celles de la carte, sinon les jetons visés. `onHit` : seulement celles que l'attaque
+ * touche (une éraflure est une attaque ratée). Rend ce qui manque quand il n'y en a aucune.
+ */
+export function aimedTargets<Target>(
+  message: AttackMessage,
+  defense: Defense,
+  onHit: boolean,
+): Target[] | 'noHit' | 'noTarget' {
+  const total = onHit ? attackTotal(message) : null;
+  const own = cardTargets(message);
+  if (own.length && (total !== null || !onHit)) {
+    const kept = total === null ? own : hitTargets(message, total, defense);
+    const resolve = (globalThis as unknown as { fromUuidSync(uuid: string): Target | null })
+      .fromUuidSync;
+    return kept.length ? kept.flatMap(({ uuid }) => resolve(uuid) ?? []) : 'noHit';
+  }
+  const targeted = [...game.user!.targets].flatMap(
+    (token) => (token.actor as unknown as (Target & Defender) | null) ?? [],
+  );
+  if (!targeted.length) return 'noTarget';
+  if (total === null) return targeted;
+  const hit = targeted.filter((actor) => total >= actor.system.defenses[defense].value);
+  return hit.length ? hit : 'noHit';
+}
+
 /** Le texte à plat ; les jets en ligne deviennent `[formule]`. */
 export function plainText(html: string): string {
   return html

@@ -1,5 +1,19 @@
 # Release notes / Notes de version
 
+## 1.1.0
+
+### English
+
+- *State durations* (new setting, Foundry 14): a button on the card of a power that applies a state chooses when it ends,
+  and a chat message says when a state with a duration ends, with an undo.
+- Requires Cosmere Enhanced System 1.2.0 or later.
+
+### Français
+
+- *Durée des états* (nouveau réglage, Foundry 14) : un bouton sur la carte d'un pouvoir qui pose un état choisit quand il
+  finit, et un message du chat annonce la fin d'un état à durée, annulable.
+- Exige Cosmere Enhanced System 1.2.0 ou plus récent.
+
 ## 1.0.0
 
 ### English

@@ -15,7 +15,7 @@ suivi du travail est dans les issues GitHub.
 | Foundry VTT | 13.351 et 14.371 | code non public |
 | Système `cosmere-rpg` | 3.1.2 (minimum déclaré 3.0.0) | `the-metalworks/cosmere-rpg`, tag `release-3.1.2` ; en V14, le système porté `3.2.0.1` que sert le banc |
 | libWrapper (facultatif) | 1.13.5.1 | `ruipin/fvtt-lib-wrapper`, tag `v1.13.5.1` |
-| Cosmere Enhanced System (exigé) | 1.1.0 au moins ; le banc prend la dernière release | `Duncan-Idaho/cosmere-enhanced-system` |
+| Cosmere Enhanced System (exigé) | 1.2.0 au moins ; le banc prend la dernière release | `Duncan-Idaho/cosmere-enhanced-system` |
 | Advanced Encounters (facultatif) | dernière release du fork | `Duncan-Idaho/cosmere-advanced-encounters` |
 
 Lire le code d'une dépendance dans son dépôt public, à son tag (clone hors de ce dépôt), jamais sa branche principale.

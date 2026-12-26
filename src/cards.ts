@@ -1,4 +1,5 @@
 /** Ce que les cartes du module ont en commun : leur envoi, leurs boutons, et leur suivi de l'état du personnage. */
+import type { UndoToken } from './ces';
 import { MODULE_ID } from './constants';
 import { logFeatureError } from './features/log';
 
@@ -38,6 +39,67 @@ export const ownerIds = (actor: CardActor) =>
 
 export const actorFromUuid = <Actor extends CardActor = CardActor>(uuid: string) =>
   (globalThis as unknown as { fromUuidSync(uuid: string): Actor | null }).fromUuidSync(uuid);
+
+interface Combatant {
+  id: string;
+  hidden: boolean;
+  actor: { uuid: string } | null;
+}
+
+const combats = () => [
+  ...(
+    game as unknown as {
+      combats: Iterable<{ id: string; started: boolean; combatants: Iterable<Combatant> }>;
+    }
+  ).combats,
+];
+
+/** Le combattant de ce personnage dans une rencontre lancée, ou `null`. */
+export function combatantOf(uuid: string): { combat: string; combatant: string } | null {
+  for (const { id: combat, started, combatants } of combats()) {
+    if (!started) continue;
+    for (const { id, actor } of combatants) {
+      if (actor?.uuid === uuid) return { combat, combatant: id };
+    }
+  }
+  return null;
+}
+
+/** Tous ses combattants sont cachés : les joueurs ne doivent rien en lire. */
+export function isHidden(actor: string, combat?: string, combatant?: string): boolean {
+  const own = combats()
+    .filter(({ id }) => !combat || id === combat)
+    .flatMap(({ combatants }) => [...combatants])
+    .filter((one) => (combatant ? one.id === combatant : one.actor?.uuid === actor));
+  return own.length > 0 && own.every(({ hidden }) => hidden);
+}
+
+export const statusLabel = (status: string) => {
+  const { COSMERE } = CONFIG as unknown as {
+    COSMERE: { statuses: Record<string, { label: string } | undefined> };
+  };
+  const label = COSMERE.statuses[status]?.label;
+  // Braced est au socle, pas au système.
+  return label ? game.i18n!.localize(label) : status.charAt(0).toUpperCase() + status.slice(1);
+};
+
+interface WithEffects {
+  effects?: {
+    get(id: string): { statuses: Set<string>; system: { stacks?: number | null } } | undefined;
+  };
+}
+
+/** L'état retiré est déjà revenu, ou son niveau : rien à annuler. */
+export function isBack(actor: object, { effect }: UndoToken): boolean {
+  const { _id, statuses, system } = effect as {
+    _id: string;
+    statuses?: string[];
+    system?: { stacks?: number };
+  };
+  const current = (actor as WithEffects).effects?.get(_id);
+  if (!current || !(statuses ?? []).every((status) => current.statuses.has(status))) return false;
+  return 'name' in effect || (current.system.stacks ?? 1) >= (system?.stacks ?? 1);
+}
 
 /** Le corps d'une carte : un paragraphe par ligne. `className` est sa section, où les boutons s'ajoutent. */
 export function cardContent(className: string, lines: readonly string[]): string {
