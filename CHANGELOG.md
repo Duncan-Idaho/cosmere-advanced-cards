@@ -1,5 +1,21 @@
 # Release notes / Notes de version
 
+## 1.1.4
+
+### English
+
+For Cosmere Enhanced System 1.6.0.
+
+- *Exhausted*: the card and the roll formula name the condition without repeating its value (« Exhausted (-2) »).
+- An *Afflicted* effect without an amount keeps its button on the card of the power, which asks for the amount.
+
+### Français
+
+Pour Cosmere Enhanced System 1.6.0.
+
+- *Exhausted* : la carte et la formule du jet nomment l'état sans répéter sa valeur (« Exhausted (-2) »).
+- Un effet *Afflicted* sans montant garde son bouton sur la carte du pouvoir, qui demande le montant.
+
 ## 1.1.3
 
 ### English

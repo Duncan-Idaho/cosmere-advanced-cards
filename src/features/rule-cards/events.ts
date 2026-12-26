@@ -1,6 +1,6 @@
 /** Quelles annonces du socle donnent une carte, à qui, et ce qu'elle dit. */
 import { actorFromUuid, gmIds, isHidden, ownerIds, statusLabel, type CardActor } from '../../cards';
-import { ces, type RuleEvent, type RuleRequest } from '../../ces';
+import { ces, knownValue, type RuleEvent, type RuleRequest } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import * as afflicted from '../afflicted';
 import * as heal from '../heal';
@@ -128,8 +128,9 @@ function useLines(request: RuleRequest): string[] {
     if (on) lines.push(text('removes', { status: statusLabel(status), names: on }));
   }
   for (const { status, target, on, value } of rule?.applies ?? []) {
-    // En auto, l'objet qui le dit lui-même a déjà posé ce qui ne dépend pas d'une touche.
-    const done = data.only === 'offered' && rule!.from === 'item' && on === 'use' && !!value;
+    // En auto, l'objet qui le dit lui-même a déjà posé ce qui ne dépend pas d'une touche ni d'un montant à demander.
+    const done =
+      data.only === 'offered' && rule!.from === 'item' && on === 'use' && !!knownValue(value);
     const who = names(target === 'self');
     if (!status || !who || done) continue;
     const key = on === 'hit' ? 'appliesOnHit' : 'applies';

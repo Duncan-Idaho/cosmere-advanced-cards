@@ -174,7 +174,7 @@ export function cesDouble() {
               uuid,
               grants: dataOf(token.actor!).grants,
               hidden: !!token.hidden,
-              inReach: attacker ? feet(attacker, token) <= 5 : null,
+              inReach: !attacker || feet(attacker, token) <= 5,
             };
           }),
         );

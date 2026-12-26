@@ -61,3 +61,10 @@ export function onceCesReady(callback: (api: CosmereEnhancedSystemApi) => void):
   };
   hooks.once(`${CES_ID}.init`, callback);
 }
+
+/**
+ * La valeur d'un état, si elle est entière. Le socle rend une valeur vide pour un effet sans montant : elle reste à
+ * demander.
+ */
+export const knownValue = <T extends object>(value: T | null | undefined): T | null =>
+  value && Object.values(value).every(Boolean) ? value : null;

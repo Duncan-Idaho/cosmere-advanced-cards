@@ -7,6 +7,7 @@ import fr from '../lang/fr.json';
 import type { RuleEvent } from '../src/ces';
 import * as injuryOnce from '../src/features/injury-once';
 import * as regain from '../src/features/regain-consciousness';
+import { addAfflictButtons } from '../src/features/afflicted/card';
 import * as ruleCards from '../src/features/rule-cards';
 import { cesDouble, type CesDouble } from './ces-double';
 
@@ -352,6 +353,51 @@ describe('état posé par un pouvoir', () => {
     settings.set('afflictedButton', false);
     await ruleCards.onRule(request, true);
     expect(messages).toHaveLength(1);
+  });
+});
+
+describe('Afflicted sans montant sur l’objet', () => {
+  // Le socle rend une valeur vide pour un effet sans montant, et propose alors l'état au lieu de le poser (1.6.0).
+  const rule = {
+    from: 'item',
+    applies: [
+      { status: 'afflicted', target: 'targets', on: 'use', value: { formula: '', damageType: '' } },
+    ],
+  };
+  const item = { uuid: 'Item.venom', name: 'Venom', system: { description: { value: '' } } };
+
+  beforeEach(() => {
+    ces.api.catalog.find.mockReturnValue(rule);
+    ces.api.rules.mode.mockReturnValue('auto');
+    documents.set(item.uuid, item);
+  });
+
+  it('en auto, la carte du pouvoir garde son bouton, qui demandera le montant', () => {
+    const html = document.createElement('li');
+    html.innerHTML = '<div class="chat-card"></div>';
+    addAfflictButtons(
+      {
+        ...message({
+          content: '',
+          whisper: [],
+          flags: { 'cosmere-rpg': { 'message.item': item.uuid } },
+        }),
+        actorSource: { ...hero, system: { resources: { foc: { value: 3 } } } },
+        itemSource: item,
+      } as never,
+      html,
+    );
+    expect(html.querySelector('button.cac-afflict')!.textContent).toContain('[…]');
+  });
+
+  it('la carte de la règle le dit encore à poser', async () => {
+    settings.set('afflictedButton', false);
+    documents.set('Actor.t0', { uuid: 'Actor.t0', name: 'Axe' });
+    await ruleCards.onRule(
+      due('action.use', { item: item.uuid, targets: ['Actor.t0'], only: 'offered' }),
+      true,
+    );
+    expect(render().textContent).toContain('Axe');
   });
 });
 

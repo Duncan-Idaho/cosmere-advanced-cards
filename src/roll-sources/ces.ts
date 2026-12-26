@@ -29,9 +29,12 @@ const userTargets = () =>
     (token): token is TargetToken => !!token.document?.uuid,
   );
 
-/** Le nom de l'état sans sa valeur, que l'effet porte entre crochets (« Exhausted [-2] ») : la ligne la dit déjà. */
+/**
+ * Le nom de l'état sans sa valeur, que la ligne dit déjà : « Exhausted (-2) » depuis le socle 1.6.0, « Exhausted [-2] »
+ * avant. Le nom de l'objet qui le porte, entre parenthèses lui aussi, reste.
+ */
 const nameOf = ({ label, status }: Entry['source']) =>
-  (status && label.replace(/\s*\[[^\]]*\]\s*$/, '')) || label;
+  (status && label.replace(/\s*[([][+−-]?\d[^)\]]*[)\]]/, '')) || label;
 
 function groups(entries: Entry[], targets: TargetToken[]): Group[] {
   const found = new Map<string, Group>();
@@ -55,7 +58,8 @@ function bracedSource({ entry, targets }: Group): RollSource {
     return { name, mode: 'disadvantage', message: message('braced') };
   }
   // Décision de l'humain (#137) : une seule cible Braced pénalise toute l'attaque ; le MJ lit le premier dé pour les
-  // autres. Le socle, lui, ne compte pas cette entrée.
+  // autres. Le socle la compte dans son résultat net depuis 1.6.0, que ce module ne lit pas ; avant, ou pour un Braced
+  // posé avant, il ne la compte pas.
   return {
     name,
     mode: 'disadvantage',
