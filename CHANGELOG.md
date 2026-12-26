@@ -1,5 +1,17 @@
 # Release notes / Notes de version
 
+## 1.1.3
+
+### English
+
+- A card whose item is stored inside another item of a compendium (the *Adhesive Trap* talent of the Stormlight
+  Handbook) no longer writes errors in the console.
+
+### Français
+
+- Une carte dont l'objet est rangé dans un autre objet d'un compendium (le talent *Adhesive Trap* du Stormlight
+  Handbook) n'écrit plus d'erreur dans la console.
+
 ## 1.1.2
 
 ### English

@@ -132,6 +132,7 @@ beforeEach(() => {
   vi.stubGlobal('Hooks', { on: vi.fn(), call: () => true });
   vi.stubGlobal('ui', { notifications: { warn } });
   vi.stubGlobal('fromUuidSync', (uuid: string) => documents.get(uuid) ?? null);
+  vi.stubGlobal('fromUuid', async (uuid: string) => documents.get(uuid) ?? null);
   vi.stubGlobal('ChatMessage', {
     getSpeaker: () => ({}),
     create: async (data: Data) => void messages.push(message(data)),

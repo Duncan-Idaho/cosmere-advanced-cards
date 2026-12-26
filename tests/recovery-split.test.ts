@@ -97,7 +97,13 @@ beforeEach(() => {
   });
   vi.stubGlobal('Hooks', { on: (name: string, callback: Hook) => hooks.set(name, callback) });
   vi.stubGlobal('ui', { notifications: { warn } });
-  vi.stubGlobal('fromUuidSync', (uuid: string) => documents.get(uuid) ?? null);
+  // Comme Foundry : un document imbriqué dans un paquet lève, sauf `strict: false`.
+  vi.stubGlobal('fromUuidSync', (uuid: string, options?: { strict: boolean }) => {
+    if (/^Compendium\..*\.Item\.\w+\.Item\./.test(uuid) && options?.strict !== false) {
+      throw new Error('cannot be retrieved synchronously');
+    }
+    return documents.get(uuid) ?? null;
+  });
   recoverySplit.register();
 });
 
@@ -307,6 +313,18 @@ describe.each([
     user.isGM = true;
     const html = render(make(actor(), 6, { author: false }));
     expect(button(html)).not.toBeNull();
+  });
+});
+
+describe('objet imbriqué dans un paquet', () => {
+  it('laisse la carte telle quelle, sans erreur', () => {
+    const msg = message({
+      item: 'Compendium.pack.items.Item.outer.Item.inner',
+      rolls: [{ total: 6, options: {} }],
+    });
+    const html = render(msg);
+    expect(html.querySelector('.cac-recovery')).toBeNull();
+    expect(html.querySelector('.apply-buttons')).not.toBeNull();
   });
 });
 

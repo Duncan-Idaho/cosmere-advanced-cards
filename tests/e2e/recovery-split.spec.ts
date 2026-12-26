@@ -2,6 +2,7 @@
 // saisie dans la fenêtre sous le jet, application à l'acteur.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { settled } from './foundry';
 import { openChat, openSheet, chatCard } from './gestures';
 import { WORLD } from './world';
 
@@ -128,4 +129,41 @@ test('un joueur répartit Recover puis un repos court entre santé et focus', as
       .toMatchObject({ hea: START.hea + hea, foc: START.foc + foc });
     await expect(panel.locator('button, input')).toHaveCount(0);
   });
+});
+
+/** Une action rangée dans un objet d'un paquet : Foundry ne la lit pas de façon synchrone (#148). */
+const NESTED = 'Compendium.cosmere-rpg.actions.Item.cacOuter0000000.Item.cacInner0000000';
+
+test('une carte dont l’objet est imbriqué dans un paquet s’affiche sans erreur', async ({
+  gm,
+  player,
+}) => {
+  // La carte d'une attaque avec sa cible : les postures la lisent aussi, chez qui l'écrit.
+  const id = await player.page.evaluate(
+    async ({ name, item }) => {
+      const actor = game.actors.getName(name);
+      const roll = await new (window as any).Roll('1d20').evaluate();
+      const message = await ChatMessage.create({
+        speaker: ChatMessage.getSpeaker({ actor }),
+        rolls: [roll],
+        flags: {
+          'cosmere-rpg': {
+            message: {
+              type: 'action',
+              item,
+              targets: [{ uuid: actor.uuid, name, def: { phy: 10, cog: 10, spi: 10 } }],
+            },
+          },
+        },
+      });
+      return message.id as string;
+    },
+    { name: WORLD.character, item: NESTED },
+  );
+  for (const { page } of [player, gm]) {
+    await openChat(page);
+    await expect(chatCard(page, id)).toBeVisible();
+  }
+  // Les erreurs de console du module sont contrôlées après l'essai.
+  await settled(player.page, gm.page);
 });

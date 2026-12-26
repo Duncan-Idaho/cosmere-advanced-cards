@@ -87,7 +87,7 @@ describe('messages', () => {
     vi.stubGlobal('ChatMessage', {
       create: async (data: (typeof created)[number]) => created.push(data),
     });
-    vi.stubGlobal('fromUuidSync', () => ({ system: { damage } }));
+    vi.stubGlobal('fromUuid', async () => ({ system: { damage } }));
   });
 
   function place(placed: typeof tokens) {

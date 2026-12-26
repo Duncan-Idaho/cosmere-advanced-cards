@@ -210,16 +210,17 @@ const isAttack = (item: UsedItem | null) =>
   Boolean(item?.system?.damage?.formula) && item?.system?.damage?.type !== 'heal';
 
 /** Une attaque : une carte d'action avec un jet, dont l'objet fait des dégâts (pas un soin). */
-function attackTargets(message: Message): string[] {
+async function attackTargets(message: Message): Promise<string[]> {
   const card = (
     message.flags?.['cosmere-rpg'] as
       { message?: { type?: string; item?: string; targets?: { uuid: string }[] } } | undefined
   )?.message;
   if (card?.type !== 'action' || !card.item || !card.targets?.length) return [];
   if (message.rolls.length === 0) return [];
-  const item = (
-    globalThis as unknown as { fromUuidSync(uuid: string): UsedItem | null }
-  ).fromUuidSync(card.item);
+  // En asynchrone : l'action peut être rangée dans un objet d'un paquet.
+  const item = await (
+    globalThis as unknown as { fromUuid(uuid: string): Promise<UsedItem | null> }
+  ).fromUuid(card.item);
   if (!isAttack(item)) return [];
   // Le surcoût ne pèse que sur des actions : une réaction n'est pas concernée.
   const cost = item?.system?.activation?.cost?.type;
@@ -247,7 +248,7 @@ export function owesStone(
 
 /** Le message de Stonestance, au MJ et à l'attaquant ; `counted` : Advanced Encounters décompte le surcoût. */
 export async function warnStone(message: Message, counted = false): Promise<void> {
-  const targets = attackTargets(message);
+  const targets = await attackTargets(message);
   const { scene: sceneId, token: tokenId, actor: actorId } = message.speaker ?? {};
   if (targets.length === 0 || !sceneId) return;
   const scene = (game as unknown as { scenes: { get(id: string): Scene | undefined } }).scenes.get(

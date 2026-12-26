@@ -99,14 +99,15 @@ interface UsedItem {
  * La demande telle que le clic la joue : ce qui se pose « à la touche » ne vise que les cibles que la carte de l'action
  * touche. `null` : aucune.
  */
-function requestAtClick(request: RuleRequest): RuleRequest | null {
+async function requestAtClick(request: RuleRequest): Promise<RuleRequest | null> {
   const { item: uuid, targets } = request.data;
   if (request.rule !== 'action.use' || typeof uuid !== 'string' || !Array.isArray(targets)) {
     return request;
   }
-  const item = (
-    globalThis as unknown as { fromUuidSync(uuid: string): UsedItem | null }
-  ).fromUuidSync(uuid);
+  // En asynchrone : l'action peut être rangée dans un objet d'un paquet.
+  const item = await (
+    globalThis as unknown as { fromUuid(uuid: string): Promise<UsedItem | null> }
+  ).fromUuid(uuid);
   const aimed =
     item &&
     ces()
@@ -129,7 +130,7 @@ function requestAtClick(request: RuleRequest): RuleRequest | null {
 /** Rend vrai si la règle n'a pas été jouée : le bouton peut resservir. */
 async function run(request: RuleRequest): Promise<boolean> {
   const warn = (key: string) => void ui.notifications!.warn(text(key));
-  const wanted = requestAtClick(request);
+  const wanted = await requestAtClick(request);
   if (!wanted) {
     warn('noHit');
     return true;
