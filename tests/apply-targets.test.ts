@@ -6,17 +6,18 @@ describe('cibles du bouton, comme les boutons du système (applyButtonsTo)', () 
   const targeted = ['t'];
 
   it.each([
-    [0, ['s']],
-    [1, ['t']],
-    [2, ['s', 't']],
-    [3, ['s']],
-    [4, ['t']],
-  ])('réglage %i, en nombre comme en texte', (mode, expected) => {
-    expect(applyTargets(mode, selected, targeted)).toEqual(expected);
-    expect(applyTargets(String(mode), selected, targeted)).toEqual(expected);
+    [0, 'SelectedOnly', ['s']],
+    [1, 'TargetedOnly', ['t']],
+    [2, 'SelectedAndTargeted', ['s', 't']],
+    [3, 'PrioritizeSelected', ['s']],
+    [4, 'PrioritizeTargeted', ['t']],
+  ])('réglage %i / %s : mêmes cibles dans les trois formats', (mode, word, expected) => {
+    for (const value of [mode, String(mode), word]) {
+      expect(applyTargets(value, selected, targeted)).toEqual(expected);
+    }
   });
 
-  it.each([undefined, null, '', 'abc', 7])(
+  it.each([undefined, null, '', 'abc', 'PrioritiseTargeted', 'toString', 7])(
     'valeur illisible (%s) : le défaut du système',
     (mode) => {
       expect(applyTargets(mode, selected, targeted)).toEqual(['s']);
@@ -24,8 +25,12 @@ describe('cibles du bouton, comme les boutons du système (applyButtonsTo)', () 
   );
 
   it('retombe sur l’autre liste quand la prioritaire est vide', () => {
-    expect(applyTargets(3, [], targeted)).toEqual(['t']);
-    expect(applyTargets(4, selected, [])).toEqual(['s']);
+    for (const value of [3, 'PrioritizeSelected']) {
+      expect(applyTargets(value, [], targeted)).toEqual(['t']);
+    }
+    for (const value of [4, 'PrioritizeTargeted']) {
+      expect(applyTargets(value, selected, [])).toEqual(['s']);
+    }
   });
 
   it('ne répète pas un jeton sélectionné et ciblé, et ne modifie pas les listes', () => {
