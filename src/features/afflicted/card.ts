@@ -71,7 +71,7 @@ type Found = NonNullable<ReturnType<ReturnType<typeof ces>['catalog']['find']>>;
 
 /** Le socle pose cet état lui-même à l'usage : un bouton le poserait une seconde fois. */
 function appliedByRule({ from }: Found, { on, value }: EffectTemplate): boolean {
-  if (ces().rules.mode('action.use') !== 'auto' || on === 'hit' || !knownValue(value)) return false;
+  if (ces().rules.mode('action.use') !== 'auto' || on !== 'use' || !knownValue(value)) return false;
   if (from !== 'module' && from !== 'builtin') return from === 'item';
   const { settings } = game as unknown as {
     settings: { get(scope: string, key: string): unknown };

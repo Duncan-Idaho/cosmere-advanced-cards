@@ -335,6 +335,18 @@ describe('état posé par un pouvoir', () => {
     expect(warn).toHaveBeenCalledOnce();
   });
 
+  it.each([
+    ['hit', 'appliesOnHit'],
+    ['graze', 'appliesOnGraze'],
+    ['use', 'applies'],
+  ])('%s : la carte dit à quelle condition', async (on, key) => {
+    ces.api.catalog.find.mockReturnValue(rule(on));
+    await ruleCards.onRule(request, true);
+    expect(render().textContent).toContain(
+      text(`${ID}.ruleCards.${key}`, { status: 'Prone', names: 'Axe, Brute' }),
+    );
+  });
+
   it('à l’usage : toutes les cibles, sans regarder l’attaque', async () => {
     ces.api.catalog.find.mockReturnValue(rule('use'));
     attack([20, 20]);

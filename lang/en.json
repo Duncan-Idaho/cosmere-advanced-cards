@@ -187,6 +187,7 @@
   "cosmere-advanced-cards.ruleCards.action": "Action: {item}.",
   "cosmere-advanced-cards.ruleCards.applies": "{status} on {names}.",
   "cosmere-advanced-cards.ruleCards.appliesOnHit": "{status} on {names}, if hit.",
+  "cosmere-advanced-cards.ruleCards.appliesOnGraze": "{status} on {names}, on a hit or graze.",
   "cosmere-advanced-cards.ruleCards.removes": "{status} removed from {names}.",
   "cosmere-advanced-cards.ruleCards.brace.cover": "{name} braces: cover within 5 feet is required. Attacking or moving ends it.",
   "cosmere-advanced-cards.ruleCards.brace.prone": "{name} braces without cover (Prone). Attacking or moving ends it.",

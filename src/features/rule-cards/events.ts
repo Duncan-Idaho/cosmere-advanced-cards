@@ -133,7 +133,7 @@ function useLines(request: RuleRequest): string[] {
       data.only === 'offered' && rule!.from === 'item' && on === 'use' && !!knownValue(value);
     const who = names(target === 'self');
     if (!status || !who || done) continue;
-    const key = on === 'hit' ? 'appliesOnHit' : 'applies';
+    const key = { use: 'applies', hit: 'appliesOnHit', graze: 'appliesOnGraze' }[on];
     lines.push(text(key, { status: statusLabel(status), names: who }));
   }
   return [...new Set(lines)];
