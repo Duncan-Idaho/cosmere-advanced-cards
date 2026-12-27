@@ -1,5 +1,15 @@
 # Release notes / Notes de version
 
+## 1.1.5
+
+### English
+
+- The healing and focus buttons follow the system's *Apply buttons to* setting with `cosmere-rpg` 3.2.1 too: they aimed at the selected tokens whatever the choice. A choice saved with an earlier version keeps its meaning.
+
+### Français
+
+- Les boutons de soin et de focus suivent le réglage des cibles du système avec `cosmere-rpg` 3.2.1 aussi : ils visaient les jetons sélectionnés quel que soit le choix. Un choix enregistré avec une version d'avant garde son sens.
+
 ## 1.1.4
 
 ### English
