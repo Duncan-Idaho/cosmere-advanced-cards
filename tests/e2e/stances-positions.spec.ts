@@ -1,10 +1,11 @@
 // Postures de position (#40), par les gestes du joueur : le personnage se déplace au clavier, ou attaque depuis une
-// fiche, et le message arrive chez le MJ et le joueur. Wind et Stone n'ont pas de talent dans le pack du système : leur
-// posture est posée par `setMode`, comme le ferait l'action du Handbook.
+// fiche, et le message arrive chez le MJ et le joueur. La posture est posée par `setMode`, comme le ferait l'action du
+// talent : Wind et Stone n'en ont pas dans le pack du système.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { settled } from './foundry';
 import { openChat, target, tokenPoint, useFromSheet } from './gestures';
+import { giveStance } from './stance-talents';
 import { MODULE_ID, WORLD } from './world';
 
 /** Une case de la scène d'essai, en pixels. */
@@ -34,11 +35,14 @@ async function place(gm: Page, spots: Record<string, Spot>): Promise<void> {
   );
 }
 
-const setStance = (page: Page, stance: string) =>
-  page.evaluate(({ name, stance }) => game.actors.getName(name).setMode('stance', stance), {
+/** Le talent d'abord, puis le mode, par le joueur. */
+async function setStance(page: Page, stance: string): Promise<void> {
+  await giveStance(page, WORLD.character, stance);
+  await page.evaluate(({ name, stance }) => game.actors.getName(name).setMode('stance', stance), {
     name: WORLD.character,
     stance,
   });
+}
 
 /** Le MJ ouvre un combat avec le personnage. */
 const fight = (gm: Page) =>
