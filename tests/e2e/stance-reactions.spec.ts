@@ -36,6 +36,9 @@ async function prepare(gm: Page): Promise<void> {
       });
 
       const third = await (globalThis as any).Actor.create({ name: other, type: 'character' });
+      await third.createEmbeddedDocuments('Item', [
+        await byName('cosmere-rpg.heroic-paths', 'Ironstance'),
+      ]);
       await third.setFlag('cosmere-rpg', 'mode.stance', 'ironstance');
     },
     { world: WORLD, other: OTHER },
