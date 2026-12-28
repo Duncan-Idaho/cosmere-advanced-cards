@@ -39,7 +39,7 @@ export interface SystemItem {
   name: string;
   actor?: SystemActor | null;
   parent?: unknown;
-  system: { id?: string };
+  system: { id?: string; damage?: { formula?: string | null } };
 }
 
 export function healKind(item: SystemItem | null | undefined): HealKind | null {

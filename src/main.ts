@@ -1,4 +1,5 @@
 import { registerApi } from './api';
+import { watchStrikes } from './features/rule-cards';
 import { wrapCardRendering } from './card-rendering';
 import { wrapConfigureDialog } from './features/dialog-roll-mode';
 import { wrapRollData } from './features/conditions/enhanced';
@@ -21,6 +22,11 @@ Hooks.once('init', () => {
 Hooks.once('setup', () => {
   wrapCardRendering(CONFIG.ChatMessage.documentClass, features);
   wrapRollData(CONFIG.Actor.documentClass, CONFIG.ActiveEffect.documentClass);
+  try {
+    watchStrikes(CONFIG.Actor.documentClass);
+  } catch (error) {
+    logFeatureError('ruleCards', error);
+  }
   try {
     installPenaltyFloor(CONFIG.Dice.rolls);
   } catch (error) {

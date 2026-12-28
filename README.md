@@ -62,6 +62,10 @@ A personal module, shared publicly in case it helps someone else. It is written 
   - *Manual*: a card seen by the owner and the GM has a button for the effect of an injury, a return to life, and what an
     action applies or removes (*Brace*, *Stand Up*, conditions announced by a power). The button works after a reload. Without a GM connected, it works for the
     player's own characters.
+  - *Conditions placed on a hit, or a hit or graze*, by an action that deals damage: a target counts once damage from the
+    attack card is applied to it (heart buttons, not healing), as a graze if the card is on *Graze*. The attack total is
+    not read. With **Conditions when damage is applied** (on by default) the condition is placed at once; off, the card
+    lists the targets and its button places it, as often as new targets are served.
   - *Automatic*: a card says what was done: end of *Surprised*, investiture refilled by *Empowered*, end of *Empowered* and
     level of *Exhausted* at a rest, injury completed. An undo button is there when it is simple. A hidden combatant is
     announced to its owners and the GM only.

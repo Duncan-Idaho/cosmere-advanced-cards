@@ -21,7 +21,7 @@ const documentOf = <T>(uuid: unknown): T | null =>
       ).fromUuidSync(uuid, { strict: false })
     : null;
 
-const itemOf = ({ data }: RuleRequest) => documentOf<SystemItem>(data.item);
+export const itemOf = ({ data }: RuleRequest) => documentOf<SystemItem>(data.item);
 const isBrace = (request: RuleRequest) => itemOf(request)?.system.id === 'brace';
 
 /** Le réglage qui montre les cartes de cette règle. */
