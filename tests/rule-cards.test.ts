@@ -7,9 +7,12 @@ import fr from '../lang/fr.json';
 import type { RuleEvent } from '../src/ces';
 import * as injuryOnce from '../src/features/injury-once';
 import * as regain from '../src/features/regain-consciousness';
+import { askAfflicted } from '../src/features/afflicted/ask';
 import { addAfflictButtons } from '../src/features/afflicted/card';
 import * as ruleCards from '../src/features/rule-cards';
 import { cesDouble, type CesDouble } from './ces-double';
+
+vi.mock('../src/features/afflicted/ask', () => ({ askAfflicted: vi.fn(async () => null) }));
 
 const ID = 'cosmere-advanced-cards';
 
@@ -464,6 +467,41 @@ describe('Afflicted sans montant sur l’objet', () => {
       html,
     );
     expect(html.querySelector('button.cac-afflict')!.textContent).toContain('[…]');
+  });
+
+  it.each([
+    [{ partialValue: { formula: '3' } }, '3', 'vital'],
+    [{ partialValue: { damageType: 'energy' } }, '1d8', 'energy'],
+    [{ value: { formula: '2d4', damageType: '' } }, '2d4', 'vital'],
+  ])('la saisie propose ce que le socle a lu : %j', async (read, formula, damageType) => {
+    const venom = {
+      ...item,
+      system: { description: { value: '<p>The target becomes Afflicted [ [[/r 1d8]] ].</p>' } },
+    };
+    ces.api.catalog.find.mockReturnValue({
+      from: 'text',
+      applies: [{ status: 'afflicted', target: 'targets', on: 'use', ...read }],
+    });
+    const html = document.createElement('li');
+    html.innerHTML = '<div class="chat-card"></div>';
+    addAfflictButtons(
+      {
+        ...message({
+          content: '',
+          whisper: [],
+          flags: { 'cosmere-rpg': { 'message.item': venom.uuid } },
+        }),
+        actorSource: { ...hero, system: { resources: { foc: { value: 3 } } } },
+        itemSource: venom,
+      } as never,
+      html,
+    );
+    const target = { name: 'Axe', isOwner: true, system: { defenses: { phy: { value: 0 } } } };
+    Object.assign(user, { targets: new Set([{ actor: target }]) });
+    html.querySelector<HTMLButtonElement>('button.cac-afflict')!.click();
+    await vi.waitFor(() =>
+      expect(askAfflicted).toHaveBeenLastCalledWith(expect.any(String), { formula, damageType }),
+    );
   });
 
   it('la carte de la règle le dit encore à poser', async () => {
