@@ -1,5 +1,5 @@
 // Le réglage des cibles du système (#134), par le geste du joueur : choisi et enregistré dans la fenêtre des réglages
-// (Cosmere 3.2.0 l'y range en texte), puis les boutons de soin et de focus de la carte visent les jetons choisis.
+// (Cosmere 3.2.0 l'y range en texte, 3.2.1 en mot), puis les boutons de soin et de focus de la carte visent les jetons choisis.
 import { expect, test } from './fixtures';
 import { reload } from './foundry';
 import { openChat, openSidebarTab, target, tokenPoint, useFromSheet, chatCard } from './gestures';
@@ -42,7 +42,10 @@ test('réglages enregistrés : soin et focus visent les jetons ciblés', async (
     await player.page.locator('#settings button[data-app="configure"]').click();
     const config = player.page.locator('#settings-config');
     await config.locator('nav [data-tab="system"]').click();
-    await config.locator('select[name="cosmere-rpg.applyButtonsTo"]').selectOption('1');
+    // La valeur de ce choix dépend de la version du système : un nombre jusqu'à 3.2.0, un mot ensuite.
+    const select = config.locator('select[name="cosmere-rpg.applyButtonsTo"]');
+    const targetedOnly = await select.locator('option').nth(1).getAttribute('value');
+    await select.selectOption(targetedOnly);
     await config.locator('button[type="submit"]').click();
     // Le système demande un rechargement : refusé ici, fait ensuite par `reload`.
     await player.page.locator('dialog [data-action="no"]').click();
@@ -70,6 +73,9 @@ test('réglages enregistrés : soin et focus visent les jetons ciblés', async (
     expect(await resources(WORLD.ally)).toEqual({ health: 1, focus: 4 });
   } finally {
     // Réglage du poste du joueur : la remise à zéro du banc ne le couvre pas.
-    await player.page.evaluate(() => game.settings.set('cosmere-rpg', 'applyButtonsTo', 0));
+    await player.page.evaluate(() => {
+      const { default: value } = game.settings.settings.get('cosmere-rpg.applyButtonsTo');
+      return game.settings.set('cosmere-rpg', 'applyButtonsTo', value);
+    });
   }
 });

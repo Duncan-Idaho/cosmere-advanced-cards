@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { reload, settled } from './foundry';
 import { openChat, target, openSheet, useFromSheet } from './gestures';
+import { giveStance } from './stance-talents';
 import { ENCOUNTERS, MODULE_ID, WORLD } from './world';
 
 const CLAW = 'Griffe d’essai';
@@ -207,6 +208,7 @@ test(
         { animate: false },
       );
     }, WORLD);
+    await giveStance(gm.page, WORLD.adversary, 'stonestance');
     await guardStance('stonestance');
     const page = player.page;
     await openChat(page);

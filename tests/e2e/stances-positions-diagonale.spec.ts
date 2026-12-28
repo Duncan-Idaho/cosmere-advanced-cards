@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { settled } from './foundry';
+import { giveStance } from './stance-talents';
 import { MODULE_ID, WORLD } from './world';
 
 const reminders = (page: Page) =>
@@ -40,6 +41,7 @@ for (const [where, x, y] of [
   ['en diagonale', 8, 6],
 ] as const) {
   test(`Flame : un ennemi qui arrive de loin ${where} donne le rappel`, async ({ gm, player }) => {
+    await giveStance(gm.page, WORLD.character, 'flamestance');
     await prepare(gm.page);
     await settled(gm.page, player.page);
     expect(await reminders(gm.page)).toBe(0);

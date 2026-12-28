@@ -5,6 +5,10 @@ merge: auto
 close:
   default: agent
 central: false
+publish:
+  commands:
+    - run: gh release create
+      label: Publier une release sur GitHub
 ---
 
 # Contrat du projet
@@ -16,6 +20,12 @@ Ce fichier est importé par le `CLAUDE.md` du dépôt (ligne `@.claude/contract.
 Une session livre jusqu'à la production : PR vers `main`, fusion, et au besoin une **release** GitHub stable (publiée,
 l'Action `release.yml` y attache `module.json` et `module.zip`). Plus de pré-release (décision de l'humain) : le numéro
 suit SemVer, sans suffixe `-pre`, et la section « À venir » du `CHANGELOG.md` devient celle de la version.
+
+Publier une fois la PR fusionnée et la CI de `main` verte, quand le travail change ce que reçoit une
+installation (code, manifeste, langues, packs) ; sinon, pas de release. La commande :
+`gh release create v<version> --target main --title v<version> --generate-notes`.
+La clé `publish` de l'en-tête le prévoit : une fois accordée par l'humain dans la web du gouverneur, la
+session publie sans redemander. La commande se lance depuis le clone du dépôt, sans `--repo` ni `-R`.
 
 ## Validation
 

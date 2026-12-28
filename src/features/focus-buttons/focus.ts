@@ -10,7 +10,7 @@ const SYSTEM = 'cosmere-rpg';
 
 declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   interface SettingConfig {
-    'cosmere-rpg.applyButtonsTo': number;
+    'cosmere-rpg.applyButtonsTo': number | string;
     'cosmere-rpg.skipDamageModDialogByDefault': boolean;
   }
 }

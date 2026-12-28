@@ -162,16 +162,16 @@ describe('bouton de soin', () => {
     expect(ally.applyDamage).toHaveBeenCalledOnce();
   });
 
-  // Cosmere 3.2.0 range le réglage en texte une fois la fenêtre des réglages enregistrée.
+  // Cosmere 3.2.0 range le réglage en texte une fois la fenêtre des réglages enregistrée ; la 3.2.1, en mot.
   it.each([
-    [0, ['selected']],
-    [1, ['targeted']],
-    [2, ['selected', 'targeted']],
-    [3, ['selected']],
-    [4, ['targeted']],
-    ['abc', ['selected']],
-  ])('réglage %s, en nombre comme en texte', async (mode, expected) => {
-    for (const value of [mode, String(mode)]) {
+    [0, 'SelectedOnly', ['selected']],
+    [1, 'TargetedOnly', ['targeted']],
+    [2, 'SelectedAndTargeted', ['selected', 'targeted']],
+    [3, 'PrioritizeSelected', ['selected']],
+    [4, 'PrioritizeTargeted', ['targeted']],
+    ['abc', 'abc', ['selected']],
+  ])('réglage %s / %s, dans les trois formats', async (mode, word, expected) => {
+    for (const value of [mode, String(mode), word]) {
       const actors = {
         selected: new ActorStub('Sélectionné', 0, 'd6'),
         targeted: new ActorStub('Ciblé', 0, 'd6'),

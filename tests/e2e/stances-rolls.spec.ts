@@ -4,9 +4,11 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { openChat, openSheet, chatCard } from './gestures';
+import { giveStance } from './stance-talents';
 import { MODULE_ID, WORLD } from './world';
 
 async function takeStance(gm: Page, player: Page, stance: string): Promise<void> {
+  await giveStance(gm, WORLD.character, stance);
   await gm.evaluate(
     ({ name, stance }) => game.actors.getName(name).setFlag('cosmere-rpg', 'mode.stance', stance),
     { name: WORLD.character, stance },

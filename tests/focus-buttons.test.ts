@@ -318,6 +318,12 @@ describe('clic', () => {
     ['les deux, en texte', '2', ['selected', 'targeted']],
     ['sélection prioritaire, en texte', '3', ['selected']],
     ['cible prioritaire, en texte', '4', ['targeted']],
+    // Cosmere 3.2.1 le range en mot.
+    ['SelectedOnly', 'SelectedOnly', ['selected']],
+    ['TargetedOnly', 'TargetedOnly', ['targeted']],
+    ['SelectedAndTargeted', 'SelectedAndTargeted', ['selected', 'targeted']],
+    ['PrioritizeSelected', 'PrioritizeSelected', ['selected']],
+    ['PrioritizeTargeted', 'PrioritizeTargeted', ['targeted']],
     ['valeur illisible', 'abc', ['selected']],
   ])('suit applyButtonsTo : %s', async (_name, mode, expected) => {
     const actors = { selected: actor(3), targeted: actor(3) };
