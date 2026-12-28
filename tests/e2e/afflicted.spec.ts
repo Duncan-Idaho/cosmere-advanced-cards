@@ -172,6 +172,25 @@ test('modificateur d’un surge calculé sur le lanceur', { tag: '@handbook' }, 
   await expect.poll(() => effects(gm.page, WORLD.adversary)).toEqual([`Afflicted [${mod} energy]`]);
 });
 
+test('montant sans type : la saisie propose ce que le socle a lu', async ({ gm }) => {
+  const mod = await gm.page.evaluate(async (name) => {
+    const actor = game.actors.getName(name);
+    await actor.update({ 'system.skills.sur.rank': 1 });
+    return actor.system.skills.sur.mod.value as number;
+  }, WORLD.character);
+  await openChat(gm.page);
+  const id = await use(gm.page, WORLD.character, {
+    text: 'The target becomes Afflicted and takes damage equal to your Survival modifier.',
+  });
+  await aim(gm.page, [WORLD.adversary]);
+  const dialog = gm.page.locator('.application.dialog:has(.cac-ask-afflicted)');
+  await buttons(gm.page, id).click();
+  await expect(dialog.locator('input[name="formula"]')).toHaveValue(String(mod));
+  await expect(dialog.locator('select[name="damageType"]')).toHaveValue('vital');
+  await dialog.locator('[data-action="cancel"]').click();
+  await expect(dialog).toHaveCount(0);
+});
+
 test('type absent : demandé, *vital* proposé ; annuler ne pose rien', async ({ gm }) => {
   await openChat(gm.page);
   const id = await use(gm.page, WORLD.character, {

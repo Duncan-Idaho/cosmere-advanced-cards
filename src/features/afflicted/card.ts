@@ -51,7 +51,8 @@ interface Affliction {
   template: EffectTemplate;
   value: StateValues['afflicted'] | null;
   focus: Announced['focus'];
-  hint: Announced['hint'] | undefined;
+  /** Ce que la fenêtre propose quand le montant n'est pas entier. */
+  hint: StateValues['afflicted'];
 }
 
 interface Power {
@@ -82,6 +83,21 @@ function appliedByRule({ from }: Found, { on, value }: EffectTemplate): boolean 
 const isAfflicting = ({ status, target }: EffectTemplate) =>
   status === STATUS && target === 'targets';
 
+/**
+ * La saisie préremplie : ce que le socle a lu d'un montant incomplet (`partialValue`, ou la moitié d'une valeur) passe
+ * devant ce qu'on devine du texte.
+ */
+function hintOf(
+  { value, partialValue }: EffectTemplate,
+  guess: Announced['hint'] | undefined,
+): StateValues['afflicted'] {
+  const read = value as Partial<StateValues['afflicted']> | undefined;
+  return {
+    formula: read?.formula || partialValue?.formula || guess?.formula || '',
+    damageType: read?.damageType || partialValue?.damageType || guess?.damageType || 'vital',
+  };
+}
+
 /** Les *Afflicted* à poser d'un clic sur la carte de cet objet. */
 function afflictionsOf(item: Item): Affliction[] {
   const rule = ces().catalog.find(item);
@@ -96,7 +112,7 @@ function afflictionsOf(item: Item): Affliction[] {
             template,
             value: knownValue(template.value as StateValues['afflicted'] | undefined),
             focus: options[index]?.focus ?? null,
-            hint: options[index]?.hint,
+            hint: hintOf(template, options[index]?.hint),
           },
         ],
   );

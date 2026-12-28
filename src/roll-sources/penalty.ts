@@ -12,7 +12,10 @@ export interface PenalizedRoll {
   resetFormula(): void;
 }
 
-/** Un crochet dans la légende d'un terme rend la formule illisible, et la carte perd son jet. */
+/**
+ * Un crochet dans la légende d'un terme rend la formule illisible, et la carte perd son jet. Le socle n'en écrit pas,
+ * mais un nom peut aussi venir d'un autre module (`api.ts`, hook `collectRollSources`).
+ */
 const flavorOf = ({ name }: SourceState) => name.replace(/[[\]]/g, '');
 
 /** Ajoute au jet, avant son évaluation, les bonus et les pénalités que le joueur n'a pas décochés. */
