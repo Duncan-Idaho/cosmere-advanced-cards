@@ -1,5 +1,25 @@
 # Release notes / Notes de version
 
+## 1.3.0
+
+### English
+
+Requires Cosmere Enhanced System 1.6.0 or later.
+
+- The Afflicted amount window is filled with what Cosmere Enhanced System could read of an incomplete amount (formula or
+  damage type).
+- An attacker without a token on the scene is now handled by Cosmere Enhanced System: with several targets, all of them
+  are considered within melee reach.
+
+### Français
+
+Exige Cosmere Enhanced System 1.6.0 ou plus.
+
+- La fenêtre du montant d'Afflicted est préremplie avec ce que Cosmere Enhanced System a pu lire d'un montant incomplet
+  (formule ou type de dégâts).
+- Un attaquant sans jeton sur la scène est maintenant traité par Cosmere Enhanced System : avec plusieurs cibles, toutes
+  sont tenues à portée de mêlée.
+
 ## 1.2.0
 
 ### English

@@ -131,11 +131,8 @@ async function moveToken(gm: Page, player: Page, name: string, x: number): Promi
   return before;
 }
 
-test('cible à terre : avantage en mêlée au contact, rien hors d’allonge', async ({
-  gm,
-  player,
-}) => {
-  await gm.page.evaluate(
+async function giveWeapon(gm: Page) {
+  await gm.evaluate(
     async ({ name, weapon }) => {
       await game.actors.getName(name).createEmbeddedDocuments('Item', [
         {
@@ -153,29 +150,37 @@ test('cible à terre : avantage en mêlée au contact, rien hors d’allonge', a
     },
     { name: WORLD.character, weapon: WEAPON },
   );
+}
+
+/** *Strike* de l'arme depuis la fiche ouverte, jusqu'à la fenêtre de jet. */
+async function strikeDialog(page: Page, sheet: Locator) {
+  await sheet.locator('nav [data-tab="actions"]').click();
+  await sheet
+    .locator('app-actor-actions-list-entry li.item.usable', {
+      has: page.locator('.name', { hasText: WEAPON }),
+    })
+    .locator('[data-action="use-item"]')
+    .click();
+  const consume = page.locator('.item-consume [data-action="continue"]');
+  const dialog = page.locator('dialog.roll-configuration');
+  await expect(consume.or(dialog).first()).toBeVisible();
+  if (await consume.isVisible()) await consume.click();
+  await expect(dialog).toBeVisible();
+  return { sheet, dialog };
+}
+
+test('cible à terre : avantage en mêlée au contact, rien hors d’allonge', async ({
+  gm,
+  player,
+}) => {
+  await giveWeapon(gm.page);
   await setStatus(gm.page, player.page, WORLD.adversary, 'prone');
 
-  const sheetAndDialog = async () => {
-    const sheet = await openSheet(player.page);
-    await sheet.locator('nav [data-tab="actions"]').click();
-    await sheet
-      .locator('app-actor-actions-list-entry li.item.usable', {
-        has: player.page.locator('.name', { hasText: WEAPON }),
-      })
-      .locator('[data-action="use-item"]')
-      .click();
-    const consume = player.page.locator('.item-consume [data-action="continue"]');
-    const dialog = player.page.locator('dialog.roll-configuration');
-    await expect(consume.or(dialog).first()).toBeVisible();
-    if (await consume.isVisible()) await consume.click();
-    await expect(dialog).toBeVisible();
-    return { sheet, dialog };
-  };
   const die = '.roll-config.test .roll.die';
 
   // La cible du monde d'essai est à 25 pieds : un lancer.
   await target(player.page, WORLD.adversary);
-  const far = await sheetAndDialog();
+  const far = await strikeDialog(player.page, await openSheet(player.page));
   await expect(far.dialog.locator(die)).toHaveClass(/(^| )none( |$)/);
   await expect(far.dialog.locator('.cac-roll-note')).toHaveCount(0);
   await far.dialog.locator('[data-action="close"]').first().click();
@@ -184,7 +189,7 @@ test('cible à terre : avantage en mêlée au contact, rien hors d’allonge', a
   await expect(far.sheet).toHaveCount(0);
 
   await moveToken(gm.page, player.page, WORLD.adversary, 800);
-  const { sheet, dialog } = await sheetAndDialog();
+  const { sheet, dialog } = await strikeDialog(player.page, await openSheet(player.page));
   const before = await messageCount(player.page);
   await expect(dialog.locator(die)).toHaveClass(/(^| )advantage( |$)/);
   await expect(dialog.locator('.cac-roll-note')).toContainText('Prone');
@@ -193,6 +198,37 @@ test('cible à terre : avantage en mêlée au contact, rien hors d’allonge', a
 
   expect(await rollOf(player.page, id)).toMatchObject({ mode: 'advantage', d20s: 2 });
   await expect(await cardLines(player.page, id)).toContainText('Prone');
+});
+
+test('attaquant sans jeton : tenu au contact de la cible à terre', async ({ gm, player }) => {
+  await giveWeapon(gm.page);
+  await setStatus(gm.page, player.page, WORLD.adversary, 'prone');
+  const token = await gm.page.evaluate(async (name) => {
+    const found = game.scenes.active.tokens.getName(name);
+    const data = found.toObject();
+    await found.delete();
+    return data;
+  }, WORLD.character);
+  try {
+    await target(player.page, WORLD.adversary);
+    // Sans jeton à double-cliquer, la fiche s'ouvre comme depuis l'annuaire.
+    await player.page.evaluate(
+      (name) => game.actors.getName(name).sheet.render(true),
+      WORLD.character,
+    );
+    const sheet = player.page.locator('.application.sheet.actor');
+    await expect(sheet).toBeVisible();
+    const { dialog } = await strikeDialog(player.page, sheet);
+    await expect(dialog.locator('.roll-config.test .roll.die')).toHaveClass(/(^| )advantage( |$)/);
+    await expect(dialog.locator('.cac-roll-note')).toContainText('Prone');
+    await dialog.locator('[data-action="close"]').first().click();
+    await expect(dialog).toHaveCount(0);
+  } finally {
+    await gm.page.evaluate(
+      (data) => game.scenes.active.createEmbeddedDocuments('Token', [data], { keepId: true }),
+      token,
+    );
+  }
 });
 
 test('Focused : Dodge à 1 focus utilisée à 0 focus ; refusée si le réglage est coupé', async ({

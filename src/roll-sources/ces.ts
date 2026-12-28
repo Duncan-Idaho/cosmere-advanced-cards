@@ -30,11 +30,11 @@ const userTargets = () =>
   );
 
 /**
- * Le nom de l'état sans sa valeur, que la ligne dit déjà : « Exhausted (-2) » depuis le socle 1.6.0, « Exhausted [-2] »
- * avant. Le nom de l'objet qui le porte, entre parenthèses lui aussi, reste.
+ * Le nom de l'état sans sa valeur, que la ligne dit déjà : « Exhausted (-2) ». Le nom de l'objet qui le porte, entre
+ * parenthèses lui aussi, reste.
  */
 const nameOf = ({ label, status }: Entry['source']) =>
-  (status && label.replace(/\s*[([][+−-]?\d[^)\]]*[)\]]/, '')) || label;
+  (status && label.replace(/\s*\([+−-]?\d[^)]*\)/, '')) || label;
 
 function groups(entries: Entry[], targets: TargetToken[]): Group[] {
   const found = new Map<string, Group>();
@@ -58,8 +58,7 @@ function bracedSource({ entry, targets }: Group): RollSource {
     return { name, mode: 'disadvantage', message: message('braced') };
   }
   // Décision de l'humain (#137) : une seule cible Braced pénalise toute l'attaque ; le MJ lit le premier dé pour les
-  // autres. Le socle la compte dans son résultat net depuis 1.6.0, que ce module ne lit pas ; avant, ou pour un Braced
-  // posé avant, il ne la compte pas.
+  // autres. Le socle la compte dans son résultat net, que ce module ne lit pas : elle se compte ici.
   return {
     name,
     mode: 'disadvantage',
@@ -135,14 +134,11 @@ export function resolvedSources(
 ): RollSource[] {
   const targets = isAttack ? userTargets() : [];
   const uuids = targets.map(({ document }) => document.uuid);
-  const placed = (actor.getActiveTokens?.(false, true) ?? []).length > 0;
   const { modifiers } = ces().rolls.resolve({
     actor: actor as never,
     skill,
     item: item as never,
     targets: uuids,
-    // Sans jeton sur la scène, l'attaquant est réputé au contact de sa cible, comme avant le socle.
-    ...(!placed && uuids[0] ? { token: uuids[0] } : {}),
   });
   const found = mergePenalties(groups(modifiers.filter(wanted), targets));
   return found.filter((group) => !superfluous(group, found)).map((group) => toSource(group, actor));
