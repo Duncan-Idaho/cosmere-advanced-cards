@@ -21,7 +21,7 @@ const documentOf = <T>(uuid: unknown): T | null =>
       ).fromUuidSync(uuid, { strict: false })
     : null;
 
-const itemOf = ({ data }: RuleRequest) => documentOf<SystemItem>(data.item);
+export const itemOf = ({ data }: RuleRequest) => documentOf<SystemItem>(data.item);
 const isBrace = (request: RuleRequest) => itemOf(request)?.system.id === 'brace';
 
 /** Le réglage qui montre les cartes de cette règle. */
@@ -133,7 +133,7 @@ function useLines(request: RuleRequest): string[] {
       data.only === 'offered' && rule!.from === 'item' && on === 'use' && !!knownValue(value);
     const who = names(target === 'self');
     if (!status || !who || done) continue;
-    const key = on === 'hit' ? 'appliesOnHit' : 'applies';
+    const key = { use: 'applies', hit: 'appliesOnHit', graze: 'appliesOnGraze' }[on];
     lines.push(text(key, { status: statusLabel(status), names: who }));
   }
   return [...new Set(lines)];

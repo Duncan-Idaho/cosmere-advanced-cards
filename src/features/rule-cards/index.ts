@@ -3,7 +3,6 @@
  * ce qu'il a fait seul. L'annonce n'arrive que chez un client, celui qui joue la règle : c'est lui qui écrit la carte, et
  * qui la change quand la règle a été jouée. Il n'a pas toujours le droit de changer celle d'un autre.
  */
-import { attackTotal, hitTargets, targetedDefense, type AttackMessage } from '../../attack-cards';
 import {
   actorFromUuid,
   cardButton,
@@ -19,15 +18,27 @@ import { ces, onCes, type RuleEvent, type RuleRequest, type UndoToken } from '..
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
 import { GM_ONLY_FLAG, hideFromPlayers } from '../zero-health/gm-only';
-import { audienceOf, isAnnounced, isOffered, isReminder, isShown, linesOf, text } from './events';
+import {
+  audienceOf,
+  isAnnounced,
+  isOffered,
+  isReminder,
+  isShown,
+  itemOf,
+  linesOf,
+  text,
+} from './events';
+import { installStrikes, note, pending, strikeNeeded, struckBy, type Strike } from './strikes';
 
 const SETTING = 'ruleCards';
+const AUTO = 'statesOnDamage';
 export const FLAG = 'ruleCard';
 const CLASS = 'cac-rule-card';
 
 declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   interface SettingConfig {
     'cosmere-advanced-cards.ruleCards': boolean;
+    'cosmere-advanced-cards.statesOnDamage': boolean;
   }
 }
 
@@ -36,6 +47,8 @@ interface RuleCard {
   phase: 'due' | 'reminder' | 'done';
   request: RuleRequest;
   undo: UndoToken[];
+  /** Les effets attendent que les cibles soient touchées (ou effleurées) : la carte reste en attente. */
+  strikes?: Strike;
 }
 
 interface StoredMessage extends CardMessage {
@@ -44,8 +57,7 @@ interface StoredMessage extends CardMessage {
 }
 
 const messages = () =>
-  (game as unknown as { messages: { contents: (StoredMessage & AttackMessage)[] } }).messages
-    .contents;
+  (game as unknown as { messages: { contents: StoredMessage[] } }).messages.contents;
 
 const cardOf = (message: CardMessage) => message.getFlag(MODULE_ID, FLAG) as RuleCard | undefined;
 
@@ -62,6 +74,8 @@ const waitingFor = (request: RuleRequest) =>
 /** Règle jouée, notée sur le personnage quand la carte est à un autre : qui la joue possède le personnage. */
 const playedKey = (message: CardMessage) => `rulesPlayed.${message.id}`;
 
+const rule = (request: RuleRequest) => request.rule === 'action.use';
+
 /** Chez le client qui joue la règle. */
 export async function onRule(event: RuleEvent, ruleCards: boolean): Promise<void> {
   const { phase, request, undo } = event;
@@ -69,8 +83,11 @@ export async function onRule(event: RuleEvent, ruleCards: boolean): Promise<void
   if (!actor) return;
   const content = () => cardContent(CLASS, linesOf(event, actor));
   if (phase === 'done') {
+    const waiting = waitingFor(request);
+    // Une carte qui attend des dégâts sert encore pour les cibles suivantes.
+    if (waiting.some((message) => cardOf(message)!.strikes)) return;
     let updated = false;
-    for (const message of waitingFor(request)) {
+    for (const message of waiting) {
       if (!message.canUserModify(game.user, 'update')) {
         // La carte garde son texte, son bouton se grise ; ce qui a été fait est dit par une nouvelle carte.
         await actor.setFlag(MODULE_ID, playedKey(message), true);
@@ -85,60 +102,58 @@ export async function onRule(event: RuleEvent, ruleCards: boolean): Promise<void
   const reminder = isReminder(event);
   const wanted = phase === 'done' ? isAnnounced(event) : reminder || isOffered(event);
   if (!wanted || !isShown(event, ruleCards)) return;
-  const card: RuleCard = { phase: reminder ? 'reminder' : phase, request, undo };
+  const strikes = phase === 'due' && rule(request) ? strikeNeeded(itemOf(request)) : null;
+  const card: RuleCard = {
+    phase: reminder ? 'reminder' : phase,
+    request,
+    undo,
+    ...(strikes && { strikes }),
+  };
   const { whisper, blind, gmOnly } = audienceOf(event, actor);
   const flags = { [FLAG]: card, ...(gmOnly && { [GM_ONLY_FLAG]: true }) };
   await postCard(actor, content(), whisper, flags, blind ? { blind } : {});
 }
 
-interface UsedItem {
-  system: { description?: { value?: string } };
-}
-
-/**
- * La demande telle que le clic la joue : ce qui se pose « à la touche » ne vise que les cibles que la carte de l'action
- * touche. `null` : aucune.
- */
-async function requestAtClick(request: RuleRequest): Promise<RuleRequest | null> {
-  const { item: uuid, targets } = request.data;
-  if (request.rule !== 'action.use' || typeof uuid !== 'string' || !Array.isArray(targets)) {
-    return request;
-  }
-  // En asynchrone : l'action peut être rangée dans un objet d'un paquet.
-  const item = await (
-    globalThis as unknown as { fromUuid(uuid: string): Promise<UsedItem | null> }
-  ).fromUuid(uuid);
-  const aimed =
-    item &&
-    ces()
-      .catalog.find(item as never)
-      ?.applies?.filter(({ target }) => target === 'targets');
-  if (!aimed?.length || aimed.some(({ on }) => on !== 'hit')) return request;
-  const attack = [...messages()]
-    .reverse()
-    .find(
-      (message) =>
-        message.getFlag('cosmere-rpg', 'message.item') === uuid && attackTotal(message) !== null,
-    );
-  if (!attack) return request;
-  const defense = targetedDefense(item!.system.description?.value ?? '');
-  const hit = hitTargets(attack, attackTotal(attack)!, defense).map((target) => target.uuid);
-  const kept = targets.filter((target) => hit.includes(target as string));
-  return kept.length ? { ...request, data: { ...request.data, targets: kept } } : null;
-}
+const warn = (key: string) => void ui.notifications!.warn(text(key));
 
 /** Rend vrai si la règle n'a pas été jouée : le bouton peut resservir. */
 async function run(request: RuleRequest): Promise<boolean> {
-  const warn = (key: string) => void ui.notifications!.warn(text(key));
-  const wanted = await requestAtClick(request);
-  if (!wanted) {
-    warn('noHit');
-    return true;
-  }
-  if (await ces().rules.run(wanted)) return false;
+  if (await ces().rules.run(request)) return false;
   // Sans MJ, le socle ne joue que ce que les droits de qui clique permettent.
   warn(hasActiveGM() ? 'nothing' : 'noGm');
   return true;
+}
+
+/** Joue la demande sur les cibles touchées qui l'attendent encore. */
+async function runStruck({ request, strikes }: RuleCard): Promise<void> {
+  const item = request.data.item as string;
+  const targets = pending(item, strikes!);
+  if (!targets.length) return warn('noDamage');
+  if (await run({ ...request, data: { ...request.data, targets } })) return;
+  await note(item, 'done', targets);
+}
+
+/** Des dégâts viennent d'être infligés : en automatique, la dernière carte de cet objet pose ses états. */
+async function onStruck(item: string): Promise<void> {
+  if (!game.settings!.get(MODULE_ID, AUTO)) return;
+  const card = messages()
+    .map(cardOf)
+    .filter((card) => card?.strikes && card.request.data.item === item)
+    .at(-1);
+  if (card && pending(item, card.strikes!).length) await runStruck(card);
+}
+
+/** Les cibles notées, sous la phrase de la carte. */
+function struckLines({ request, strikes }: RuleCard): HTMLElement[] {
+  const struck = struckBy(request.data.item as string);
+  return (strikes === 'graze' ? (['hit', 'graze'] as const) : (['hit'] as const)).flatMap((key) => {
+    const names = struck[key].flatMap((uuid) => actorFromUuid(uuid)?.name ?? []);
+    if (!names.length) return [];
+    const line = document.createElement('p');
+    line.className = `cac-struck-${key}`;
+    line.textContent = text(`struck.${key}`, { names: names.join(', ') });
+    return [line];
+  });
 }
 
 interface EffectActor extends CardActor {
@@ -164,10 +179,27 @@ function draw(message: CardMessage, html: HTMLElement): void {
   const card = cardOf(message);
   const section = card && message.isContentVisible && html.querySelector(`.${CLASS}`);
   if (!section) return;
-  const { phase, request, undo } = card;
+  const { phase, request, undo, strikes } = card;
+  if (strikes) section.append(...struckLines(card));
   const actor = actorFromUuid<EffectActor>(request.actor);
   if (!actor?.isOwner) return;
   const shape = BUTTONS[request.rule];
+  if (phase === 'due' && strikes) {
+    if (game.settings!.get(MODULE_ID, AUTO)) return;
+    section.append(
+      cardButton(
+        SETTING,
+        message,
+        { className: 'cac-rule-run', icon: shape!.icon, label: text(shape!.label) },
+        true,
+        async () => {
+          await runStruck(card);
+          return true;
+        },
+      ),
+    );
+    return;
+  }
   if (phase === 'due' && shape) {
     section.append(
       cardButton(
@@ -203,6 +235,15 @@ export function register(): void {
     type: Boolean,
     default: true,
   });
+  const auto = `${MODULE_ID}.settings.${AUTO}`;
+  game.settings!.register(MODULE_ID, AUTO, {
+    name: `${auto}.name`,
+    hint: `${auto}.hint`,
+    scope: 'world',
+    config: true,
+    type: Boolean,
+    default: true,
+  });
   onCes('rule', (event) => {
     onRule(event, game.settings!.get(MODULE_ID, SETTING)).catch((error: unknown) =>
       logFeatureError(SETTING, error),
@@ -214,6 +255,22 @@ export function register(): void {
 /** Toujours : une carte écrite garde ses boutons, et celle du retour de conscience suit un autre réglage. */
 export function isActive(): boolean {
   return true;
+}
+
+/** Au `setup`, les classes du système sont en place ; les cartes se redessinent quand des cibles sont notées. */
+export function watchStrikes(actorClass: { prototype: object }): void {
+  installStrikes(actorClass, onStruck);
+  const hooks = Hooks as unknown as { on(name: string, callback: unknown): void };
+  hooks.on(
+    'updateChatMessage',
+    (_: unknown, changes: { flags?: Record<string, { struck?: unknown } | undefined> }) => {
+      if (!changes.flags?.[MODULE_ID]?.struck) return;
+      const { chat } = ui as unknown as { chat?: { updateMessage(message: unknown): unknown } };
+      for (const message of messages()) {
+        if (cardOf(message)?.strikes) chat?.updateMessage(message);
+      }
+    },
+  );
 }
 
 export function onRenderCard(message: ChatMessage, html: HTMLElement): void {

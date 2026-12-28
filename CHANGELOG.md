@@ -1,5 +1,28 @@
 # Release notes / Notes de version
 
+## 1.2.0
+
+### English
+
+For Cosmere Enhanced System 1.7.2.
+
+- A condition placed on a hit, or a hit or graze, now follows the damage: a target counts once damage from the attack
+  card is applied to it, as a graze if the card is on *Graze*. The attack total is no longer read.
+- New setting **Conditions when damage is applied** (on by default): the condition is placed at once. Off, the card
+  lists the targets and its button places it.
+- The card says « on a hit or graze » for the effects that apply in both cases.
+
+### Français
+
+Pour Cosmere Enhanced System 1.7.2.
+
+- Un état posé à la touche, ou à la touche ou à l'effleurement, suit maintenant les dégâts : une cible compte dès que
+  les dégâts de la carte d'attaque lui sont infligés, comme effleurée si la carte est sur *Effleurement*. Le total du
+  jet n'est plus lu.
+- Nouveau réglage **États à l'application des dégâts** (activé par défaut) : l'état est posé aussitôt. Coupé, la carte
+  liste les cibles et son bouton le pose.
+- La carte dit « si touché ou effleuré » pour les effets qui s'appliquent dans les deux cas.
+
 ## 1.1.5
 
 ### English

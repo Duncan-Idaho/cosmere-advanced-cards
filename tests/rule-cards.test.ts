@@ -291,55 +291,131 @@ describe('état posé par un pouvoir', () => {
     from: 'text',
     applies: [{ status: 'prone', target: 'targets', on }],
   });
-  const attack = (phy: number[]) =>
-    messages.push(
-      message({
-        content: '',
-        whisper: [],
-        flags: {
-          'cosmere-rpg': {
-            'message.item': POWER,
-            'message.targets': phy.map((value, index) => ({
-              uuid: `Actor.t${index}`,
-              def: { phy: value },
-            })),
-          },
-        },
-      }),
-    );
   const request = due('action.use', { item: POWER, targets: ['Actor.t0', 'Actor.t1'] });
+  let interact: (message: unknown, event: unknown) => void;
+  let actorClass: { prototype: { uuid?: string; applyDamage(...args: unknown[]): unknown } };
 
   beforeEach(() => {
-    documents.set(POWER, { name: 'Trip', system: { id: 'trip', description: { value: '' } } });
+    settings.set('statesOnDamage', true);
+    documents.set(POWER, {
+      uuid: POWER,
+      name: 'Trip',
+      system: { id: 'trip', damage: { formula: '1d4' }, description: { value: '' } },
+    });
     documents.set('Actor.t0', { uuid: 'Actor.t0', name: 'Axe' });
     documents.set('Actor.t1', { uuid: 'Actor.t1', name: 'Brute' });
+    actorClass = { prototype: { applyDamage: async () => {} } };
+    vi.stubGlobal('Hooks', {
+      on: (name: string, callback: typeof interact) => {
+        if (name === 'cosmere-rpg.chatMessageInteract') interact = callback;
+      },
+      call: () => true,
+    });
+    ruleCards.watchStrikes(actorClass);
+    const card = message(
+      { content: '', whisper: [], flags: { 'cosmere-rpg': { 'message.item': POWER } } },
+      'attack',
+    );
+    Object.assign(card, {
+      useGraze: false,
+      setFlag: async (scope: string, key: string, value: unknown) =>
+        void ((card.data.flags[scope] ??= {})[key] = value),
+    });
+    messages.push(card);
   });
 
-  it('à la touche : le clic ne garde que les cibles touchées', async () => {
-    ces.api.catalog.find.mockReturnValue(rule('hit'));
-    attack([14, 16]);
+  /** Le clic sur un bouton de la carte d'attaque, puis les dégâts que le système inflige. */
+  async function damage(uuids: string[], { graze = false, multiplier = '1', item = POWER } = {}) {
+    const card = Object.assign(messages[0]!, { useGraze: graze });
+    interact(card, { currentTarget: { dataset: { action: 'apply-damage', multiplier } } });
+    await Promise.all(
+      uuids.map((uuid) =>
+        actorClass.prototype.applyDamage.call({ uuid } as never, [], {
+          originatingItem: { uuid: item },
+        }),
+      ),
+    );
+    await new Promise((resolve) => setTimeout(resolve));
+  }
+
+  const targetsRun = () =>
+    (ces.api.rules.run.mock.calls as unknown as [{ data: { targets: string[] } }][]).map(
+      ([asked]) => asked.data.targets,
+    );
+
+  it.each([
+    ['hit', 'appliesOnHit'],
+    ['graze', 'appliesOnGraze'],
+    ['use', 'applies'],
+  ])('%s : la carte dit à quelle condition', async (on, key) => {
+    ces.api.catalog.find.mockReturnValue(rule(on));
     await ruleCards.onRule(request, true);
-    expect(render().textContent).toContain('Axe, Brute');
-    await click(render());
-    expect(ces.api.rules.run).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { item: POWER, targets: ['Actor.t0'] } }),
+    expect(render().textContent).toContain(
+      text(`${ID}.ruleCards.${key}`, { status: 'Prone', names: 'Axe, Brute' }),
     );
   });
 
-  it('attaque ratée : rien n’est posé, et c’est dit', async () => {
+  it('à la touche, en automatique : chaque cible reçoit l’état à ses dégâts, un effleurement non', async () => {
     ces.api.catalog.find.mockReturnValue(rule('hit'));
-    attack([20, 20]);
     await ruleCards.onRule(request, true);
-    await click(render());
-    expect(ces.api.rules.run).not.toHaveBeenCalled();
+    await damage(['Actor.t1'], { graze: true });
+    expect(targetsRun()).toEqual([]);
+    await damage(['Actor.t0']);
+    await damage(['Actor.t0'], { multiplier: '2' });
+    expect(targetsRun()).toEqual([['Actor.t0']]);
+    expect(render(1).querySelector('button')).toBeNull();
+  });
+
+  it('à la touche ou à l’effleurement : les deux comptent, cible par cible', async () => {
+    ces.api.catalog.find.mockReturnValue(rule('graze'));
+    await ruleCards.onRule(request, true);
+    await damage(['Actor.t0'], { graze: true });
+    await damage(['Actor.t1'], { multiplier: '0.5' });
+    expect(targetsRun()).toEqual([['Actor.t0'], ['Actor.t1']]);
+    const card = render(1);
+    expect(card.querySelector('.cac-struck-hit')!.textContent).toContain('Brute');
+    expect(card.querySelector('.cac-struck-graze')!.textContent).toContain('Axe');
+  });
+
+  it('des soins ou les dégâts d’un autre objet ne notent rien', async () => {
+    ces.api.catalog.find.mockReturnValue(rule('graze'));
+    await ruleCards.onRule(request, true);
+    await damage(['Actor.t0'], { multiplier: '-1' });
+    await damage(['Actor.t0'], { item: 'Item.other' });
+    expect(targetsRun()).toEqual([]);
+  });
+
+  it('en manuel : le bouton pose sur les cibles notées, et ressert pour les suivantes', async () => {
+    settings.set('statesOnDamage', false);
+    ces.api.catalog.find.mockReturnValue(rule('graze'));
+    await ruleCards.onRule(request, true);
+    await click(render(1));
     expect(warn).toHaveBeenCalledOnce();
+    await damage(['Actor.t0']);
+    expect(targetsRun()).toEqual([]);
+    await click(render(1));
+    await damage(['Actor.t1'], { graze: true });
+    // Le socle annonce la règle jouée : la carte reste en attente.
+    await ruleCards.onRule(event('action.use', { data: request.request.data }), true);
+    const card = render(1);
+    await click(card);
+    expect(targetsRun()).toEqual([['Actor.t0'], ['Actor.t1']]);
+    expect(card.querySelector('button')!.disabled).toBe(false);
+    expect(messages).toHaveLength(2);
+  });
+
+  it('sans dégâts à infliger : le bouton pose sur toutes les cibles', async () => {
+    documents.set(POWER, { uuid: POWER, name: 'Trip', system: { id: 'trip' } });
+    ces.api.catalog.find.mockReturnValue(rule('hit'));
+    await ruleCards.onRule(request, true);
+    await click(render(1));
+    expect(ces.api.rules.run).toHaveBeenCalledWith(request.request);
   });
 
   it('à l’usage : toutes les cibles, sans regarder l’attaque', async () => {
     ces.api.catalog.find.mockReturnValue(rule('use'));
-    attack([20, 20]);
     await ruleCards.onRule(request, true);
-    await click(render());
+    await click(render(1));
     expect(ces.api.rules.run).toHaveBeenCalledWith(request.request);
   });
 
@@ -349,10 +425,10 @@ describe('état posé par un pouvoir', () => {
       applies: [{ status: 'afflicted', target: 'targets', on: 'hit' }],
     });
     await ruleCards.onRule(request, true);
-    expect(messages).toEqual([]);
+    expect(messages).toHaveLength(1);
     settings.set('afflictedButton', false);
     await ruleCards.onRule(request, true);
-    expect(messages).toHaveLength(1);
+    expect(messages).toHaveLength(2);
   });
 });
 
