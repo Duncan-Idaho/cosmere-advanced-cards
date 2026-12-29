@@ -182,7 +182,7 @@ test(
   'avec Advanced Encounters : la réaction de Vine est décomptée, puis le bouton disparaît',
   { tag: '@encounters' },
   async ({ gm, player }) => {
-    // Sans l'API du fork (l'amont, variante `E2E_ENCOUNTERS_MODULE=upstream`), la réaction ne se décompte pas (#96).
+    // Sans l'API du fork (l'amont, donné par `E2E_ENCOUNTERS_MODULE`), la réaction ne se décompte pas (#96).
     test.skip(
       !(await gm.page.evaluate(
         (id) => typeof (game.modules.get(id) as any)?.api?.getRemainingReactions === 'function',

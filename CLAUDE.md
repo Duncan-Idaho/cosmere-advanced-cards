@@ -20,7 +20,8 @@ suivi du travail est dans les issues GitHub.
 
 Lire le code d'une dépendance dans son dépôt public, à son tag (clone hors de ce dépôt), jamais sa branche principale.
 Le banc vise la **dernière release** de chaque module de Duncan-Idaho dont ce module dépend (aujourd'hui : le
-socle et le fork d'Advanced Encounters, résolus à chaque lancement par l'API des releases). Quand l'un d'eux publie, une issue de ce
+socle et le fork d'Advanced Encounters, que l'instance du service sert à leur dernière release, relevée une fois par jour :
+la sortie du banc dit laquelle). Quand l'un d'eux publie, une issue de ce
 dépôt aligne le banc, le rejoue et publie si le code a dû changer ; sinon, pas de release vide, et l'issue le dit.
 
 Une connaissance nouvelle qui servirait au-delà de ce module (Foundry, système, modules tiers) se fait savoir
@@ -102,14 +103,15 @@ joueur.
   déclare par `knownErrors.push('…')`, avec la raison.
 - `bench-module/` (`cac-banc`, toujours actif) : attente du repos (`repos.mjs`, copie du kit, vérifiée par
   `tests/kit.test.ts`) et remise à zéro. `test-module/` (`cac-essai`) : un autre module, vu de notre API.
-- **Advanced Encounters** : l'instance a l'amont. `release-modules.ts` télécharge la dernière release du fork
-  `Duncan-Idaho/cosmere-advanced-encounters` dans `.cache/` (somme SHA-256 vérifiée contre celle de GitHub), la lie à sa
-  place, et la mise en place échoue si ce n'est pas elle qui est dans l'instance. `E2E_ENCOUNTERS_MODULE=<dossier>` essaie
-  un fork construit, un tag (`release-…`) une autre release ; `E2E_ENCOUNTERS_MODULE=upstream` joue avec l'amont, sans l'API des actions réservées : les essais qui
-  la demandent sont sautés ou réduits au rappel (#96). Rejouer les deux quand on touche à cette API.
-- **Le socle** : même chemin, toujours actif ; `E2E_SYSTEM_MODULE=<dossier>` essaie un socle construit. Le monde d'essai part de
-  toutes ses règles en manuel ; un essai choisit l'auto par `setAutomation` (`rules.ts`), et attend la file du socle par
-  `rulesSettled`. `alone.spec.ts` démarre le module et le socle sans `cac-banc`.
+- **Advanced Encounters** et **le socle** (toujours actif) : ceux que sert l'instance (le fork, à sa dernière release) ; le
+  banc ne télécharge rien. `E2E_ENCOUNTERS_MODULE=<dossier>` et `E2E_SYSTEM_MODULE=<dossier>` en lient un autre à la place
+  (module construit, autre release décompressée), copié pour ce lancement, et la mise en place échoue si ce n'est pas lui
+  qui est dans l'instance. Pour jouer avec l'amont, sans l'API des actions réservées (les essais qui la demandent sont
+  alors sautés ou réduits au rappel, #96), télécharger l'original `posadist-revolution/cosmere-advanced-encounters` dans
+  `.cache/` et donner ce dossier. Rejouer les deux quand on touche à cette API.
+- Le monde d'essai part de toutes les règles du socle en manuel ; un essai choisit l'auto par `setAutomation`
+  (`rules.ts`), et attend la file du socle par `rulesSettled`. `alone.spec.ts` démarre le module et le socle sans
+  `cac-banc`.
 - `E2E_LIBWRAPPER=1` active libWrapper dans tout le banc : rejouer avec et sans quand on touche à un enrobage.
 - `E2E_GENERATION=14` : Foundry 14, système porté. À rejouer avec le banc V13 avant une release. Différences rencontrées :
   monde en pause à l'ouverture, saisie du chat en `<prose-mirror>`, jetons déplacés par WASD (les flèches ne bougent que la
@@ -119,7 +121,7 @@ joueur.
 ### Remise à zéro et attentes
 
 - Un essai ne restaure rien lui-même. Après chacun, `bench-module/bench.js` rend aux personnages, aux jetons et aux réglages
-  du module et du socle l'état relevé à la fin de la mise en place, supprime ce qui a été ajouté, et remet dans chaque page les dés, les
+  du module et du socle (et à la scène sa vision et son éclairage) l'état relevé à la fin de la mise en place, supprime ce qui a été ajouté, et remet dans chaque page les dés, les
   cibles, la sélection, la vue et la barre latérale ; le kit ferme fenêtres et combats. Ce qui sort de là (un utilisateur
   créé, une autre session) se défait dans l'essai, par `finally`.
 - **Jamais d'attente fixe** : une assertion qui réessaie, ou, pour vérifier que « rien ne se passe »,

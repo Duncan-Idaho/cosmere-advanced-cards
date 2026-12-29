@@ -11,6 +11,8 @@ const MODULES = ['cosmere-advanced-cards', 'cosmere-enhanced-system'];
 /** Ce qu'un essai change d'un acteur ou d'un jeton gardé. */
 const ACTOR_FIELDS = ['name', 'system', 'flags', 'ownership'];
 const TOKEN_FIELDS = ['x', 'y', 'elevation', 'disposition', 'hidden'];
+/** La vision de la scène et son éclairage. */
+const SCENE_FIELDS = ['tokenVision', 'environment'];
 
 /** L'état de cette page à son chargement. */
 let page;
@@ -32,6 +34,7 @@ async function remember() {
     paused: game.paused,
     actors: game.actors.map((actor) => actor.toObject()),
     tokens: game.scenes.active.tokens.map((token) => token.toObject()),
+    scene: pick(game.scenes.active.toObject(), SCENE_FIELDS),
     settings: Object.fromEntries(
       ownSettings().map(({ namespace, key }) => [
         `${namespace}.${key}`,
@@ -69,6 +72,9 @@ async function resetWorld(start) {
     await game.combats.documentClass.deleteDocuments(game.combats.map(({ id }) => id));
   }
   const scene = game.scenes.active;
+  if (!same(pick(scene.toObject(), SCENE_FIELDS), start.scene)) {
+    await scene.update(start.scene, { recursive: false });
+  }
   await removeAdded(scene, 'Token', scene.tokens, start.tokens);
   const moved = start.tokens
     .map((data) => ({ _id: data._id, ...pick(data, TOKEN_FIELDS) }))
