@@ -23,8 +23,8 @@ Le banc vise la **dernière release** de chaque module de Duncan-Idaho dont ce m
 socle et le fork d'Advanced Encounters, résolus à chaque lancement par l'API des releases). Quand l'un d'eux publie, une issue de ce
 dépôt aligne le banc, le rejoue et publie si le code a dû changer ; sinon, pas de release vide, et l'issue le dit.
 
-Une connaissance nouvelle qui servirait au-delà de ce module (Foundry, système, modules tiers) s'écrit dans une section
-« Pour le pilote » de l'issue en cours.
+Une connaissance nouvelle qui servirait au-delà de ce module (Foundry, système, modules tiers) se fait savoir
+aussitôt par l'outil `remonter` du gouverneur (skill `remontee`) : un sujet par appel, compréhensible seul.
 
 ## Développement
 
@@ -75,7 +75,7 @@ E2E_GENERATION=14 npm run test:e2e   # la même suite sur Foundry 14 (Bash)
 ## Bancs
 
 Kit de banc copié tel quel dans `tests/e2e/kit/` (version dans `VERSION`, guide complet dans `BANCS.md`) ; on ne le modifie
-pas ici : un écart se signale dans « Pour le pilote », et une nouvelle copie arrive par une issue de ce dépôt.
+pas ici : un écart se signale par l'outil `remonter`, et une nouvelle copie arrive par une issue de ce dépôt.
 
 `npm run test:e2e` construit le module et joue les essais Playwright, en MJ et en joueur, par le **service de bancs** du
 poste : il tient la file d'attente, lance une instance Foundry prête, la suit et la nettoie. Le banc ne lance jamais Foundry
