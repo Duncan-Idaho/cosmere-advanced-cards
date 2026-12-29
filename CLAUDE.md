@@ -24,8 +24,7 @@ socle et le fork d'Advanced Encounters, résolus à chaque lancement par l'API d
 dépôt aligne le banc, le rejoue et publie si le code a dû changer ; sinon, pas de release vide, et l'issue le dit.
 
 Une connaissance nouvelle qui servirait au-delà de ce module (Foundry, système, modules tiers) se fait savoir
-aussitôt par l'outil `remonter`
-du gouverneur (skill `remontee`) : un sujet par appel, compréhensible seul.
+aussitôt par l'outil `remonter` du gouverneur (skill `remontee`) : un sujet par appel, compréhensible seul.
 
 ## Développement
 
