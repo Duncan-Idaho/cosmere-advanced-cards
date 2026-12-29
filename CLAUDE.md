@@ -109,6 +109,9 @@ joueur.
   qui est dans l'instance. Pour jouer avec l'amont, sans l'API des actions réservées (les essais qui la demandent sont
   alors sautés ou réduits au rappel, #96), télécharger l'original `posadist-revolution/cosmere-advanced-encounters` dans
   `.cache/` et donner ce dossier. Rejouer les deux quand on touche à cette API.
+- La version servie peut être en retard sur la dernière release (relevé quotidien ; en V14, le 2026-12-29, un socle trop
+  ancien pour que le module s'active). La ligne `[banc] modules actifs` la dit : au besoin, décompresser la release voulue
+  dans un dossier ignoré de git et le donner par `E2E_SYSTEM_MODULE`.
 - Le monde d'essai part de toutes les règles du socle en manuel ; un essai choisit l'auto par `setAutomation`
   (`rules.ts`), et attend la file du socle par `rulesSettled`. `alone.spec.ts` démarre le module et le socle sans
   `cac-banc`.
