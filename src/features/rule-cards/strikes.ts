@@ -44,7 +44,7 @@ export function strikeNeeded(item: AimedItem | null): Strike | null {
   if (!item?.system.damage?.formula) return null;
   const aimed = ces()
     .catalog.find(item as never)
-    ?.applies?.filter(({ target }) => target === 'targets');
+    ?.applies?.filter(({ target, on }) => target === 'targets' && on !== 'infuse');
   if (!aimed?.length || aimed.some(({ on }) => on === 'use')) return null;
   return aimed.every(({ on }) => on === 'graze') ? 'graze' : 'hit';
 }

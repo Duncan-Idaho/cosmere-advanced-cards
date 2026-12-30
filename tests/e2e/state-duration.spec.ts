@@ -1,4 +1,4 @@
-// Fin des états à durée (#141) : en Foundry 14, un pouvoir à durée fixe, joué par la carte de règle sur un adversaire que le
+// Fin des états à durée (#141) : un pouvoir à durée fixe, joué par la carte de règle sur un adversaire que le
 // joueur ne possède pas, finit au bon moment et un seul message l'écrit.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -7,7 +7,6 @@ import { openChat, chatCard } from './gestures';
 import { nextRound, rulesSettled, startCombat, takeTurn } from './rules';
 import { MODULE_ID, SYSTEM, WORLD } from './world';
 
-const V14 = process.env.E2E_GENERATION === '14';
 const FOE = WORLD.adversary;
 const POWER = 'cac-entrave';
 
@@ -76,11 +75,10 @@ const endMessages = (page: Page) =>
     MODULE_ID,
   );
 
-test('Foundry 14 : la durée du catalogue, posée par la carte de règle, finit au bon tour, un seul message l’écrit', async ({
+test('La durée du catalogue, posée par la carte de règle, finit au bon tour, un seul message l’écrit', async ({
   gm,
   player,
 }) => {
-  test.skip(!V14, 'durées comptées : Foundry 14');
   await register(gm.page);
   await register(player.page);
   await startCombat(gm.page, [WORLD.character, FOE]);
