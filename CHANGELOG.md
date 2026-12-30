@@ -1,5 +1,21 @@
 # Release notes / Notes de version
 
+## 1.4.0
+
+### English
+
+- An unarmed attack now takes a hand. In an encounter, once a character's main hand has struck this turn, *Unarmed
+  Attack* is made with the off hand: 2 focus (1 with the expertise in unarmed attacks), added by default to the
+  consumption window. A warning, never a block, says when a hand has already struck. Same setting as the off-hand
+  Strike.
+
+### Français
+
+- L'attaque à mains nues occupe maintenant une main. En rencontre, quand la main principale d'un personnage a frappé ce
+  tour, *Unarmed Attack* se fait de la main secondaire : 2 focus (1 avec l'expertise en attaques à mains nues), ajoutés
+  par défaut à la fenêtre de consommation. Un avertissement, jamais un blocage, dit quand une main a déjà frappé. Même
+  réglage que la Strike en main secondaire.
+
 ## 1.3.1
 
 ### English
