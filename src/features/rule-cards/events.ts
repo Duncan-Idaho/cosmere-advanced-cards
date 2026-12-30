@@ -132,7 +132,8 @@ function useLines(request: RuleRequest): string[] {
     const done =
       data.only === 'offered' && rule!.from === 'item' && on === 'use' && !!knownValue(value);
     const who = names(target === 'self');
-    if (!status || !who || done) continue;
+    // `infuse` : le corps de l'infusion, posé avec elle (règle `infusion.place`), pas par cette carte.
+    if (on === 'infuse' || !status || !who || done) continue;
     const key = { use: 'applies', hit: 'appliesOnHit', graze: 'appliesOnGraze' }[on];
     lines.push(text(key, { status: statusLabel(status), names: who }));
   }

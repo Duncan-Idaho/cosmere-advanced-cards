@@ -16,6 +16,20 @@
   par défaut à la fenêtre de consommation. Un avertissement, jamais un blocage, dit quand une main a déjà frappé. Même
   réglage que la Strike en main secondaire.
 
+## 1.3.1
+
+### English
+
+- On Foundry 13, the end of a state with a duration is now written in the chat, with an undo, as on Foundry 14 (with
+  Cosmere Enhanced System 1.9.0 or later).
+- A rule card no longer breaks on an action that describes the effect of an infusion (Cosmere Enhanced System 1.11.0).
+
+### Français
+
+- En Foundry 13, la fin d'un état à durée est maintenant écrite dans le chat, avec une annulation, comme en Foundry 14
+  (avec Cosmere Enhanced System 1.9.0 ou plus).
+- Une carte de règle ne casse plus sur une action qui décrit l'effet d'une infusion (Cosmere Enhanced System 1.11.0).
+
 ## 1.3.0
 
 ### English

@@ -1,6 +1,6 @@
 /**
- * Fin des états à durée (#141), Foundry 14 seulement : le socle n'y compte les durées que là, et n'écrit aucune carte.
- * Un message dit la fin. La durée, elle, vient du catalogue du socle : rien ne la choisit ici.
+ * Fin des états à durée (#141) : le socle les compte (en Foundry 13 depuis sa 1.9.0) mais n'écrit aucune carte. Un
+ * message dit la fin. La durée, elle, vient du catalogue du socle : rien ne la choisit ici.
  */
 import { followActors, type CardMessage } from '../../cards';
 import { onCes } from '../../ces';
@@ -15,9 +15,6 @@ declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
     'cosmere-advanced-cards.stateDurations': boolean;
   }
 }
-
-const isV14 = () =>
-  ((game as unknown as { release?: { generation: number } }).release?.generation ?? 13) >= 14;
 
 export function register(): void {
   const key = `${MODULE_ID}.settings.${SETTING}`;
@@ -37,7 +34,7 @@ export function register(): void {
 }
 
 export function isActive(): boolean {
-  return isV14() && game.settings!.get(MODULE_ID, SETTING);
+  return game.settings!.get(MODULE_ID, SETTING);
 }
 
 export function onRenderCard(message: ChatMessage, html: HTMLElement): void {

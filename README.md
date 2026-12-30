@@ -55,9 +55,9 @@ A personal module, shared publicly in case it helps someone else. It is written 
     rolled**, for the GM to use against the other targets. Hidden tokens never count.
   - *Enhanced*: the attribute bonus it grants (`system.attributes.<attr>.bonus`) counts in `@attr.<attribute>` of
     talent, action and weapon formulas; defenses and maximums stay on the attribute value.
-- **End of state durations** (on by default, Foundry 14 only): when a state with a duration ends, a chat message says
+- **End of state durations** (on by default): when a state with a duration ends, a chat message says
   so, with an undo (the state then comes back without a duration). The duration itself comes from Cosmere Enhanced
-  System, which puts it when the state is applied; it does not count durations on Foundry 13.
+  System, which puts it when the state is applied and counts it (on Foundry 13, from version 1.9.0).
 - **Rule cards** (on by default): Cosmere Enhanced System applies its rules manually or automatically, as you set there.
   - *Manual*: a card seen by the owner and the GM has a button for the effect of an injury, a return to life, and what an
     action applies or removes (*Brace*, *Stand Up*, conditions announced by a power). The button works after a reload. Without a GM connected, it works for the
