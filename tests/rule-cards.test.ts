@@ -358,6 +358,14 @@ describe('état posé par un pouvoir', () => {
     );
   });
 
+  it('le corps d’une infusion n’est ni dit par la carte ni attendu des dégâts', async () => {
+    ces.api.catalog.find.mockReturnValue(rule('infuse'));
+    await ruleCards.onRule(request, true);
+    expect(render().textContent).not.toContain('Prone');
+    await damage(['Actor.t1']);
+    expect(targetsRun()).toEqual([]);
+  });
+
   it('à la touche, en automatique : chaque cible reçoit l’état à ses dégâts, un effleurement non', async () => {
     ces.api.catalog.find.mockReturnValue(rule('hit'));
     await ruleCards.onRule(request, true);

@@ -148,10 +148,10 @@ describe('le message de fin', () => {
   });
 });
 
-it('éteinte en Foundry 13 : aucun message', () => {
+it('active en Foundry 13 comme en 14 : le socle y compte aussi les durées', () => {
   expect(feature.isActive()).toBe(true);
   generation = 13;
-  expect(feature.isActive()).toBe(false);
+  expect(feature.isActive()).toBe(true);
 });
 
 it('les textes ont les mêmes clés en anglais et en français', () => {
