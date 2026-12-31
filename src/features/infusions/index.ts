@@ -1,0 +1,60 @@
+/**
+ * Infusions (#166) : la carte d'une action qui infuse permet de choisir ce qui l'est, de demander l'accord, de refuser,
+ * puis de changer l'objet. Le socle tient les règles, les points et la pose.
+ */
+import { followActors, type CardMessage } from '../../cards';
+import { onCes } from '../../ces';
+import { MODULE_ID } from '../../constants';
+import { logFeatureError } from '../log';
+import { acceptAlone, drawCard, FLAG, onInfusionChange, onPlace } from './card';
+
+const SETTING = 'infusions';
+
+declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
+  interface SettingConfig {
+    'cosmere-advanced-cards.infusions': boolean;
+  }
+}
+
+const report = (error: unknown) => logFeatureError(SETTING, error);
+
+export function register(): void {
+  const key = `${MODULE_ID}.settings.${SETTING}`;
+  game.settings!.register(MODULE_ID, SETTING, {
+    name: `${key}.name`,
+    hint: `${key}.hint`,
+    scope: 'world',
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+  onCes('rule', (event) => {
+    if (isActive()) onPlace(event).catch(report);
+  });
+  onCes('infusionChange', (change) => {
+    if (isActive()) onInfusionChange(change).catch(report);
+  });
+  const on = Hooks.on.bind(Hooks) as unknown as (
+    hook: string,
+    callback: (message: Parameters<typeof acceptAlone>[0], changes: Changes) => void,
+  ) => void;
+  on('createChatMessage', (message) => {
+    if (isActive()) acceptAlone(message).catch(report);
+  });
+  on('updateChatMessage', (message, { flags }) => {
+    if (isActive() && flags?.[MODULE_ID]?.[FLAG]) acceptAlone(message).catch(report);
+  });
+  followActors([FLAG], isActive);
+}
+
+interface Changes {
+  flags?: Record<string, Record<string, unknown> | undefined>;
+}
+
+export function isActive(): boolean {
+  return game.settings!.get(MODULE_ID, SETTING);
+}
+
+export function onRenderCard(message: ChatMessage, html: HTMLElement): void {
+  drawCard(message as unknown as CardMessage, html);
+}
