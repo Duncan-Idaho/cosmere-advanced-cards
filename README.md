@@ -110,8 +110,13 @@ A personal module, shared publicly in case it helps someone else. It is written 
   window in 3.1.2. A roll made without the window (skip-dialog key) is not changed.
 - **Off-hand Strike** (on by default): a *Strike* with the weapon held in the off hand costs 2 focus, 1 with its
   *Offhand* trait when active. The cost is added by default to the system's consumption window, with the reason; you
-  can change the amount or uncheck it. Only the weapon's *Strike* is concerned: if you use it as a *Reactive Strike*,
-  uncheck the cost. *Unarmed Attack* has no hand in the system, so it costs nothing.
+  can change the amount or uncheck it. Only the weapon's *Strike* and *Unarmed Attack* are concerned: if you use a
+  *Strike* as a *Reactive Strike*, uncheck the cost.
+  In an encounter, a character's *Unarmed Attack* takes a hand: the main hand, or the off hand once the main hand has
+  struck this turn (2 focus, 1 with the expertise in unarmed attacks). A warning, never a block, says when a hand has
+  already struck: an unarmed attack with both hands used, or a weapon after an unarmed attack with the same hand (a
+  two-handed weapon uses both). *Reactive Strike* and talents that attack unarmed do not count, nor do adversaries. The
+  hands are remembered by the client that attacks, until the next turn; reloading the page forgets them.
 - **Roll window: chat roll mode** (on by default): the system's roll window has no roll mode field and always made the roll
   public. A roll validated through it (skill test, attack, action with a test) now takes the mode chosen under the chat
   (public, private GM, blind, self), or the explicit mode it was given. Rolls without the window (Alt-click) are unchanged.

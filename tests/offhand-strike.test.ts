@@ -166,7 +166,7 @@ describe('Strike en main secondaire', () => {
     expect(notes(element)).toEqual([]);
   });
 
-  it('rien pour une action sans arme (Unarmed Attack)', () => {
+  it('rien pour une autre action sans arme (Cheap Shot, Reactive Strike)', () => {
     const item = { ...strike({ isStrike: false }), parent: null };
     use(item);
     expect(item.system.activation.consumption).toEqual([]);
@@ -179,11 +179,162 @@ describe('Strike en main secondaire', () => {
 
   it('textes présents dans les deux langues', () => {
     for (const lang of [en, fr] as Record<string, string>[]) {
-      for (const key of ['reason', 'reasonTrait']) {
+      for (const key of ['reason', 'reasonTrait', 'unarmedReason', 'unarmedReasonExpertise']) {
         const value = lang[`cosmere-advanced-cards.offhandStrike.${key}`];
         expect(value).toContain('{name}');
         expect(value).toContain('{amount}');
       }
     }
+  });
+});
+
+describe('mains nues et mains du tour', () => {
+  let combat: { id: string; round: number; started: boolean; combatants: object[] };
+  let warnings: string[];
+  let expertises: { type: string; id: string }[];
+
+  beforeEach(() => {
+    combat = {
+      id: 'fight',
+      round: 1,
+      started: true,
+      combatants: [{ id: 'c1', actor: { uuid: 'Actor.kal' } }],
+    };
+    warnings = [];
+    expertises = [];
+    (game as unknown as { combats: object[] }).combats = [combat];
+    vi.stubGlobal('ui', {
+      notifications: { warn: (text: string) => warnings.push(text.split(' ')[0]!) },
+    });
+  });
+
+  const actor = (type = 'character') => ({
+    uuid: 'Actor.kal',
+    name: 'Kal',
+    type,
+    system: { expertises },
+  });
+
+  const weapon = (options: Options = {}) => ({
+    ...strike({ hand: 'main_hand', ...options }),
+    actor: actor(),
+  });
+
+  const unarmed = (id = 'unarmed-attack', type = 'character') => ({
+    ...strike({ isStrike: false }),
+    actor: actor(type),
+    parent: { documentName: 'Actor' },
+    system: { ...strike().system, id },
+  });
+
+  /** L'attaque menée à son terme : la fenêtre, puis `useItem`. */
+  function attack(item: object) {
+    const { consumeData, element } = open(item as Strike);
+    on.get('cosmere-rpg.useItem')!(item, {});
+    return { cost: consumeData.map(({ value }) => value.actual), notes: notes(element) };
+  }
+
+  const settledAttack = async (item: object) => {
+    const result = attack(item);
+    await settle();
+    return result;
+  };
+
+  const key = (name: string) => `cosmere-advanced-cards.offhandStrike.${name}`;
+
+  it.each(['unarmed-attack', 'unarmed'])('%s : rien en première Strike', (id) => {
+    expect(attack(unarmed(id)).cost).toEqual([]);
+    expect(warnings).toEqual([]);
+  });
+
+  it.each(['unarmed-attack', 'unarmed'])(
+    '%s après l’arme principale : 2 focus, avec la raison, pris une fois sur l’acteur',
+    async (id) => {
+      await settledAttack(weapon());
+      const item = unarmed(id);
+      const { consumeData, element } = open(item as unknown as Strike);
+      expect(consumeData[0]!.value.actual).toBe(2);
+      expect(consumeData[0]!.matchDocument).toEqual({ steps: [{ target: 'parent' }] });
+      expect(notes(element)).toEqual([`${key('unarmedReason')} Kal 2`]);
+    },
+  );
+
+  it.each(['unarmed', 'unarmed-attack'])('1 focus avec l’expertise %s', async (id) => {
+    expertises.push({ type: 'weapon', id });
+    await settledAttack(weapon());
+    expect(attack(unarmed()).notes).toEqual([`${key('unarmedReasonExpertise')} Kal 1`]);
+  });
+
+  it('mains nues puis arme principale : rappel, sans coût', async () => {
+    await settledAttack(unarmed());
+    expect(attack(weapon()).cost).toEqual([]);
+    expect(warnings).toEqual([key('handUsed')]);
+  });
+
+  it('mains nues puis arme secondaire : coût de la main secondaire, sans rappel', async () => {
+    await settledAttack(unarmed());
+    expect(attack(weapon({ hand: 'off_hand' })).cost).toEqual([2]);
+    expect(warnings).toEqual([]);
+  });
+
+  it('arme secondaire puis mains nues : la principale est libre', async () => {
+    await settledAttack(weapon({ hand: 'off_hand' }));
+    expect(attack(unarmed()).cost).toEqual([]);
+    expect(warnings).toEqual([]);
+  });
+
+  it('arme à deux mains et mains nues : rappel dans les deux ordres', async () => {
+    await settledAttack(weapon({ hold: 'two_handed' }));
+    expect(attack(unarmed()).cost).toEqual([]);
+    expect(warnings).toEqual([key('handsUsed')]);
+    combat.round = 2;
+    warnings.length = 0;
+    await settledAttack(unarmed());
+    attack(weapon({ hold: 'two_handed' }));
+    expect(warnings).toEqual([key('handUsed')]);
+  });
+
+  it('troisième Strike à mains nues : rappel, sans coût', async () => {
+    await settledAttack(unarmed());
+    expect((await settledAttack(unarmed())).cost).toEqual([2]);
+    expect(attack(unarmed()).cost).toEqual([]);
+    expect(warnings).toEqual([key('handsUsed')]);
+  });
+
+  it('attaque abandonnée à la fenêtre : la main reste libre', () => {
+    use(weapon());
+    expect(attack(unarmed()).cost).toEqual([]);
+  });
+
+  it('tout repart au round suivant, ou quand son tour commence', async () => {
+    await settledAttack(weapon());
+    combat.round = 2;
+    expect((await settledAttack(unarmed())).cost).toEqual([]);
+    const change = (previous: string | null, current: string | null) =>
+      on.get('combatTurnChange')!(combat, { combatantId: previous }, { combatantId: current });
+    change('c1', 'c1');
+    expect(attack(unarmed()).cost).toEqual([2]);
+    change(null, 'c1');
+    expect(attack(unarmed()).cost).toEqual([]);
+  });
+
+  it('hors rencontre : ni compte ni coût', async () => {
+    combat.started = false;
+    await settledAttack(weapon());
+    expect(attack(unarmed()).cost).toEqual([]);
+    expect(warnings).toEqual([]);
+  });
+
+  it('adversaire : ses mains ne se comptent pas', async () => {
+    await settledAttack({ ...weapon(), actor: actor('adversary') });
+    expect(attack(unarmed('unarmed-attack', 'adversary')).cost).toEqual([]);
+    expect(warnings).toEqual([]);
+  });
+
+  it('réglage coupé : ni coût ni rappel', async () => {
+    await settledAttack(weapon());
+    values.set('offhandStrike', false);
+    expect(attack(unarmed()).cost).toEqual([]);
+    expect(warnings).toEqual([]);
   });
 });
