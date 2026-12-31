@@ -273,7 +273,8 @@ async function bind(
     : await ces().infusions.infuse(author as never, {
         surge,
         points: answer.points,
-        into: answer.extra ? { create: { name: answer.extra, on: target } } : target,
+        // Jamais dans un objet : l'effet n'y agirait pas sur la personne. Le texte ne vit que sur la carte.
+        into: target,
         origin,
       });
   if (!result.ok) {
@@ -288,10 +289,11 @@ async function bind(
   });
 
   const infused = result.change.after;
+  const carrier = infused ? carrierName(infused) : name;
   const lines = [
     text(id ? 'binding.reinfused' : 'binding.infused', {
       name: author.name,
-      target: infused ? carrierName(infused) : name,
+      target: !id && answer.extra ? text('on', { item: carrier, name: answer.extra }) : carrier,
       points: String(answer.points),
     }),
     text(answer.focus ? 'binding.paidFocus' : 'binding.paidOpportunity', { talent }),
