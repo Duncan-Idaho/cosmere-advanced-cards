@@ -132,3 +132,29 @@ export async function useFromSheet(
  */
 export const chatCard = (page: Page, messageId: string): Locator =>
   page.locator(`#chat .chat-log li.chat-message[data-message-id="${messageId}"]`).first();
+
+/** Le MJ sélectionne le jeton touché, puis clique sur le cœur de la carte d'attaque. */
+export async function applyDamage(
+  gm: Page,
+  message: string,
+  { graze, target = WORLD.adversary }: { graze: boolean; target?: string },
+): Promise<void> {
+  const { x, y } = await tokenPoint(gm, target);
+  await gm.mouse.click(x, y);
+  await expect
+    .poll(() => gm.evaluate(() => canvas.tokens.controlled.map((token: any) => token.name)))
+    .toEqual([target]);
+  await openChat(gm);
+  const section = chatCard(gm, message).locator('.chat-card-section.damage');
+  if (graze) await section.locator('.dice-subtotal.right').click();
+  await section.locator('.dice-roll-damage').hover();
+  const messages = await gm.evaluate(() => game.messages.size as number);
+  await section.locator('[data-action="apply-damage"][data-multiplier="1"]').click();
+  // La fenêtre du modificateur, sauf réglage qui la saute.
+  const dialog = gm.locator('.application.dialog, dialog.application').last();
+  const applied = () => gm.evaluate(() => game.messages.size as number);
+  await expect
+    .poll(async () => (await dialog.isVisible()) || (await applied()) > messages)
+    .toBe(true);
+  if (await dialog.isVisible()) await dialog.locator('button[type="submit"]').click();
+}

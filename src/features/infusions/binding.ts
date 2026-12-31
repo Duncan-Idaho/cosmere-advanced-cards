@@ -126,7 +126,10 @@ function group(label: string, ...controls: (Node | string)[]): HTMLElement {
   element.className = 'form-group';
   const name = document.createElement('label');
   name.textContent = label;
-  element.append(name, ...controls);
+  const fields = document.createElement('div');
+  fields.className = 'form-fields';
+  fields.append(...controls);
+  element.append(name, fields);
   return element;
 }
 
