@@ -1,5 +1,32 @@
 # Release notes / Notes de version
 
+## 1.8.0
+
+### English
+
+Requires Cosmere Enhanced System 1.15.1 or later. All of this is part of *Infusions*.
+
+- **Tension Parry**: on the card of an attack, until its damage is applied, a button protects you or an ally within
+  reach. It places the hardened defense and raises the Physical defense on that card, so the hit can become a miss.
+- **Rigged Weaponry**: once a melee attack's full damage is applied, its card offers **Infuse**, for an Opportunity or 2
+  focus.
+- **Regrowth**: with Cosmere Enhanced System's healing rule set to manual, a card at the start of the target's turn
+  offers **Heal**.
+- **Specify…**: on the card of an Adhesion or Tension infusion, note what is stuck or stiffened.
+
+### Français
+
+Exige Cosmere Enhanced System 1.15.1 ou plus. Tout ceci fait partie des *Infusions*.
+
+- **Tension Parry** : sur la carte d'une attaque, tant que les dégâts ne sont pas infligés, un bouton vous protège, ou
+  protège un allié à portée. Il pose la défense durcie et relève la défense physique sur cette carte : une touche peut
+  devenir un échec.
+- **Rigged Weaponry** : une fois les dégâts complets d'une attaque de mêlée infligés, sa carte propose **Infuser**, pour
+  une Opportunité ou 2 focus.
+- **Regrowth** : quand la règle du soin de Cosmere Enhanced System est en manuel, une carte au début du tour de la cible
+  propose **Soigner**.
+- **Préciser…** : sur la carte d'une infusion d'Adhesion ou de Tension, notez ce qui est collé ou raidi.
+
 ## 1.7.1
 
 ### English
