@@ -353,6 +353,13 @@ describe('boutons', () => {
     expect(updateMessage).toHaveBeenCalledWith(messages[0]);
   });
 
+  it('une carte invisible à ce client n’est pas redessinée : elle paraîtrait dans son journal', async () => {
+    Object.assign(messages[0]!, { visible: false });
+    fire('createActiveEffect', {});
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(updateMessage).not.toHaveBeenCalled();
+  });
+
   it('passe par l’enveloppe des cartes', async () => {
     class Message {
       id = 'msg0';

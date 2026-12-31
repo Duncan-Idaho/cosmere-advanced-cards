@@ -68,6 +68,8 @@ E2E_GENERATION=14 npm run test:e2e   # la même suite sur Foundry 14 (Bash)
 - Une cible Braced parmi d'autres pénalise toute l'attaque (décision de l'humain, #137) : `ces.ts` compte cette entrée
   `partial` (le socle 1.6.0 la compte aussi dans son résultat net, qu'on ne lit pas), et la carte donne le premier dé.
 - Les cartes des règles sont dans `src/features/rule-cards/` ; envoi, boutons et suivi communs dans `src/cards.ts`.
+- Une carte se redessine par `redraw` (`src/cards.ts`), jamais par `ui.chat.updateMessage` : Foundry ajouterait au journal d'un
+  joueur une carte chuchotée au MJ. Un essai de secret lit le journal affiché, pas `message.visible`.
 - Les autres modules passent par `src/api.ts` (`game.modules.get(…).api`) et le hook
   `cosmere-advanced-cards.collectRollSources` : noms publics, décrits dans le README, à ne pas changer sans l'humain.
 - Une méthode ou un accesseur de Foundry ou du système s'enrobe par `src/wrap.ts` (libWrapper s'il est installé).

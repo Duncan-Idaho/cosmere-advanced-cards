@@ -59,7 +59,7 @@ const actor = (id: string, name: string, type: string, more: object = {}) => ({
   },
   testUserPermission: ({ id: one }: { id: string }) => one === 'me' && type === 'character',
   getDependentTokens: () => [] as object[],
-  useItem: vi.fn(async (item: object) => void item),
+  useItem: vi.fn(async (item: object): Promise<void> => void item),
   ...more,
 });
 
@@ -197,7 +197,6 @@ describe('l’illusion d’un PNJ', () => {
       const card = message({ item: (item as FakeItem).uuid });
       keepSecret(card);
       expect(card.updateSource).toHaveBeenCalledWith(expect.objectContaining(hidden));
-      return null;
     });
     await attack(villain as unknown as InfusedActor, infusion, []);
     expect(villain.useItem).toHaveBeenCalledOnce();

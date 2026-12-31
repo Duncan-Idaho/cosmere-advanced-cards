@@ -9,6 +9,7 @@ import {
   cardContent,
   ownerIds,
   postCard,
+  redraw,
   type CardMessage,
 } from '../../cards';
 import { ces } from '../../ces';
@@ -347,15 +348,14 @@ export function drawParry(message: CardMessage, html: HTMLElement): void {
 /** Les dernières attaques se redessinent quand une autre arrive, ou quand change ce qui permet de protéger. */
 export function watchParries(isActive: () => boolean): void {
   let pending = false;
-  const redraw = () => {
+  const redrawAll = () => {
     pending = false;
-    const { chat } = ui as unknown as { chat?: { updateMessage(message: unknown): unknown } };
-    for (const message of messages().filter(isAttack).slice(-2)) void chat?.updateMessage(message);
+    for (const message of messages().filter(isAttack).slice(-2)) redraw(message);
   };
   const schedule = () => {
     if (pending || !isActive()) return;
     pending = true;
-    setTimeout(redraw, DELAY);
+    setTimeout(redrawAll, DELAY);
   };
   const on = Hooks.on.bind(Hooks) as unknown as (
     hook: string,

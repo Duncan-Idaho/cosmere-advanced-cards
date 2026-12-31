@@ -2,25 +2,25 @@
  * Les boutons suivent l'état du moment : les dernières cartes d'attaque sont redessinées quand une posture ou les
  * réactions d'un combattant changent.
  */
+import { redraw } from '../../cards';
 import { cardTargets, type ReactionMessage } from './system';
 
 const RECENT = 30;
 
 let pending = false;
 
-function redraw(): void {
+function redrawAll(): void {
   pending = false;
   const { messages } = game as unknown as { messages: { contents: ReactionMessage[] } };
-  const { chat } = ui as unknown as { chat?: { updateMessage(message: unknown): unknown } };
   for (const message of messages.contents.slice(-RECENT)) {
-    if (message.hasDamage && cardTargets(message).length) void chat?.updateMessage(message);
+    if (message.hasDamage && cardTargets(message).length) redraw(message);
   }
 }
 
 function schedule(): void {
   if (pending) return;
   pending = true;
-  setTimeout(redraw, 100);
+  setTimeout(redrawAll, 100);
 }
 
 type Changes = { flags?: Record<string, Record<string, unknown> | undefined> };

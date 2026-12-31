@@ -169,15 +169,24 @@ export function cardButton(
 const RECENT = 30;
 const DELAY = 100;
 
+/**
+ * Redessine une carte du journal. Foundry ajoute au journal un message qui n'y est pas, sans regarder s'il est visible :
+ * une carte chuchotée au MJ paraîtrait chez les joueurs.
+ */
+export function redraw(message: object): void {
+  if ((message as { visible?: boolean }).visible === false) return;
+  const { chat } = ui as unknown as { chat?: { updateMessage(message: unknown): unknown } };
+  void chat?.updateMessage(message);
+}
+
 /** Redessine les cartes récentes qui portent un de ces drapeaux quand un personnage ou un combattant change. */
 export function followActors(flags: readonly string[], isActive: () => boolean): void {
   let pending = false;
-  const redraw = () => {
+  const redrawAll = () => {
     pending = false;
     const { messages } = game as unknown as { messages: { contents: CardMessage[] } };
-    const { chat } = ui as unknown as { chat?: { updateMessage(message: unknown): unknown } };
     for (const message of messages.contents.slice(-RECENT)) {
-      if (flags.some((flag) => message.getFlag(MODULE_ID, flag))) void chat?.updateMessage(message);
+      if (flags.some((flag) => message.getFlag(MODULE_ID, flag))) redraw(message);
     }
   };
   const on = Hooks.on.bind(Hooks) as unknown as (hook: string, callback: () => void) => void;
@@ -194,7 +203,7 @@ export function followActors(flags: readonly string[], isActive: () => boolean):
     on(hook, () => {
       if (pending || !isActive()) return;
       pending = true;
-      setTimeout(redraw, DELAY);
+      setTimeout(redrawAll, DELAY);
     });
   }
 }

@@ -102,17 +102,20 @@ async function compose(page: Page, fields: Record<string, string> = {}): Promise
   await expect(design(page)).toHaveCount(0);
 }
 
-/** L'image du socle suit la souris. */
+/** L'image du socle suit la souris ; celle d'un clic d'avant, encore là un instant, ne compte pas. */
 const following = (page: Page) =>
   page.evaluate(() =>
     canvas.interface.children.some(
-      (child: any) => child.constructor === (globalThis as any).PIXI.Sprite,
+      (child: any) => child.constructor === (globalThis as any).PIXI.Sprite && !child.e2eUsed,
     ),
   );
 
 /** Un clic à ce point de la scène. */
 async function place(page: Page, x: number, y: number): Promise<void> {
   await expect.poll(() => following(page)).toBe(true);
+  await page.evaluate(() => {
+    for (const child of canvas.interface.children) (child as any).e2eUsed = true;
+  });
   const at = await page.evaluate(
     ([x, y]) => {
       const point = canvas.clientCoordinatesFromCanvas({ x, y });
@@ -134,14 +137,9 @@ const figureHealth = (page: Page) =>
   );
 const infusionCards = (page: Page) =>
   page.locator('#chat .chat-log li.chat-message .cac-infusion-card');
-/** Ce que cette page montre de la discussion, message par message. */
+/** Ce que cette page montre de la discussion : le journal affiché, pas les droits que Foundry en dit. */
 const visible = (page: Page) =>
-  page.evaluate(() =>
-    game.messages.contents
-      .filter(({ visible }: any) => visible)
-      .map(({ id }: any) => id as string)
-      .sort(),
-  );
+  page.locator('#chat .chat-log li.chat-message:visible').allInnerTexts();
 
 test.afterEach(async ({ gm, player }) => {
   for (const { page } of [gm, player])
@@ -165,7 +163,8 @@ test('placement annulé : rien de dépensé ; placé : la carte puis le tour mon
 
   const used = await use(player.page, WORLD.character, LIGHT);
   await compose(player.page, { name: 'Ours', count: '3' });
-  for (const x of [850, 950, 1050]) await place(player.page, x, 350);
+  // Assez bas : les notifications du socle, en haut, prendraient le clic.
+  for (const x of [850, 950, 1050]) await place(player.page, x, 650);
   await expect(zone(player.page, used)).toContainText('Ours × 3');
   await expect(zone(player.page, used).locator('img')).toHaveAttribute('src', new RegExp(NEUTRAL));
   await expect(button(zone(player.page, used), 'attack')).toHaveCount(0);
@@ -259,8 +258,11 @@ test('illusion d’un PNJ : la discussion du joueur n’en dit rien, de la créa
   await expect(
     infusionCards(gm.page).filter({ hasText: 'Infusions of' }).locator('.cac-infusion-attack'),
   ).toHaveCount(1);
+  // Un redessin ne fait pas paraître chez lui les cartes du MJ.
+  expect(await visible(player.page)).toEqual(before);
   await endInfusions(gm.page, player.page);
   await expect(infusionCards(gm.page).filter({ hasText: 'has ended' })).toHaveCount(1);
+  await settled(gm.page, player.page);
   expect(await visible(player.page)).toEqual(before);
 
   // Sans défenses, l'illusion de lumière se trahirait sur la carte de qui l'attaque.
@@ -269,6 +271,8 @@ test('illusion d’un PNJ : la discussion du joueur n’en dit rien, de la créa
   await place(gm.page, 1050, 350);
   await expect.poll(async () => (await made(gm.page, WORLD.adversary)).length).toBe(1);
   await settled(gm.page, player.page);
+  // Le journal a pris le clavier.
+  await player.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await target(player.page, 'Loup');
   await player.page.evaluate(async (name) => {
     await game.actors.getName(name).rollSkill('ath', { configurable: false });

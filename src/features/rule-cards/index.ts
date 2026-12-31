@@ -11,6 +11,7 @@ import {
   hasActiveGM,
   isBack,
   postCard,
+  redraw,
   type CardActor,
   type CardMessage,
 } from '../../cards';
@@ -265,9 +266,8 @@ export function watchStrikes(actorClass: { prototype: object }): void {
     'updateChatMessage',
     (_: unknown, changes: { flags?: Record<string, { struck?: unknown } | undefined> }) => {
       if (!changes.flags?.[MODULE_ID]?.struck) return;
-      const { chat } = ui as unknown as { chat?: { updateMessage(message: unknown): unknown } };
       for (const message of messages()) {
-        if (cardOf(message)?.strikes) chat?.updateMessage(message);
+        if (cardOf(message)?.strikes) redraw(message);
       }
     },
   );
