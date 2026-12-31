@@ -1,5 +1,19 @@
 # Release notes / Notes de version
 
+## 1.10.1
+
+### English
+
+- **Focus buttons**: cards without a roll (*Move*, *Drop*, *Disengage*…) no longer have any. Tooltips say what the button
+  does and to whom: "Lose 1 focus (selected token)".
+- **Opportunity and complication**: hovering their symbol on a card says what they can do.
+
+### Français
+
+- **Boutons de focus** : les cartes sans jet (*Move*, *Drop*, *Disengage*…) n'en ont plus. Les infobulles disent ce que
+  fait le bouton et à qui : « Perdre 1 focus (jeton sélectionné) ».
+- **Opportunité et complication** : survoler leur symbole sur une carte dit ce qu'on peut en faire.
+
 ## 1.10.0
 
 ### English

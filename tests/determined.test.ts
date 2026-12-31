@@ -74,6 +74,7 @@ beforeEach(() => {
   vi.stubGlobal('fromUuid', async (uuid: string) => (uuid === 'Effect.d' ? { update } : actor));
   vi.stubGlobal('ui', { notifications: { warn } });
   conditions.register();
+  registered.set('cosmere-rpg.applyButtonsTo', { default: 'SelectedOnly' });
   focusButtons.register();
   registerRollSources();
 });
@@ -162,7 +163,9 @@ describe('bouton de Determined', () => {
     ]);
     const [ignored, kept] = after.querySelectorAll('.dice-total');
     expect(kept!.className).toBe('dice-total opportunity');
-    expect(kept!.querySelector('.cosmere-icon.opportunity')).not.toBeNull();
+    expect(kept!.querySelector<HTMLElement>('.cosmere-icon.opportunity')!.dataset.tooltip).toBe(
+      'cosmere-advanced-cards.focusButtons.plot.opportunity',
+    );
     expect(ignored!.childElementCount).toBe(0);
   });
 

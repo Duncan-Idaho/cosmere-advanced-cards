@@ -1,11 +1,13 @@
 /**
  * Boutons de focus sur les cartes : +1 après une opportunité, −1 après une complication, −1, −2 ou −4 quand la carte a
- * des cibles (résister à l'influence ; −2 et −4 selon un réglage). Rien ne s'applique sans clic.
+ * un jet et des cibles (résister à l'influence ; −2 et −4 selon un réglage). Rien ne s'applique sans clic. Une infobulle
+ * explique les symboles d'opportunité et de complication.
  */
 import { MODULE_ID } from '../../constants';
 import { determinedUsed } from '../conditions/determined';
 import { logFeatureError } from '../log';
-import { applyFocus } from './focus';
+import { applyFocus, focusMode } from './focus';
+import { explainPlot } from './plot-tooltips';
 import { rolledOutcomes } from './rolls';
 
 const SETTING = 'focusButtons';
@@ -41,6 +43,8 @@ export function isActive(): boolean {
 
 /** Les montants proposés pour cette carte, dans l'ordre d'affichage. */
 function amounts(message: ChatMessage, html: HTMLElement): number[] {
+  // Sans jet (*Move*, *Drop*…), rien à quoi résister (décision de l'humain, #191).
+  if (!message.rolls.length) return [];
   const { opportunity, complication } = rolledOutcomes(message.rolls);
   const targets = message.getFlag('cosmere-rpg' as never, 'message.targets' as never);
   const targeted = Array.isArray(targets) && (targets as unknown[]).length > 0;
@@ -54,12 +58,20 @@ function amounts(message: ChatMessage, html: HTMLElement): number[] {
   return result;
 }
 
+/** « Perdre 1 focus (jeton sélectionné) » : l'effet, et à qui il va. */
+function tooltip(delta: number): string {
+  const key = `${MODULE_ID}.focusButtons`;
+  return game.i18n!.format(`${key}.tooltip.${delta > 0 ? 'gain' : 'lose'}${Math.abs(delta)}`, {
+    who: game.i18n!.localize(`${key}.who.${focusMode()}`),
+  });
+}
+
 function button(message: ChatMessage, delta: number): HTMLButtonElement {
   const element = document.createElement('button');
   element.type = 'button';
   element.className = 'focus';
   element.dataset.cacFocus = String(delta);
-  element.dataset.tooltip = `${MODULE_ID}.focusButtons.tooltip.${delta > 0 ? 'gain' : 'lose'}${Math.abs(delta)}`;
+  element.dataset.tooltip = tooltip(delta);
   const sign = delta > 0 ? 'plus' : 'minus';
   element.innerHTML = `<i class="fa-solid fa-eye"></i><i class="fa-solid fa-${sign}"></i>${Math.abs(delta)}`;
   element.addEventListener('click', (event) => {
@@ -86,6 +98,7 @@ const PLACES = [
 
 export function onRenderCard(message: ChatMessage, html: HTMLElement): void {
   if (!message.isContentVisible) return;
+  explainPlot(html);
   const deltas = amounts(message, html);
   const parent = PLACES.map((place) => html.querySelector(place)).find((found) => found !== null);
   if (!deltas.length || !parent) return;
