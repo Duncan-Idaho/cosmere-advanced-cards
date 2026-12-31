@@ -1,16 +1,18 @@
 // Les surges d'une traite (#169), par les gestes du joueur et du MJ : le test puis la pose avec les actions du socle, la
 // précision de ce qui est raidi, le soin au tour du porteur, *Tension Parry* et *Rigged Weaponry*.
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, moduleErrors, test } from './fixtures';
 import { reload, settled } from './foundry';
 import { applyDamage, chatCard, openChat, target, targetNames, useFromSheet } from './gestures';
 import { button, confirmCard, invested, made, use, validate, window, zone } from './infusing';
+import { connecter, quitter } from './kit/foundry.mjs';
 import { endInfusions, rulesSettled, setAutomation, startCombat, takeTurn } from './rules';
 import { MODULE_ID, SYSTEM, WORLD } from './world';
 
 const INVESTED = 5;
 const FLIGHT = 'Gravitation: Flight';
 const RIGID = 'Tension: Rigid Clothing';
+const SECOND = 'Second joueur d’essai';
 const BLADE = 'Lame d’essai';
 
 const inv = (value: number) => ({
@@ -152,39 +154,49 @@ test('test raté : tout est rendu ; réussi : l’état est posé, et « Précis
   expect(await made(gm.page)).toEqual([[WORLD.adversary, 2]]);
 });
 
-test('vol : posé sans clic en auto ; en manuel, par l’accord du joueur visé', async ({
+test('vol : posé sans clic en auto ; en manuel, par l’accord de l’autre joueur, propriétaire de la cible', async ({
   gm,
   player,
 }) => {
   await setAutomation(gm.page, 'manual', { 'infusion.place': 'auto' });
   await equip(gm.page, WORLD.character, { actions: [FLIGHT] });
-  await equip(gm.page, WORLD.ally, { actions: [FLIGHT] });
-  // L'allié passe au MJ : le joueur n'a plus que son personnage.
+  // L'allié passe à un second joueur : le premier n'a plus que son personnage.
   await gm.page.evaluate(
-    ({ ally, player }) =>
-      game.actors
+    async ({ ally, player, second }) => {
+      const { id } = await User.create({ name: second, role: CONST.USER_ROLES.PLAYER });
+      await game.actors
         .getName(ally)
-        .update({ ownership: { [game.users.getName(player).id]: 0 } })
-        .then(() => undefined),
-    { ally: WORLD.ally, player: WORLD.player },
+        .update({ ownership: { [game.users.getName(player).id]: 0, [id]: 3 } });
+    },
+    { ally: WORLD.ally, player: WORLD.player, second: SECOND },
   );
-  await settled(gm.page, player.page);
+  const second = await connecter(
+    gm.context.browser()!,
+    process.env.FOUNDRY_BANCS_INSTANCE!,
+    SECOND,
+  );
+  try {
+    await settled(gm.page, player.page, second.page);
+    await target(player.page, WORLD.ally);
+    await use(player.page, FLIGHT, 1);
+    await expect.poll(() => made(player.page)).toEqual([[WORLD.ally, 1]]);
+    await expect.poll(() => flying(gm.page, WORLD.ally)).toBe(25);
+    await endInfusions(gm.page, player.page);
 
-  await target(player.page, WORLD.ally);
-  await use(player.page, FLIGHT, 1);
-  await expect.poll(() => made(player.page)).toEqual([[WORLD.ally, 1]]);
-  await expect.poll(() => flying(gm.page, WORLD.ally)).toBe(25);
-
-  await setAutomation(gm.page, 'manual');
-  await settled(gm.page, player.page);
-  await target(gm.page, WORLD.character);
-  await use(gm.page, FLIGHT, 1, { actor: WORLD.ally });
-  await settled(gm.page, player.page);
-  expect(await made(gm.page, WORLD.ally)).toEqual([]);
-  await openChat(player.page);
-  await button(confirmCard(player.page), 'confirm').click();
-  await expect.poll(() => made(gm.page, WORLD.ally)).toEqual([[WORLD.character, 1]]);
-  await expect.poll(() => flying(player.page, WORLD.character)).toBe(25);
+    await setAutomation(gm.page, 'manual');
+    await settled(gm.page, player.page, second.page);
+    await use(player.page, FLIGHT, 1);
+    await settled(player.page, gm.page, second.page);
+    expect(await made(gm.page)).toEqual([]);
+    await openChat(second.page);
+    await button(confirmCard(second.page), 'confirm').click();
+    await expect.poll(() => made(gm.page)).toEqual([[WORLD.ally, 1]]);
+    await expect.poll(() => flying(player.page, WORLD.ally)).toBe(25);
+    expect(moduleErrors(second.erreurs), 'erreurs du module chez le second joueur').toEqual([]);
+  } finally {
+    await quitter(second);
+    await gm.page.evaluate((name) => game.users.getName(name).delete(), SECOND);
+  }
 });
 
 test('un lieu : nommé par le joueur, sans accord en auto', async ({ gm, player }) => {
@@ -287,15 +299,10 @@ test('soin en auto : la valeur se lit dans la discussion, une seule fois malgré
   await expect.poll(() => health(gm.page)).toBe(10);
   await rulesSettled(gm.page, player.page);
   await expect(player.page.locator('#chat .chat-log .cac-infusion-heal')).toHaveCount(0);
-  const healed = player.page
-    .locator('#chat .chat-log li.chat-message')
-    .filter({ hasText: WORLD.ally })
-    .filter({ hasText: /\b5\b/ });
-  await expect(healed.first()).toBeVisible();
-  await test.info().attach('soin en auto', {
-    body: await player.page.locator('#chat').screenshot(),
-    contentType: 'image/png',
-  });
+  await player.page.screenshot({ path: 'test-results/soin-auto.png' });
+  // Les cartes du système : le jet, puis le soin reçu.
+  const cards = player.page.locator('#chat .chat-log li.chat-message .chat-card');
+  await expect(cards.filter({ hasText: /(^|\D)5(\D|$)/ })).toHaveCount(2);
   await rewind(gm.page, player.page);
   expect(await health(gm.page)).toBe(10);
 });
@@ -312,7 +319,11 @@ const totalOf = (page: Page, id: string) =>
 /** Le MJ frappe ce personnage, dont la défense physique est d'un point sous le total. */
 async function strike(gm: Page, name: string, attacker: string = WORLD.adversary) {
   // La touche T bascule : la cible reste d'une frappe à l'autre.
-  if ((await targetNames(gm)).join() !== name) await target(gm, name);
+  if ((await targetNames(gm)).join() !== name) {
+    // La saisie du chat garde sinon le clavier.
+    await gm.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await target(gm, name);
+  }
   const id = await useFromSheet(gm, BLADE, { actorName: attacker });
   await openChat(gm);
   return id;
@@ -445,12 +456,16 @@ test('Rigged Weaponry : après les dégâts, « Infuser » seul ralentit la cibl
   await expect(binding(again).locator('.cac-binding-reinfuse')).toHaveCount(0);
 });
 
+/** L'action du livre qui durcit une défense, par l'empreinte de son identifiant (celle de la liste du socle). */
+const HARDENED = 'adc2fb8c022d7caaebf58eaccd6c61f6a2b5cd7df3d46224e723d5b75b200fc7';
+
 const tagged = { tag: '@handbook' };
 
-/** Des objets du livre, par leur nom, donnés au personnage avec ces rangs ; rien de leur contenu n'est ici. */
+/** Des objets du livre, par leur nom ou leur empreinte, donnés au personnage avec ces rangs ; rien de leur contenu n'est ici. */
 const give = (gm: Page, names: readonly string[], surge: string, rank = 1) =>
   gm.evaluate(
-    async ({ names, name, surge, rank, invested }) => {
+    async ({ id, names, name, surge, rank, invested }) => {
+      const { catalog } = game.modules.get(id).api;
       const actor = game.actors.getName(name);
       const packs = game.packs.filter(
         ({ metadata }: any) =>
@@ -462,7 +477,9 @@ const give = (gm: Page, names: readonly string[], surge: string, rank = 1) =>
           const index = await pack.getIndex({ fields: ['system.id'] });
           const entry = index.find(
             ({ type, system, name }: any) =>
-              (type === 'power' && system?.id === wanted) || (type === 'talent' && name === wanted),
+              (type === 'power' && system?.id === wanted) ||
+              (type === 'talent' && name === wanted) ||
+              (wanted.length === 64 && !!system?.id && catalog.fingerprint(system.id) === wanted),
           );
           if (entry) found ??= await pack.getDocument(entry._id);
         }
@@ -474,7 +491,7 @@ const give = (gm: Page, names: readonly string[], surge: string, rank = 1) =>
         'system.resources.inv': { value: invested, max: { override: invested, useOverride: true } },
       });
     },
-    { names, name: WORLD.character, surge, rank, invested: INVESTED },
+    { id: SYSTEM, names, name: WORLD.character, surge, rank, invested: INVESTED },
   );
 
 test('vrais talents : les identifiants attendus', tagged, async ({ gm }) => {
@@ -495,7 +512,7 @@ test(
   'vrai pouvoir de Tension : Tension Parry durcit la défense',
   tagged,
   async ({ gm, player }) => {
-    await give(gm.page, ['tsn', 'Hardened Defense', 'Tension Parry'], 'tsn');
+    await give(gm.page, ['tsn', HARDENED, 'Tension Parry'], 'tsn');
     await equip(gm.page, WORLD.adversary, { items: [WEAPON] });
     await fixDice(gm.page);
     await setDefense(gm.page, WORLD.character, 9);
