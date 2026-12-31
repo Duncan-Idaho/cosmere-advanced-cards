@@ -7,7 +7,6 @@ import { drawTurnCard, onEnd, onTurn, onUpkeep } from '../src/features/infusions
 import { cesDouble, type CesDouble } from './ces-double';
 
 const ID = 'cosmere-advanced-cards';
-const CES = 'cosmere-enhanced-system';
 
 const text = (key: string, data: Record<string, string> = {}) =>
   ((en as Record<string, string>)[key] ?? key).replace(
@@ -241,16 +240,16 @@ describe('le compte rendu et les fins', () => {
     ]);
   });
 
-  it('après « Décider plus tard », laisse la carte du socle seule', async () => {
-    const { actor: author, combat, data } = request();
-    const later = { request: { actor: author, combat, data } };
-    messages.push(message({ content: '', whisper: [], flags: { [CES]: { later } } }));
-    await onUpkeep(rule('done'));
-    expect(messages).toHaveLength(1);
-    // La carte d'un joueur ne compte pas.
-    messages = [message({ content: '', whisper: [], flags: { [CES]: { later } } }, false)];
-    await onUpkeep(rule('done'));
-    expect(messages).toHaveLength(2);
+  it('déjà dit par la carte du socle : aucun compte rendu, fins comprises', async () => {
+    vi.useFakeTimers();
+    const gone = infusions[0]!;
+    infusions = [infusion('self', null)];
+    const late = onEnd(ending(gone, 'infusion.upkeep'));
+    await onUpkeep(rule('done', { reported: true }));
+    await vi.runAllTimersAsync();
+    await late;
+    vi.useRealTimers();
+    expect(messages).toHaveLength(0);
   });
 
   it('dit la fin d’une infusion arrêtée', async () => {

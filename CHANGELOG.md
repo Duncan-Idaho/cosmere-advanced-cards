@@ -1,5 +1,17 @@
 # Release notes / Notes de version
 
+## 1.9.1
+
+### English
+
+- **Infusions, after "Decide later"**: the module now reads what Cosmere Enhanced System announces to know that its card
+  already shows the result, so it does not repeat it.
+
+### Français
+
+- **Infusions, après « Décider plus tard »** : le module lit désormais ce que Cosmere Enhanced System annonce pour savoir
+  que sa carte montre déjà le résultat, et ne le répète pas.
+
 ## 1.9.0
 
 ### English
