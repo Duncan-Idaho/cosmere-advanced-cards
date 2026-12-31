@@ -11,7 +11,7 @@ import { SYSTEM_ID, type FallActor } from './system';
 
 export const GM_ONLY_FLAG = 'gmOnly';
 
-/** La table des effets de blessure du système (`src/packs/tables/injury-effects.json`, 3.1.2), que tire le socle. */
+/** La table des effets de blessure du système (`src/packs/tables/injury-effects.json`, 3.2.1), que tire le socle. */
 const EFFECTS_TABLE_ID = 'VZKozajxpYEmjeL5';
 
 interface NewMessage {

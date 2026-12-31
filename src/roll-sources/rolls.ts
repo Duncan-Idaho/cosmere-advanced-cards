@@ -1,5 +1,5 @@
 /**
- * Ce que plusieurs sources (une posture, des états) changent à un même jet, sur le système 3.1.2. Point unique : les
+ * Ce que plusieurs sources (une posture, des états) changent à un même jet, sur le système 3.2.1. Point unique : les
  * fonctions y apportent leurs sources (`addRollProvider`), tout se combine ici.
  * - au hook d'avant jet (`preSkillRoll`, `preItemRoll`, `preAttackRoll`), on note les sources sur le jet et on enrobe
  *   son évaluation, où tout s'applique : la fenêtre de jet écrase ce qui précède (`d20-roll.ts`, `configureDialog`) ;

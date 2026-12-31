@@ -1,6 +1,6 @@
 /**
  * Soin par la Médecine : ce que rendent l'action « Soigner (Médecine) » du socle, qui exige le rang et laisse le système
- * faire le jet, et l'action de *Field Medicine* du système 3.1.2, qui ne le calcule pas.
+ * faire le jet, et l'action de *Field Medicine* du système 3.2.1, qui ne le calcule pas.
  */
 import { MODULE_ID } from '../../constants';
 import { addCostRule } from '../../focus-cost';

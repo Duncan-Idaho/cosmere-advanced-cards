@@ -1,4 +1,4 @@
-/** Ce que la fonction lit des documents du système (3.1.2), non couvert par les types de Foundry. */
+/** Ce que la fonction lit des documents du système (3.2.1), non couvert par les types de Foundry. */
 import { actorFromUuid as findActor, type CardMessage } from '../../cards';
 
 export const SYSTEM_ID = 'cosmere-rpg';

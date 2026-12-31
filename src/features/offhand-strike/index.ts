@@ -22,7 +22,7 @@ declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   }
 }
 
-/** L'arme qui porte sa Strike (`item.ts:1981` du système 3.1.2). */
+/** L'arme qui porte sa Strike (`item.ts:1952` du système 3.2.1). */
 interface Weapon {
   actor?: unknown;
   system: { equipped?: boolean; equip?: { hand?: string | null; hold?: string | null } };

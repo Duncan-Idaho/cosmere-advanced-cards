@@ -1,7 +1,7 @@
 /**
  * *Surprised* au début d'une scène (#84) : les armes ne sont pas dégainées. Au lancement de la rencontre, chez le MJ actif
  * et après les règles du socle (le *Surprised* d'une blessure est alors en place), les armes tenues en main d'un personnage joueur surpris sont rangées (`system.equipped`
- * du système 3.1.2, `equippable.ts`), ou un message le rappelle, ou rien. Un *Surprised* reçu ensuite n'y touche pas.
+ * du système 3.2.1, `equippable.ts`), ou un message le rappelle, ou rien. Un *Surprised* reçu ensuite n'y touche pas.
  * Les adversaires n'ont souvent que des actions, pas d'armes équipées : rappel seulement.
  * L'investiture de départ est traitée dans le module des sphères.
  */

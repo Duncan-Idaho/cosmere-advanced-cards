@@ -1,5 +1,5 @@
 /**
- * Une seule blessure par carte : la flèche « Apply Injury » du système (3.1.2) en ajoute une à chaque clic. La blessure
+ * Une seule blessure par carte : la flèche « Apply Injury » du système (3.2.1) en ajoute une à chaque clic. La blessure
  * retient sa carte ; le socle la complète, chez qui a cliqué.
  */
 import { MODULE_ID } from '../../constants';

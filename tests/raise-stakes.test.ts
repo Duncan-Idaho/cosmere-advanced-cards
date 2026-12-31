@@ -28,7 +28,7 @@ afterEach(() => {
 
 const action = (id: string, type = 'action') => ({ type, system: { id } });
 
-/** La fenêtre d'attaque, ouverte par l'objet (`item.ts:1095` du système 3.1.2). */
+/** La fenêtre d'attaque, ouverte par l'objet (`item.ts:1090` du système 3.2.1). */
 function attack(item: object) {
   const options = { skillTest: { plotDie: false } };
   on.get('cosmere-rpg.preAttackRollConfiguration')!(options, item);

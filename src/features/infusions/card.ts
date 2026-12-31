@@ -149,7 +149,7 @@ async function updateCards(request: RuleRequest, changes: Partial<InfusionCard>)
 
 const RECENT = 30;
 
-/** La carte de l'usage : le système y note l'objet (`rpg:src/system/documents/item.ts:1454`, 3.1.2). */
+/** La carte de l'usage : le système y note l'objet (`rpg:src/system/documents/item.ts:1448`, 3.2.1). */
 const usageCard = ({ data }: RuleRequest) =>
   messages()
     .slice(-RECENT)
