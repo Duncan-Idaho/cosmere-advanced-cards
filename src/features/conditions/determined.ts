@@ -83,6 +83,10 @@ function markTotals(section: Element): void {
     total.classList.add('opportunity');
     const icon = document.createElement('span');
     icon.className = 'cosmere-icon opportunity cac-determined-icon';
+    // Ajouté après le passage de `focus-buttons`, qui explique les symboles.
+    if (game.settings!.get(MODULE_ID, 'focusButtons')) {
+      icon.dataset.tooltip = `${MODULE_ID}.focusButtons.plot.opportunity`;
+    }
     total.append(icon);
   }
 }

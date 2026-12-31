@@ -36,10 +36,11 @@ A personal module, shared publicly in case it helps someone else. It is written 
   buttons follow; the d20 and damage stay; the old result remains in the roll details, marked as rerolled. Shown to the
   author of the roll and to the GM. Focus already given or taken by a button is not reverted.
 - **Focus buttons on cards**, enabled by default: +1 when a roll has an opportunity, -1 when it has a complication, and
-  -1, -2 or -4 when the card has targets (resisting influence; -2 and -4 can be turned off in the module settings). The
+  -1, -2 or -4 when the card has a roll and targets (resisting influence; -2 and -4 can be turned off in the module settings). The
   buttons sit with the system's: in the damage section of an attack card, under the total of a skill test, under the
   result of a plot die rolled on its own. Nothing is applied without a click. Like the system's apply buttons, they act on the tokens chosen by the *Apply Buttons* setting
-  (selected tokens by default), and holding the system's *skip dialog* key (Alt) while clicking asks for a modifier.
+  (selected tokens by default), which their tooltips name, and holding the system's *skip dialog* key (Alt) while
+  clicking asks for a modifier. Hovering an opportunity or complication symbol says what it can do.
 - **Stances** (on by default): the token shows the icon of the active stance's effect (a stance without an effect has no
   icon). What the stance changes to a roll is placed in the roll window and explained on the card (can be turned off on
   its own): an advantage goes on the d20, where a click on the dice moves or removes it; without a window it is applied to

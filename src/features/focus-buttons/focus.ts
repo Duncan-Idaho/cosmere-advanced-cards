@@ -3,7 +3,7 @@
  * jetons (`applyButtonsTo`, d'après `getApplyTargets`, `utils/generic.ts:262`), même hook d'interaction, même fenêtre de
  * modificateur (réglage ou touche). Rien de tout cela n'est exposé par le système : on en relit les réglages.
  */
-import { applyTargets } from '../../apply-targets';
+import { applyMode, applyTargets, type ApplyMode } from '../../apply-targets';
 import { MODULE_ID } from '../../constants';
 
 const SYSTEM = 'cosmere-rpg';
@@ -19,6 +19,11 @@ interface FocusActor {
   isOwner: boolean;
   system: { resources: { foc: { value: number; max: { value: number } } } };
   update(data: Record<string, number>): Promise<unknown>;
+}
+
+/** À qui vont les boutons, selon le réglage du système. */
+export function focusMode(): ApplyMode {
+  return applyMode(game.settings!.get(SYSTEM, 'applyButtonsTo'));
 }
 
 function applyTokens(): { actor: unknown }[] {
@@ -74,7 +79,7 @@ export async function applyFocus(delta: number, click: MouseEvent): Promise<void
     .map((token) => token.actor as FocusActor | null)
     .filter((actor) => actor !== null);
   if (!actors.length) {
-    ui.notifications!.warn(game.i18n!.localize(`${MODULE_ID}.focusButtons.noToken`));
+    ui.notifications!.warn(game.i18n!.localize(`${MODULE_ID}.focusButtons.noToken.${focusMode()}`));
     return;
   }
   const owned = actors.filter((actor) => actor.isOwner);

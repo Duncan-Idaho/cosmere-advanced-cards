@@ -5,6 +5,7 @@ import { expect, test } from './fixtures';
 import { reload } from './foundry';
 import {
   openChat,
+  openSheet,
   rollSkillFromSheet,
   target,
   tokenPoint,
@@ -83,6 +84,78 @@ test('dé d’intrigue seul : opportunité +1, complication −1', async ({ gm, 
   expect(await amounts(complication)).toEqual(['-1']);
   await complication.locator('[data-cac-focus="-1"]').click();
   await expect.poll(() => focus(gm.page)).toBe(2);
+});
+
+test('carte sans jet : aucun bouton de focus, même avec une cible', async ({ gm, player }) => {
+  await gm.page.evaluate(async (name) => {
+    const pack = game.packs.get('cosmere-rpg.actions');
+    const { _id } = pack.index.getName('Disengage');
+    const action = await pack.getDocument(_id);
+    await game.actors.getName(name).createEmbeddedDocuments('Item', [action.toObject()]);
+  }, WORLD.character);
+  await target(player.page, WORLD.adversary);
+
+  const sheet = await openSheet(player.page);
+  await sheet.locator('nav [data-tab="actions"]').click();
+  await sheet
+    .locator('app-actor-actions-list-entry li.item.usable', {
+      has: player.page.locator('.name', { hasText: 'Disengage' }),
+    })
+    .locator('[data-action="use-item"]')
+    .click();
+  const consume = player.page.locator('.item-consume [data-action="continue"]');
+  const used = () =>
+    player.page.evaluate(
+      () =>
+        game.messages.contents.find(
+          (m: any) => !m.rolls.length && m.getFlag('cosmere-rpg', 'message.targets')?.length,
+        )?.id as string | undefined,
+    );
+  await expect(async () => {
+    if (await consume.isVisible()) await consume.click();
+    expect(await used()).toBeTruthy();
+  }).toPass();
+  const messageId = (await used())!;
+  await sheet.locator('[data-action="close"]').click();
+  await expect(sheet).toHaveCount(0);
+
+  for (const page of [player.page, gm.page]) {
+    await openChat(page);
+    await expect(chatCard(page, messageId)).toBeVisible();
+    await expect(chatCard(page, messageId).locator('[data-cac-focus]')).toHaveCount(0);
+  }
+});
+
+test('infobulles : l’effet du bouton et son jeton, ce que permet une opportunité', async ({
+  player,
+}) => {
+  const said = (key: string) =>
+    player.page.evaluate(
+      (key) => game.i18n.localize(key) as string,
+      `${MODULE_ID}.focusButtons.${key}`,
+    );
+  // Le d20 à sa face haute : une opportunité.
+  await fixDice(player.page, 0.01);
+  await target(player.page, WORLD.adversary);
+  const messageId = await rollSkillFromSheet(player.page);
+  const bar = await focusButtons(player.page, messageId);
+  /** Survole l'élément et lit l'infobulle. Foundry peut y laisser le texte de l'onglet quitté à l'instant : on revient. */
+  const expectTooltip = (element: Locator, text: string) =>
+    expect(async () => {
+      await player.page.mouse.move(700, 300);
+      await expect(player.page.locator('#tooltip.active')).toHaveCount(0);
+      await element.hover();
+      await expect(player.page.locator('#tooltip.active')).toHaveText(text, { timeout: 2_000 });
+    }).toPass({ timeout: 15_000 });
+
+  await expectTooltip(
+    bar.locator('[data-cac-focus="-1"]'),
+    (await said('tooltip.lose1')).replace('{who}', await said('who.selected')),
+  );
+  await expectTooltip(
+    chatCard(player.page, messageId).locator('.dice-total .cosmere-icon.opportunity').first(),
+    await said('plot.opportunity'),
+  );
 });
 
 test('carte avec cibles : −2, puis −1 modifié avec la touche du système', async ({

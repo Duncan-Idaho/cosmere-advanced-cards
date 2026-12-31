@@ -76,6 +76,13 @@ button.cac-reroll-plot:focus-visible {
   padding-right: calc(0.375rem + 26px);
 }
 
+/* Symboles d'opportunité et de complication : devant la zone avantage/désavantage du système, qui couvre tout le total et
+   leur prendrait le survol. */
+.dice-total .cosmere-icon[data-tooltip] {
+  position: relative;
+  z-index: 2;
+}
+
 /* Ce qui change un jet, dans la fenêtre de jet et sur la carte ; carte d'une action réservée. */
 .cac-roll-note p,
 .cac-roll-source,

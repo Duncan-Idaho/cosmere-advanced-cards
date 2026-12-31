@@ -33,7 +33,11 @@ beforeEach(() => {
   warn = vi.fn();
   vi.stubGlobal('game', {
     user: { targets: targeted },
-    i18n: { localize: (key: string) => key },
+    i18n: {
+      localize: (key: string) => (fr as Record<string, string>)[key] ?? key,
+      format: (key: string, data: Record<string, string>) =>
+        (fr as Record<string, string>)[key]!.replace('{who}', data.who!),
+    },
     keyboard: { downKeys },
     keybindings: {
       get: () => ((values.get('keys') as string[]) ?? ['AltLeft']).map((key) => ({ key })),
@@ -167,14 +171,11 @@ describe('réglage', () => {
   });
 
   it('a ses textes en anglais et en français', () => {
-    const html = render({ rolls: [d20(1, 1)], targets: 1 });
     const keys = [
       registered.get(SETTING)!.name,
       registered.get(SETTING)!.hint,
-      ...[...html.querySelectorAll<HTMLElement>('[data-cac-focus]')].map((b) => b.dataset.tooltip),
       'cosmere-advanced-cards.focusButtons.dialog.title',
       'cosmere-advanced-cards.focusButtons.dialog.modifier',
-      'cosmere-advanced-cards.focusButtons.noToken',
       'cosmere-advanced-cards.focusButtons.notOwner',
     ] as string[];
     for (const lang of [en, fr] as Record<string, string>[]) {
@@ -198,7 +199,7 @@ describe('boutons proposés', () => {
     ['une opportunité hors du premier jet', { rolls: [d20(), plot({ success: true })] }, [1]],
     ['des cibles sans complication', { rolls: [d20()], targets: 2 }, [-1, -2, -4]],
     ['des cibles et tout le reste', { rolls: [d20(1, 1)], targets: 1 }, [1, -1, -2, -4]],
-    ['aucun jet, des cibles', { targets: 1 }, [-1, -2, -4]],
+    ['aucun jet, des cibles', { targets: 1 }, []],
   ] as const)('%s', (_name, options, expected) => {
     expect(buttons(render(options as unknown as MessageOptions))).toEqual(expected);
   });
@@ -214,29 +215,93 @@ describe('boutons proposés', () => {
   });
 });
 
+describe('infobulles', () => {
+  const tooltips = (html: HTMLElement) =>
+    [...html.querySelectorAll<HTMLElement>('[data-cac-focus]')].map((b) => b.dataset.tooltip);
+
+  it('disent l’effet et à qui il va', () => {
+    expect(tooltips(render({ rolls: [d20(1)], targets: 1 }))).toEqual([
+      'Regagner 1 focus (jeton sélectionné)',
+      'Perdre 1 focus (jeton sélectionné)',
+      "Perdre 2 focus pour résister à l'influence (jeton sélectionné)",
+      'Perdre 4 focus pour résister à un argument très fort (jeton sélectionné)',
+    ]);
+  });
+
+  it.each([
+    ['TargetedOnly', 'jeton ciblé', "Ciblez d'abord un jeton."],
+    [2, 'jetons sélectionnés et ciblés', "Sélectionnez ou ciblez d'abord un jeton."],
+    ['3', 'jeton sélectionné, sinon ciblé', "Sélectionnez ou ciblez d'abord un jeton."],
+    [
+      'PrioritizeTargeted',
+      'jeton ciblé, sinon sélectionné',
+      "Sélectionnez ou ciblez d'abord un jeton.",
+    ],
+  ])('suivent le réglage du système : %s', async (mode, who, warning) => {
+    values.set(APPLY_TO, mode);
+    const html = render({ rolls: [d20(0, 1)] });
+    expect(tooltips(html)).toEqual([`Perdre 1 focus (${who})`]);
+    await click(html, -1);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(warning);
+  });
+
+  it('expliquent les symboles d’opportunité et de complication, sans cible ni bouton', () => {
+    const symbols = () => {
+      const html = card({ skill: true });
+      html.querySelector('.dice-total')!.innerHTML =
+        '<span class="cosmere-icon opportunity"></span><span class="cosmere-icon complication"></span>';
+      html
+        .querySelector('.dice-roll')!
+        .insertAdjacentHTML(
+          'beforeend',
+          ['dp_op', 'dp_c2', 'dp_c4']
+            .map((name) => `<img src="systems/x/dice/${name}.svg">`)
+            .join(''),
+        );
+      return html;
+    };
+    const read = (html: HTMLElement) =>
+      [...html.querySelectorAll<HTMLElement>('.cosmere-icon, img')].map((e) => e.dataset.tooltip);
+    const [good, bad] = ['opportunity', 'complication'].map(
+      (outcome) => `cosmere-advanced-cards.focusButtons.plot.${outcome}`,
+    );
+    expect(read(render({ rolls: [d20()] }, symbols()))).toEqual([good, bad, good, bad, bad]);
+    expect(read(render({ rolls: [d20()], visible: false }, symbols()))).toEqual(
+      Array(5).fill(undefined),
+    );
+    for (const lang of [en, fr] as Record<string, string>[]) {
+      expect(lang[good!]).toBeTruthy();
+      expect(lang[bad!]).toBeTruthy();
+    }
+  });
+});
+
 describe('placement', () => {
   const bar = (html: HTMLElement) => html.querySelector('.cac-focus-buttons')!;
 
   it('attaque : dans la section des dégâts, juste après les boutons du système', () => {
-    const html = render({ targets: 1 }, card({ skill: true, damage: true }));
+    const html = render({ rolls: [d20()], targets: 1 }, card({ skill: true, damage: true }));
     expect(bar(html).parentElement!.matches('.chat-card-section.damage')).toBe(true);
     expect(bar(html).previousElementSibling!.matches('.apply-buttons')).toBe(true);
   });
 
   it('attaque sans boutons du système (réglage du système) : en bas de la section des dégâts', () => {
-    const html = render({ targets: 1 }, card({ damage: true, applyButtons: false }));
+    const html = render(
+      { rolls: [d20()], targets: 1 },
+      card({ damage: true, applyButtons: false }),
+    );
     expect(bar(html).parentElement!.matches('.chat-card-section.damage')).toBe(true);
     expect(buttons(html)).toEqual([-1, -2, -4]);
   });
 
   it('test de compétence : dans la section du test, sous le total', () => {
-    const html = render({ targets: 1 }, card({ skill: true }));
+    const html = render({ rolls: [d20()], targets: 1 }, card({ skill: true }));
     expect(bar(html).parentElement!.matches('.chat-card-section.skill')).toBe(true);
     expect(bar(html).previousElementSibling!.matches('.dice-roll')).toBe(true);
   });
 
   it('carte du système sans jet de test ni dégâts : à la fin de la carte', () => {
-    const html = render({ targets: 1 });
+    const html = render({ rolls: [d20()], targets: 1 });
     expect(bar(html).matches('.chat-card > :last-child')).toBe(true);
   });
 
@@ -261,9 +326,9 @@ describe('option « afficher −2 et −4 »', () => {
 
   it('désactivée : seul −1 reste sur une carte avec cibles', () => {
     values.set(RESIST, false);
-    expect(buttons(render({ targets: 1 }))).toEqual([-1]);
+    expect(buttons(render({ rolls: [d20()], targets: 1 }))).toEqual([-1]);
     expect(buttons(render({ rolls: [d20(1, 1)], targets: 1 }))).toEqual([1, -1]);
-    const attack = render({ targets: 1 }, card({ damage: true }));
+    const attack = render({ rolls: [d20()], targets: 1 }, card({ damage: true }));
     expect(attack.querySelector('.cac-focus-buttons')).toBeNull();
   });
 });
@@ -291,7 +356,7 @@ describe('clic', () => {
   ])('retire le focus : %s', async (delta, left) => {
     const subject = actor(4);
     controlled.push(token(subject));
-    await click(render({ targets: 1 }), delta);
+    await click(render({ rolls: [d20()], targets: 1 }), delta);
     expect(focus(subject)).toBe(left);
   });
 
@@ -330,7 +395,7 @@ describe('clic', () => {
     values.set(APPLY_TO, mode);
     controlled.push(token(actors.selected));
     targeted.add(token(actors.targeted));
-    await click(render({ targets: 1 }), -1);
+    await click(render({ rolls: [d20()], targets: 1 }), -1);
     const changed = Object.entries(actors)
       .filter(([, a]) => focus(a) === 2)
       .map(([n]) => n);
@@ -348,22 +413,24 @@ describe('clic', () => {
     values.set(APPLY_TO, mode);
     if (other === 'targeted') targeted.add(token(subject));
     else controlled.push(token(subject));
-    await click(render({ targets: 1 }), -1);
+    await click(render({ rolls: [d20()], targets: 1 }), -1);
     expect(focus(subject)).toBe(2);
   });
 
   it('prévient quand aucun jeton ne convient', async () => {
-    await click(render({ targets: 1 }), -1);
-    expect(warn).toHaveBeenCalledExactlyOnceWith('cosmere-advanced-cards.focusButtons.noToken');
+    await click(render({ rolls: [d20()], targets: 1 }), -1);
+    expect(warn).toHaveBeenCalledExactlyOnceWith("Sélectionnez d'abord un jeton.");
   });
 
   it('laisse les acteurs que l’utilisateur ne possède pas', async () => {
     const [mine, theirs] = [actor(3), actor(3, { isOwner: false })];
     controlled.push(token(mine), token(theirs));
-    await click(render({ targets: 1 }), -1);
+    await click(render({ rolls: [d20()], targets: 1 }), -1);
     expect(focus(mine)).toBe(2);
     expect(theirs.update).not.toHaveBeenCalled();
-    expect(warn).toHaveBeenCalledExactlyOnceWith('cosmere-advanced-cards.focusButtons.notOwner');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      'Vous ne pouvez changer que le focus de vos personnages.',
+    );
   });
 
   it.each([
@@ -375,7 +442,7 @@ describe('clic', () => {
     prompt.mockResolvedValue(2);
     const subject = actor(4);
     controlled.push(token(subject));
-    await click(render({ targets: 1 }), -1);
+    await click(render({ rolls: [d20()], targets: 1 }), -1);
     expect(prompt).toHaveBeenCalledTimes(1);
     expect(focus(subject)).toBe(1);
   });
@@ -391,7 +458,7 @@ describe('clic', () => {
     prompt.mockResolvedValue(1);
     const subject = actor(4);
     controlled.push(token(subject));
-    const html = render({ targets: 1 });
+    const html = render({ rolls: [d20()], targets: 1 });
     html
       .querySelector('[data-cac-focus="-1"]')!
       .dispatchEvent(new MouseEvent('click', { bubbles: true, ...held }));
@@ -403,7 +470,7 @@ describe('clic', () => {
   it('ignore une touche de modification qui n’est pas celle du système', async () => {
     const subject = actor(4);
     controlled.push(token(subject));
-    const html = render({ targets: 1 });
+    const html = render({ rolls: [d20()], targets: 1 });
     html
       .querySelector('[data-cac-focus="-1"]')!
       .dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
@@ -417,7 +484,7 @@ describe('clic', () => {
     prompt.mockResolvedValue(null);
     const subject = actor(4);
     controlled.push(token(subject));
-    await click(render({ targets: 1 }), -1);
+    await click(render({ rolls: [d20()], targets: 1 }), -1);
     expect(subject.update).not.toHaveBeenCalled();
   });
 
@@ -425,7 +492,7 @@ describe('clic', () => {
     hook.mockReturnValue(false);
     const subject = actor(3);
     controlled.push(token(subject));
-    await click(render({ targets: 1 }), -1);
+    await click(render({ rolls: [d20()], targets: 1 }), -1);
     expect(hook).toHaveBeenCalledWith(
       'cosmere-rpg.chatMessageInteract',
       expect.anything(),
