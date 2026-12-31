@@ -29,6 +29,7 @@ import {
   linesOf,
   text,
 } from './events';
+import { doneBy, drawDone, joined, type Done } from './posed';
 import { installStrikes, note, pending, strikeNeeded, struckBy, type Strike } from './strikes';
 
 const SETTING = 'ruleCards';
@@ -50,6 +51,8 @@ interface RuleCard {
   undo: UndoToken[];
   /** Les effets attendent que les cibles soient touchées (ou effleurées) : la carte reste en attente. */
   strikes?: Strike;
+  /** Ce que l'action a posé et retiré (`action.use`). */
+  done?: Done[];
 }
 
 interface StoredMessage extends CardMessage {
@@ -77,31 +80,53 @@ const playedKey = (message: CardMessage) => `rulesPlayed.${message.id}`;
 
 const rule = (request: RuleRequest) => request.rule === 'action.use';
 
+/** Les cartes l'une après l'autre : deux cibles servies de suite s'ajoutent à la même. */
+let writing: Promise<unknown> = Promise.resolve();
+
 /** Chez le client qui joue la règle. */
-export async function onRule(event: RuleEvent, ruleCards: boolean): Promise<void> {
+export function onRule(event: RuleEvent, ruleCards: boolean): Promise<void> {
+  const next = writing.then(() => write(event, ruleCards));
+  writing = next.catch(() => {});
+  return next;
+}
+
+async function write(event: RuleEvent, ruleCards: boolean): Promise<void> {
   const { phase, request, undo } = event;
   const actor = actorFromUuid<EffectActor>(request.actor);
   if (!actor) return;
-  const content = () => cardContent(CLASS, linesOf(event, actor));
+  const done = phase === 'done' && rule(request) ? doneBy(event) : [];
+  const content = () => cardContent(CLASS, linesOf(event, actor, done.length > 0));
+  let unwritten = false;
   if (phase === 'done') {
     const waiting = waitingFor(request);
     // Une carte qui attend des dégâts sert encore pour les cibles suivantes.
-    if (waiting.some((message) => cardOf(message)!.strikes)) return;
+    const striking = waiting.filter((message) => cardOf(message)!.strikes).at(-1);
+    if (striking && (!done.length || striking.canUserModify(game.user, 'update'))) {
+      const card = cardOf(striking)!;
+      const all = joined(card.done ?? [], done);
+      if (done.length)
+        await striking.update({ flags: { [MODULE_ID]: { [FLAG]: { ...card, done: all } } } });
+      return;
+    }
     let updated = false;
     for (const message of waiting) {
       if (!message.canUserModify(game.user, 'update')) {
         // La carte garde son texte, son bouton se grise ; ce qui a été fait est dit par une nouvelle carte.
-        await actor.setFlag(MODULE_ID, playedKey(message), true);
+        if (!cardOf(message)!.strikes) await actor.setFlag(MODULE_ID, playedKey(message), true);
+        unwritten = true;
         continue;
       }
-      const card: RuleCard = { phase, request, undo };
+      const card: RuleCard = { phase, request, undo, done };
       await message.update({ content: content(), flags: { [MODULE_ID]: { [FLAG]: card } } });
       updated = true;
     }
     if (updated) return;
   }
   const reminder = isReminder(event);
-  const wanted = phase === 'done' ? isAnnounced(event) : reminder || isOffered(event);
+  const wanted =
+    phase === 'done'
+      ? isAnnounced(event) || (unwritten && done.length > 0)
+      : reminder || isOffered(event);
   if (!wanted || !isShown(event, ruleCards)) return;
   const strikes = phase === 'due' && rule(request) ? strikeNeeded(itemOf(request)) : null;
   const card: RuleCard = {
@@ -109,6 +134,7 @@ export async function onRule(event: RuleEvent, ruleCards: boolean): Promise<void
     request,
     undo,
     ...(strikes && { strikes }),
+    ...(done.length && { done }),
   };
   const { whisper, blind, gmOnly } = audienceOf(event, actor);
   const flags = { [FLAG]: card, ...(gmOnly && { [GM_ONLY_FLAG]: true }) };
@@ -168,6 +194,35 @@ const isPending = (actor: EffectActor, { rule }: RuleRequest) =>
   rule !== 'health.recover' ||
   ((actor.system?.resources?.hea?.value ?? 0) > 0 && ces().states.has(actor, 'unconscious'));
 
+/**
+ * Un effet qui dépend du jet, sur une cible qui n'est pas à ce joueur : seul le MJ sait si elle est touchée, c'est lui qui
+ * l'applique (décision de l'humain, #190).
+ */
+function isForGm(request: RuleRequest): boolean {
+  if (game.user!.isGM || !rule(request)) return false;
+  const item = itemOf(request);
+  const onRoll = (item && ces().catalog.find(item as never))?.applies?.some(
+    ({ target, on }) => target === 'targets' && (on === 'hit' || on === 'graze'),
+  );
+  const targets = (request.data.targets as string[] | undefined) ?? [];
+  return !!onRoll && targets.some((uuid) => !actorFromUuid(uuid)?.isOwner);
+}
+
+/** La dernière carte qui a posé cet effet : une condition reposée garde son identifiant. */
+const isLastFor = (message: CardMessage) => (effect: string) =>
+  messages()
+    .filter((one) =>
+      cardOf(one)?.done?.some((done) => done.kind === 'placed' && done.effect === effect),
+    )
+    .at(-1)?.id === message.id;
+
+function hint(key: string): HTMLElement {
+  const line = document.createElement('p');
+  line.className = 'cac-rule-hint';
+  line.textContent = text(key);
+  return line;
+}
+
 const BUTTONS: Partial<Record<RuleRequest['rule'], { icon: string; label: string }>> = {
   'health.recover': { icon: 'fa-bed', label: 'button.recover' },
   'injury.state': { icon: 'fa-user-injured', label: 'button.injury' },
@@ -181,12 +236,26 @@ function draw(message: CardMessage, html: HTMLElement): void {
   const section = card && message.isContentVisible && html.querySelector(`.${CLASS}`);
   if (!section) return;
   const { phase, request, undo, strikes } = card;
+  const auto = !!strikes && !!game.settings!.get(MODULE_ID, AUTO);
+  const done = card.done ?? [];
   if (strikes) section.append(...struckLines(card));
+  if (auto) {
+    const targets = (request.data.targets as string[] | undefined) ?? [];
+    if (!targets.every((uuid) => done.some(({ actor }) => actor === uuid)))
+      section.append(hint('onDamage'));
+  }
   const actor = actorFromUuid<EffectActor>(request.actor);
+  if (done.length) {
+    drawDone(SETTING, message, section, done, {
+      item: request.data.item,
+      canUndo: !!actor?.isOwner,
+      isLast: isLastFor(message),
+    });
+  }
   if (!actor?.isOwner) return;
   const shape = BUTTONS[request.rule];
   if (phase === 'due' && strikes) {
-    if (game.settings!.get(MODULE_ID, AUTO)) return;
+    if (auto) return;
     section.append(
       cardButton(
         SETTING,
@@ -201,6 +270,10 @@ function draw(message: CardMessage, html: HTMLElement): void {
     );
     return;
   }
+  if (phase === 'due' && isForGm(request)) {
+    section.append(hint('gmApplies'));
+    return;
+  }
   if (phase === 'due' && shape) {
     section.append(
       cardButton(
@@ -212,7 +285,7 @@ function draw(message: CardMessage, html: HTMLElement): void {
       ),
     );
   }
-  if (phase !== 'done' || !undo.length) return;
+  if (phase !== 'done' || done.length || !undo.length) return;
   section.append(
     cardButton(
       SETTING,
