@@ -3,7 +3,7 @@
 Enhancements for the roll and action chat cards of the [Cosmere RPG](https://github.com/the-metalworks/cosmere-rpg)
 system for Foundry VTT. Each enhancement can be turned on or off in the module settings.
 
-It needs [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system) (1.15.0 or later), which holds
+It needs [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system) (1.15.1 or later), which holds
 the rules: what conditions and stances change, when they start and end, and which of these rules are applied by
 themselves. This module holds the experience: cards, buttons, roll window, cost window.
 
@@ -92,6 +92,16 @@ A personal module, shared publicly in case it helps someone else. It is written 
     action, no test: an Opportunity (declared) or 2 focus, plus the investiture, once per attack and target. The talent
     and the *Adhesion: Full Lashing* action are needed. A setting removes **Reinfuse** entirely. A graze offers nothing.
     An adversary's buttons and summary are for the GM only.
+  - **Rigged Weaponry**: the same card for a melee attack, with the *Tension: Rigid Clothing* action and **Infuse** only.
+  - **Tension Parry**: on the card of the latest attack, until its damage is applied, a button for each target the
+    talent can protect (oneself, or an ally within reach), for its owner and the GM. It asks for the investiture,
+    places the action that hardens a defense, spends the reaction (Advanced Encounters) and raises the Physical defense
+    shown on the attack's card. The card cannot tell which defense is attacked: the player judges. Changing the card
+    needs a GM online; without one, the new defense is only said by the card of *Tension Parry*.
+  - **Regrowth** (Cosmere Enhanced System, rule *infusion.heal*): set to manual, a card at the start of the target's
+    turn offers **Heal**, once per turn. Set to automatic, the system's own cards say the healing.
+  - **Specify…**, on the card of a placed Adhesion or Tension infusion, notes what is stuck or stiffened ("his boot").
+    The text stays on the card and changes no rule.
 - **Regain consciousness reminder** (on by default): when an Unconscious player character ends their turn, a card for its
   owner and the GM has a button that uses the *Regain Consciousness* action. One click removes the condition, whether
   the rules of Cosmere Enhanced System are manual or automatic.
@@ -171,7 +181,7 @@ A personal module, shared publicly in case it helps someone else. It is written 
   which marks the combatant and puts the *Dead* condition on the token as a small icon, like other conditions (the icon
   alone outside combat). Each unlinked token has its own card. The system's damage messages are unchanged.
 
-Requires Foundry VTT 13 or later, the Cosmere RPG system 3.0.0 or later and Cosmere Enhanced System 1.15.0 or later. Tested on Foundry 13.351 and, with a ported
+Requires Foundry VTT 13 or later, the Cosmere RPG system 3.0.0 or later and Cosmere Enhanced System 1.15.1 or later. Tested on Foundry 13.351 and, with a ported
 build of the system (3.2.0.1, the official system has no Foundry 14 release yet), on Foundry 14.371. Features that need
 a premium book have not been tested on Foundry 14.
 

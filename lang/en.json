@@ -294,5 +294,22 @@
   "cosmere-advanced-cards.infusions.binding.paidOpportunity": "{talent}, paid with an Opportunity.",
   "cosmere-advanced-cards.infusions.binding.paidFocus": "{talent}, paid with 2 focus.",
   "cosmere-advanced-cards.infusions.binding.noInvestiture": "Not enough investiture.",
-  "cosmere-advanced-cards.infusions.binding.noFocus": "Not enough focus."
+  "cosmere-advanced-cards.infusions.binding.noFocus": "Not enough focus.",
+  "cosmere-advanced-cards.infusions.heal.title": "{effect}: start of {name}’s turn",
+  "cosmere-advanced-cards.infusions.heal.infusion": "Regeneration",
+  "cosmere-advanced-cards.infusions.heal.done": "Healed.",
+  "cosmere-advanced-cards.infusions.button.heal": "Heal",
+  "cosmere-advanced-cards.infusions.button.detail": "Specify…",
+  "cosmere-advanced-cards.infusions.detail.title": "What is stuck or stiffened",
+  "cosmere-advanced-cards.infusions.detail.label": "Object, place (optional)",
+  "cosmere-advanced-cards.infusions.detail.ok": "Save",
+  "cosmere-advanced-cards.infusions.parry.button": "{talent}: protect {target}",
+  "cosmere-advanced-cards.infusions.parry.buttonNamed": "{talent} ({name}): protect {target}",
+  "cosmere-advanced-cards.infusions.parry.tooltip": "A reaction, against an attack on the Physical defense, before the damage is applied.",
+  "cosmere-advanced-cards.infusions.parry.title": "{talent}: {target}",
+  "cosmere-advanced-cards.infusions.parry.ok": "Protect",
+  "cosmere-advanced-cards.infusions.parry.done": "{name} protects {target}: Physical defense {defense} against this attack.",
+  "cosmere-advanced-cards.infusions.parry.paid": "{talent}, Investiture: {points}, one reaction.",
+  "cosmere-advanced-cards.infusions.parry.late": "Too late: this target has been damaged or is already protected.",
+  "cosmere-advanced-cards.infusions.parry.noReaction": "No reaction left."
 }

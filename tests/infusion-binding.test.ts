@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '../lang/en.json';
 import {
-  bindingOf,
+  bindingsOf,
   drawBinding,
   HIT_FLAG,
   noteHit,
@@ -150,24 +150,62 @@ const click = async (html: HTMLElement, name: string) => {
 
 describe('quelle attaque ouvre le talent', () => {
   it('mêlée et Binding Strike, à distance et Binding Shot', () => {
-    expect(bindingOf(card() as never)).toMatchObject({ talent: 'Binding Strike' });
+    expect(bindingsOf(card() as never)).toMatchObject([{ talent: 'Binding Strike' }]);
     attack.system.attack.type = 'ranged';
-    expect(bindingOf(card() as never)).toBeNull();
+    expect(bindingsOf(card() as never)).toEqual([]);
     talent.system.id = 'binding-shot';
-    expect(bindingOf(card() as never)).not.toBeNull();
+    expect(bindingsOf(card() as never)).toHaveLength(1);
   });
 
   it('frappe d’une arme : le type est celui de l’arme', () => {
     attack.system.attack = undefined as never;
     attack.parent = { system: { attack: { type: 'melee' } } };
-    expect(bindingOf(card() as never)).not.toBeNull();
+    expect(bindingsOf(card() as never)).toHaveLength(1);
   });
 
   it('sans le talent ou sans l’action qui infuse : rien', () => {
     hero.items.splice(1);
-    expect(bindingOf(card() as never)).toBeNull();
+    expect(bindingsOf(card() as never)).toEqual([]);
     hero.items.splice(0);
-    expect(bindingOf(card() as never)).toBeNull();
+    expect(bindingsOf(card() as never)).toEqual([]);
+  });
+});
+
+describe('Rigged Weaponry (#169)', () => {
+  const rigged = () =>
+    hero.items.push(
+      { type: 'talent', name: 'Rigged Weaponry', system: { id: 'rigged-weaponry' } },
+      {
+        type: 'action',
+        uuid: 'Actor.hero.Item.rigid',
+        system: { id: 'ces-tension-rigid-clothing' },
+      },
+    );
+
+  it('en mêlée, à côté de Binding Strike ; à distance, rien', () => {
+    rigged();
+    expect(bindingsOf(card() as never).map(({ talent: name }) => name)).toEqual([
+      'Binding Strike',
+      'Rigged Weaponry',
+    ]);
+    attack.system.attack.type = 'ranged';
+    expect(bindingsOf(card() as never)).toEqual([]);
+  });
+
+  it('infuse de Tension, ne propose jamais de réinfuser, et laisse Binding Strike sa place', async () => {
+    rigged();
+    ces.api.infusions.by.mockReturnValue([{ ...adhesion(), surge: 'tsn' }]);
+    const message = card({ [HIT_FLAG]: [guard.uuid] });
+    const html = render(message);
+    expect(names(html)).toEqual(['cac-binding-infuse', 'cac-binding-infuse']);
+    html.querySelectorAll('button')[1]!.click();
+    await vi.waitFor(() => expect(posted).toHaveLength(1));
+    expect(ces.api.infusions.infuse).toHaveBeenCalledWith(
+      hero,
+      expect.objectContaining({ surge: 'tsn', origin: 'Actor.hero.Item.rigid' }),
+    );
+    expect(render(message).textContent).toContain('Binding Strike');
+    expect(render(message).textContent).not.toContain('Rigged Weaponry');
   });
 });
 

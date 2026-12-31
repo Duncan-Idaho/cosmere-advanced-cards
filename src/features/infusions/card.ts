@@ -24,6 +24,7 @@ import {
 } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { askPlace } from './ask';
+import { group } from './binding';
 import {
   carrierActor,
   carrierName,
@@ -57,6 +58,8 @@ interface InfusionCard {
   id?: string;
   points?: number | null;
   target?: string;
+  /** Ce qui est collé ou raidi, si l'auteur l'a précisé : pour la table seulement. */
+  detail?: string;
 }
 
 /** Ce que porte la demande du socle (son `docs/api.md`, § 11). */
@@ -395,12 +398,48 @@ function drawDue(card: InfusionCard, author: InfusedActor): Drawing | null {
   };
 }
 
-function drawDone(card: InfusionCard, author: InfusedActor): Drawing {
-  const { request, id, points = null, target = '' } = card;
+/** Coller ou raidir : le livre vise un objet porté, l'infusion est sur la personne pour que son état agisse. */
+const DETAILED = ['adh', 'tsn'];
+
+/** `null` : fenêtre fermée. Un texte vide efface la précision. */
+async function askDetail(detail: string): Promise<string | null> {
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.name = 'detail';
+  input.setAttribute('value', detail);
+  const content = document.createElement('div');
+  content.append(group(text('detail.label'), input));
+  const dialog = foundry.applications.api.DialogV2 as unknown as {
+    wait(config: object): Promise<{ detail: string } | string | null | undefined>;
+  };
+  const answer = await dialog.wait({
+    window: { title: text('detail.title') },
+    classes: ['cac-detail-window'],
+    position: { width: 420 },
+    content: content.innerHTML,
+    buttons: [
+      {
+        action: 'ok',
+        label: text('detail.ok'),
+        default: true,
+        callback: (_: Event, { form }: { form: HTMLFormElement }) => ({
+          detail: form.querySelector<HTMLInputElement>('[name="detail"]')!.value.trim(),
+        }),
+      },
+      { action: 'cancel', label: text('ask.cancel'), callback: () => 'cancel' },
+    ],
+    rejectClose: false,
+  });
+  return answer && typeof answer === 'object' ? answer.detail : null;
+}
+
+function drawDone(message: CardMessage, card: InfusionCard, author: InfusedActor): Drawing {
+  const { request, id, points = null, target = '', detail = '' } = card;
   const infusion = id === undefined ? null : ces().infusions.get(id);
+  const carrier = infusion ? carrierName(infusion) : target;
   const line = text(points === null ? 'doneSelf' : 'done', {
     name: author.name,
-    target: infusion ? carrierName(infusion) : target,
+    target: detail ? text('on', { item: carrier, name: detail }) : carrier,
     points: String(points),
   });
   if (!infusion) return { lines: [line, text('ended')], buttons: [] };
@@ -417,6 +456,22 @@ function drawDone(card: InfusionCard, author: InfusedActor): Drawing {
         const { ok } = await ces().infusions.recover(infusion.id);
         if (!ok) warn(hasActiveGM() ? 'failed' : 'noGm');
         return !ok;
+      },
+    });
+  }
+  if (
+    infusion.target === 'character' &&
+    DETAILED.includes(infusion.surge) &&
+    author.isOwner &&
+    canModify(message as StoredMessage)
+  ) {
+    buttons.push({
+      name: 'detail',
+      icon: 'fa-pen',
+      onClick: async () => {
+        const answer = await askDetail(detail);
+        if (answer !== null && answer !== detail) await updateCards(request, { detail: answer });
+        return true;
       },
     });
   }
@@ -461,7 +516,7 @@ export function drawCard(message: CardMessage, html: HTMLElement): void {
     card.phase === 'due'
       ? drawDue(card, author)
       : card.phase === 'done'
-        ? drawDone(card, author)
+        ? drawDone(message, card, author)
         : { lines: [text('refused')], buttons: [] };
   if (!drawing) return;
   const section = document.createElement('div');

@@ -294,5 +294,22 @@
   "cosmere-advanced-cards.infusions.binding.paidOpportunity": "{talent}, payé par une Opportunité.",
   "cosmere-advanced-cards.infusions.binding.paidFocus": "{talent}, payé par 2 focus.",
   "cosmere-advanced-cards.infusions.binding.noInvestiture": "Pas assez d’investiture.",
-  "cosmere-advanced-cards.infusions.binding.noFocus": "Pas assez de focus."
+  "cosmere-advanced-cards.infusions.binding.noFocus": "Pas assez de focus.",
+  "cosmere-advanced-cards.infusions.heal.title": "{effect} : début du tour de {name}",
+  "cosmere-advanced-cards.infusions.heal.infusion": "Régénération",
+  "cosmere-advanced-cards.infusions.heal.done": "Soigné.",
+  "cosmere-advanced-cards.infusions.button.heal": "Soigner",
+  "cosmere-advanced-cards.infusions.button.detail": "Préciser…",
+  "cosmere-advanced-cards.infusions.detail.title": "Ce qui est collé ou raidi",
+  "cosmere-advanced-cards.infusions.detail.label": "Objet, endroit (facultatif)",
+  "cosmere-advanced-cards.infusions.detail.ok": "Enregistrer",
+  "cosmere-advanced-cards.infusions.parry.button": "{talent} : protéger {target}",
+  "cosmere-advanced-cards.infusions.parry.buttonNamed": "{talent} ({name}) : protéger {target}",
+  "cosmere-advanced-cards.infusions.parry.tooltip": "Une réaction, contre une attaque visant la défense physique, avant que les dégâts soient infligés.",
+  "cosmere-advanced-cards.infusions.parry.title": "{talent} : {target}",
+  "cosmere-advanced-cards.infusions.parry.ok": "Protéger",
+  "cosmere-advanced-cards.infusions.parry.done": "{name} protège {target} : défense physique {defense} contre cette attaque.",
+  "cosmere-advanced-cards.infusions.parry.paid": "{talent}, investiture : {points}, une réaction.",
+  "cosmere-advanced-cards.infusions.parry.late": "Trop tard : cette cible a reçu les dégâts ou est déjà protégée.",
+  "cosmere-advanced-cards.infusions.parry.noReaction": "Plus de réaction."
 }
