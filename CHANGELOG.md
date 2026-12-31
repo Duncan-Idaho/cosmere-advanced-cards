@@ -1,5 +1,25 @@
 # Release notes / Notes de version
 
+## 1.9.0
+
+### English
+
+Requires Cosmere Enhanced System 1.17.0 or later. Foundry 14 only, part of *Infusions*.
+
+- **Slippery ground**: whoever enters an area made slick with Abrasion gets a card with their Agility test, opposed by
+  the author's Abrasion, rolled by the module. On a failure, they fall Prone (by itself or with a button, depending on
+  the rule *infusion.zone*). On a tie, they stay up.
+- **Adhesive Trap**: a single line says who is caught.
+
+### Français
+
+Exige Cosmere Enhanced System 1.17.0 ou plus. Foundry 14 seulement, dans les *Infusions*.
+
+- **Sol glissant** : qui entre sur un sol rendu glissant par *Abrasion* reçoit une carte avec son test d'Agility, opposé
+  à l'*Abrasion* de l'auteur, que le module lance. En cas d'échec, il tombe à terre (seul ou par un bouton, selon la
+  règle *infusion.zone*). À égalité, il reste debout.
+- **Piège d'Adhesion** : une ligne dit qui est pris.
+
 ## 1.8.0
 
 ### English

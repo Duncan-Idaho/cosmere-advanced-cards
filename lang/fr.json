@@ -311,5 +311,19 @@
   "cosmere-advanced-cards.infusions.parry.done": "{name} protège {target} : défense physique {defense} contre cette attaque.",
   "cosmere-advanced-cards.infusions.parry.paid": "{talent}, investiture : {points}, une réaction.",
   "cosmere-advanced-cards.infusions.parry.late": "Trop tard : cette cible a reçu les dégâts ou est déjà protégée.",
-  "cosmere-advanced-cards.infusions.parry.noReaction": "Plus de réaction."
+  "cosmere-advanced-cards.infusions.parry.noReaction": "Plus de réaction.",
+  "cosmere-advanced-cards.infusions.zone.floor": "Sol glissant",
+  "cosmere-advanced-cards.infusions.zone.slippery": "{name} entre sur un sol glissant.",
+  "cosmere-advanced-cards.infusions.zone.test": "Test d’{skill}.",
+  "cosmere-advanced-cards.infusions.zone.testAgainst": "Test d’{skill} opposé à {versus} de {author}.",
+  "cosmere-advanced-cards.infusions.zone.author": "Opposé à {versus} de {author}.",
+  "cosmere-advanced-cards.infusions.zone.fell": "{roll} : à terre.",
+  "cosmere-advanced-cards.infusions.zone.stood": "{roll} : reste debout.",
+  "cosmere-advanced-cards.infusions.zone.against": "{skill} {test} contre {versus} {opposed}",
+  "cosmere-advanced-cards.infusions.zone.roll": "{skill} {test}",
+  "cosmere-advanced-cards.infusions.zone.caught": "{name} est pris au piège.",
+  "cosmere-advanced-cards.infusions.zone.entered": "{name} entre dans un piège.",
+  "cosmere-advanced-cards.infusions.button.test": "Test d’{skill}",
+  "cosmere-advanced-cards.infusions.button.prone": "Mettre à terre",
+  "cosmere-advanced-cards.infusions.button.caught": "Poser l’état"
 }

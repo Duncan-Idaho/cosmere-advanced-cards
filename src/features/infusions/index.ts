@@ -12,6 +12,7 @@ import { acceptAlone, drawCard, FLAG, onInfusionChange, onPlace } from './card';
 import { drawHeal, HEAL_FLAG, onHeal } from './heal';
 import { drawParry, noteDamage, onParried, watchParries } from './parry';
 import { drawTurnCard, onEnd, onTurn, onUpkeep, TURN_FLAG } from './turn';
+import { drawZone, onZone, ZONE_FLAG } from './zone';
 
 const SETTING = 'infusions';
 const REINFUSE_ON_HIT = 'bindingReinfuse';
@@ -54,6 +55,7 @@ export function register(): void {
     onPlace(event).catch(report);
     onUpkeep(event).catch(report);
     onHeal(event).catch(report);
+    onZone(event).catch(report);
   });
   onCes('turn', (event) => {
     if (isActive()) onTurn(event).catch(report);
@@ -86,7 +88,7 @@ export function register(): void {
     if (isActive()) onParried(changes, user).catch(report);
   });
   watchParries(isActive);
-  followActors([FLAG, TURN_FLAG, HIT_FLAG, HEAL_FLAG], isActive);
+  followActors([FLAG, TURN_FLAG, HIT_FLAG, HEAL_FLAG, ZONE_FLAG], isActive);
 }
 
 interface Changes {
@@ -101,6 +103,7 @@ export function onRenderCard(message: ChatMessage, html: HTMLElement): void {
   drawCard(message as unknown as CardMessage, html);
   drawTurnCard(message as unknown as CardMessage, html);
   drawHeal(message as unknown as CardMessage, html);
+  drawZone(message as unknown as CardMessage, html);
   drawParry(message as unknown as CardMessage, html);
   drawBinding(
     message as unknown as CardMessage,
