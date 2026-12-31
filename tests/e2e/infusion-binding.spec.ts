@@ -121,6 +121,29 @@ test('infuser après les dégâts, puis réinfuser à la touche suivante', async
   await expect(zone(player.page, second)).toHaveCount(0);
 });
 
+test('« Ce qui est collé » rempli : la cible porte l’infusion et Immobilized, le texte est sur la carte', async ({
+  gm,
+  player,
+}) => {
+  await prepare(gm.page);
+  await settled(gm.page, player.page);
+  const attack = await strike(player.page, gm.page);
+  await zone(player.page, attack).locator('.cac-binding-infuse').click();
+  await window(player.page).locator('[name="extra"]').fill('sa botte');
+  await window(player.page).locator('[name="cost"][value="focus"]').check();
+  await validate(player.page);
+  await expect.poll(() => made(gm.page)).toEqual([[WORLD.adversary, 1]]);
+  await expect
+    .poll(() =>
+      gm.page.evaluate(
+        (name) => game.actors.getName(name).statuses.has('immobilized') as boolean,
+        WORLD.adversary,
+      ),
+    )
+    .toBe(true);
+  await expect(player.page.locator('#chat .chat-message').last()).toContainText('sa botte');
+});
+
 test('réglage coupé : pas de « Réinfuser » ; effleurement : rien', async ({ gm, player }) => {
   await prepare(gm.page);
   await gm.page.evaluate(
