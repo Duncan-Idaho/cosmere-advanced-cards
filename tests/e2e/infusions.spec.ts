@@ -4,7 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { reload, settled, withoutGm } from './foundry';
 import { chatCard, openChat, openSheet, target } from './gestures';
-import { setAutomation } from './rules';
+import { endInfusions, setAutomation } from './rules';
 import { SYSTEM, WORLD } from './world';
 
 const INVESTED = 5;
@@ -144,6 +144,8 @@ async function validate(page: Page): Promise<void> {
   await window(page).locator('button[data-action="ok"]').click();
   await expect(window(page)).toHaveCount(0);
 }
+
+test.afterEach(async ({ gm }) => endInfusions(gm.page));
 
 test('manuel : l’objet nommé par le joueur, remplacé par le MJ, déplacé puis repris', async ({
   gm,

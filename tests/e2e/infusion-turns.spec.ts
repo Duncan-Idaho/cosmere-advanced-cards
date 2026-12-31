@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { reload, settled } from './foundry';
 import { openChat } from './gestures';
-import { rulesSettled, setAutomation, startCombat, takeTurn } from './rules';
+import { endInfusions, rulesSettled, setAutomation, startCombat, takeTurn } from './rules';
 import { SYSTEM, WORLD } from './world';
 
 /** Deux infusions à points sur un allié et un lieu, et une sur soi ; l'investiture pour les payer. */
@@ -46,6 +46,8 @@ const points = (page: Page) =>
         .sort(),
     { id: SYSTEM, name: WORLD.character },
   );
+
+test.afterEach(async ({ gm, player }) => endInfusions(gm.page, player.page));
 
 const cards = (page: Page) => page.locator('#chat .chat-log li.chat-message .cac-infusion-card');
 
