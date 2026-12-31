@@ -273,5 +273,6 @@
   "cosmere-advanced-cards.infusions.button.reinfuse": "Reinfuse…",
   "cosmere-advanced-cards.infusions.button.spend": "Spend",
   "cosmere-advanced-cards.infusions.button.free": "Free this turn",
-  "cosmere-advanced-cards.infusions.warnings.noAction": "The Reinfuse action is missing from Cosmere Enhanced System."
+  "cosmere-advanced-cards.infusions.warnings.noAction": "The Reinfuse action is missing from Cosmere Enhanced System.",
+  "cosmere-advanced-cards.infusions.turn.endedSelf": "{name}’s infusion on themself ({surge}) has ended."
 }

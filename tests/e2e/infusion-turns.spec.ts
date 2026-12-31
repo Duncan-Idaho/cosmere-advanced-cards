@@ -1,0 +1,133 @@
+// Les infusions au fil des tours (#167) : la carte du début de tour en manuel, le compte rendu, les fins, et en auto la
+// fenêtre du socle puis « Décider plus tard ».
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { reload, settled } from './foundry';
+import { openChat } from './gestures';
+import { rulesSettled, setAutomation, startCombat, takeTurn } from './rules';
+import { SYSTEM, WORLD } from './world';
+
+/** Deux infusions à points sur un allié et un lieu, et une sur soi ; l'investiture pour les payer. */
+async function prepare(gm: Page, player: Page, mode: 'manual' | 'auto'): Promise<void> {
+  await setAutomation(gm, 'manual', { 'infusion.upkeep': mode });
+  await gm.evaluate(
+    async ({ id, author, ally }) => {
+      const actor = game.actors.getName(author);
+      await actor.update({
+        'system.resources.inv': { value: 5, max: { override: 5, useOverride: true } },
+      });
+      const api = game.modules.get(id).api.infusions;
+      const upkeep = { every: 1 };
+      await api.infuse(actor, {
+        surge: 'adh',
+        points: 3,
+        into: game.actors.getName(ally).uuid,
+        upkeep,
+      });
+      await api.infuse(actor, { surge: 'coh', points: 1, into: { location: 'la porte' }, upkeep });
+      await api.infuse(actor, { surge: 'grv', points: null, into: 'self', upkeep });
+    },
+    { id: SYSTEM, author: WORLD.character, ally: WORLD.ally },
+  );
+  await startCombat(gm, [WORLD.character, WORLD.adversary]);
+  await rulesSettled(gm, player);
+  await takeTurn(gm, WORLD.character);
+  await rulesSettled(gm, player);
+  await openChat(player);
+}
+
+const points = (page: Page) =>
+  page.evaluate(
+    ({ id, name }) =>
+      game.modules
+        .get(id)
+        .api.infusions.by(game.actors.getName(name))
+        .map(({ surge, points }: any) => [surge, points])
+        .sort(),
+    { id: SYSTEM, name: WORLD.character },
+  );
+
+const cards = (page: Page) => page.locator('#chat .chat-log li.chat-message .cac-infusion-card');
+
+test('manuel : arrêter, réinfuser par l’action, dépenser, compte rendu', async ({ gm, player }) => {
+  await prepare(gm.page, player.page, 'manual');
+  const turn = cards(player.page).filter({ hasText: 'la porte' }).first();
+  await expect(turn).toContainText(WORLD.ally);
+  await expect(turn).toContainText('ends on spending');
+
+  // Sur soi : arrêtée sans coût, et la fin se dit dans la discussion.
+  await turn.locator('.cac-infusion-stop').click();
+  await expect
+    .poll(() => points(gm.page))
+    .toEqual([
+      ['adh', 3],
+      ['coh', 1],
+    ]);
+  await expect(cards(player.page).filter({ hasText: 'has ended' })).toHaveCount(1);
+
+  // Réinfuser ouvre la fenêtre du socle : l'infusion à 1 point gardée en vie.
+  await turn.locator('.cac-infusion-reinfuse').click();
+  const dialog = player.page.locator('.ces-reinfuse');
+  await dialog.locator('label', { hasText: 'la porte' }).click();
+  await dialog.locator('input[name="points"]').fill('1');
+  await dialog.locator('button[data-action="ok"]').click();
+  await expect(dialog).toHaveCount(0);
+  await expect
+    .poll(() => points(gm.page))
+    .toEqual([
+      ['adh', 3],
+      ['coh', 2],
+    ]);
+
+  await settled(gm.page, player.page);
+  await turn.locator('.cac-infusion-spend').click();
+  await expect
+    .poll(() => points(gm.page))
+    .toEqual([
+      ['adh', 2],
+      ['coh', 1],
+    ]);
+  await rulesSettled(gm.page, player.page);
+  const report = cards(player.page).last();
+  await expect(report).toContainText('2 Investiture left');
+  await expect(turn.locator('.cac-infusion-spend')).toBeDisabled();
+});
+
+test('auto : la fenêtre du socle, puis notre compte rendu', async ({ gm, player }) => {
+  await prepare(gm.page, player.page, 'auto');
+  const dialog = player.page.locator('.ces-reinfuse');
+  await dialog.locator('button[data-action="ok"]').click();
+  await expect(dialog).toHaveCount(0);
+  await rulesSettled(gm.page, player.page);
+  await expect(cards(player.page).filter({ hasText: ': ended' })).toHaveCount(1);
+  await expect(cards(player.page)).toHaveCount(1);
+  await expect(cards(player.page)).toContainText('la porte');
+});
+
+test('auto, « Décider plus tard » : la carte du socle seule dit le résultat', async ({
+  gm,
+  player,
+}) => {
+  test.skip(
+    !(await gm.page.evaluate(
+      (id) => foundry.utils.isNewerVersion(game.modules.get(id).version, '1.12.99'),
+      SYSTEM,
+    )),
+    '« Décider plus tard » : socle 1.13.0 au moins',
+  );
+  await prepare(gm.page, player.page, 'auto');
+  const dialog = player.page.locator('.ces-reinfuse');
+  await dialog.locator('button[data-action="later"]').click();
+  await expect(dialog).toHaveCount(0);
+  await reload(gm.page);
+  await takeTurn(gm.page, WORLD.adversary);
+  await rulesSettled(gm.page, player.page);
+  await expect
+    .poll(() => points(gm.page))
+    .toEqual([
+      ['adh', 2],
+      ['grv', null],
+    ]);
+  await settled(gm.page, player.page);
+  await expect(cards(player.page)).toHaveCount(0);
+});

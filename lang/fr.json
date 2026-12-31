@@ -273,5 +273,6 @@
   "cosmere-advanced-cards.infusions.button.reinfuse": "Réinfuser…",
   "cosmere-advanced-cards.infusions.button.spend": "Dépenser",
   "cosmere-advanced-cards.infusions.button.free": "Gratuite ce tour",
-  "cosmere-advanced-cards.infusions.warnings.noAction": "L’action Réinfuser manque à Cosmere Enhanced System."
+  "cosmere-advanced-cards.infusions.warnings.noAction": "L’action Réinfuser manque à Cosmere Enhanced System.",
+  "cosmere-advanced-cards.infusions.turn.endedSelf": "L’infusion de {name} sur soi ({surge}) est finie."
 }

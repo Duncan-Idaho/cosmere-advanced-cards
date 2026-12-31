@@ -198,9 +198,9 @@ export async function onEnd({ change, before, reason, user }: InfusionChange): P
   }
   const host = actor ?? (carrierActor(gone) as TurnActor | null);
   if (!host) return;
-  const line = text('turn.ended', {
+  const line = text(gone.target === 'self' ? 'turn.endedSelf' : 'turn.ended', {
     name: actor?.name ?? '',
-    carrier: gone.target === 'self' ? text('turn.self') : carrierName(gone),
+    carrier: gone.target === 'self' ? '' : carrierName(gone),
     surge: surgeName(gone),
   });
   const carrier = gone.location ? null : carrierActor(gone);
@@ -241,9 +241,14 @@ function linesOf(card: TurnCard, actor: InfusedActor): Line[] {
 
 const warn = (key: string) => void ui.notifications!.warn(text(`warnings.${key}`));
 
-/** Rend vrai si la demande n'a rien fait : le bouton peut resservir. */
-async function run(request: RuleRequest): Promise<boolean> {
-  if (await ces().rules.run(request)) return false;
+/**
+ * Rend vrai si la demande n'a rien fait : le bouton peut resservir. Le socle refuse toute la demande si une infusion
+ * citée a fini depuis son annonce : elles en sont retirées.
+ */
+async function run(request: RuleRequest, actor: InfusedActor): Promise<boolean> {
+  const alive = new Set(authored(actor).map(({ id }) => id));
+  const infusions = idsOf(request).filter((id) => alive.has(id));
+  if (await ces().rules.run({ ...request, data: { ...request.data, infusions } })) return false;
   warn(hasActiveGM() ? 'failed' : 'noGm');
   return true;
 }
@@ -335,7 +340,9 @@ export function drawTurnCard(message: CardMessage, html: HTMLElement): void {
     }
     if (request) {
       body.append(
-        button('spend', 'fa-hourglass-half', text('button.spend'), pending, () => run(request)),
+        button('spend', 'fa-hourglass-half', text('button.spend'), pending, () =>
+          run(request, actor),
+        ),
       );
     }
     return;
@@ -345,7 +352,7 @@ export function drawTurnCard(message: CardMessage, html: HTMLElement): void {
   const dismissed = !!actor.getFlag(MODULE_ID, dismissedKey(message));
   body.append(
     button('spend', 'fa-hourglass-half', text('button.spend'), pending && !dismissed, () =>
-      run(request),
+      run(request, actor),
     ),
   );
   if (kind === 'ask') {

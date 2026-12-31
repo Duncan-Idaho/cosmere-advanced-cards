@@ -167,6 +167,14 @@ describe('la carte du début de tour', () => {
     expect(hero.useItem).toHaveBeenCalledWith(hero.items[0]);
   });
 
+  it('une infusion finie depuis l’annonce ne reste pas dans la demande', async () => {
+    await onUpkeep(rule('due'));
+    await onTurn(turn());
+    infusions = [infusions[0]!];
+    await click(button(render(), 'spend')!);
+    expect(ces.api.rules.run).toHaveBeenCalledWith(request({ infusions: ['door'] }));
+  });
+
   it('sans rien à dépenser, n’a pas de bouton « Dépenser » ; déjà dépensé, le grise', async () => {
     await onTurn(turn());
     expect(button(render(), 'spend')).toBeNull();
