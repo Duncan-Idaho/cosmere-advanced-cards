@@ -1,5 +1,24 @@
 # Release notes / Notes de version
 
+## 1.11.0
+
+### English
+
+- **Use a Skill and Gain Advantage** (new setting, on by default): using one of these actions opens the list of the
+  character's skills, then the roll window. If the list is closed, the card keeps a **Choose a skill…** button.
+- **Gain Advantage**: on the card of the test, the GM has a button for each target that grants the advantage, or withdraws
+  it. The character's next test against that target with a different skill has it, and the card says so. The module does
+  not compare the test with the defense: the GM decides. An unused advantage ends with the encounter.
+
+### Français
+
+- **Use a Skill et Gain Advantage** (nouveau réglage, activé par défaut) : utiliser une de ces actions ouvre la liste des
+  compétences du personnage, puis la fenêtre de jet. Si on ferme la liste, la carte garde un bouton **Choisir une
+  compétence…**.
+- **Gain Advantage** : sur la carte du test, le MJ a un bouton par cible qui accorde l'avantage, ou le retire. Le prochain
+  test du personnage contre cette cible avec une autre compétence le reçoit, et la carte le dit. Le module ne compare pas
+  le test à la défense : le MJ décide. Un avantage non utilisé disparaît à la fin de la rencontre.
+
 ## 1.10.0
 
 ### English

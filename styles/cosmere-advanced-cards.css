@@ -109,11 +109,26 @@ button.cac-reroll-plot:focus-visible {
 
 /* Réactions de posture : un bouton par cible, l'un sous l'autre. */
 .cac-reactions,
-.cac-afflictions {
+.cac-afflictions,
+.cac-skill-action {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   margin-block: 0.25rem;
+}
+
+/* Le choix d'une compétence : un bouton par compétence, sur trois colonnes. */
+.cac-skill-choice .form-footer {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25rem;
+}
+
+.cac-skill-choice .form-footer button {
+  height: auto;
+  min-height: var(--button-size, 2rem);
+  line-height: 1.2;
+  white-space: normal;
 }
 
 /* Carte d'une chute à 0 santé. */

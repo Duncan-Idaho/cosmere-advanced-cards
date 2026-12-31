@@ -15,6 +15,7 @@ import * as raiseStakes from './raise-stakes';
 import * as recoverySplit from './recovery-split';
 import * as regainConsciousness from './regain-consciousness';
 import * as ruleCards from './rule-cards';
+import * as skillActions from './skill-actions';
 import * as surprisedWeapons from './surprised-weapons';
 import * as stanceReactions from './stance-reactions';
 import * as stances from './stances';
@@ -58,6 +59,7 @@ export const features: FeatureRegistry = {
   ruleCards,
   infusions,
   regainConsciousness,
+  skillActions,
   // Après les fonctions : les sources des autres modules suivent les leurs sur la carte.
   externalSources,
 };

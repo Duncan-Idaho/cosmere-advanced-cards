@@ -121,6 +121,12 @@ A personal module, shared publicly in case it helps someone else. It is written 
 - **Regain consciousness reminder** (on by default): when an Unconscious player character ends their turn, a card for its
   owner and the GM has a button that uses the *Regain Consciousness* action. One click removes the condition, whether
   the rules of Cosmere Enhanced System are manual or automatic.
+- **Use a Skill and Gain Advantage** (on by default): using one of these actions opens the list of the character's skills,
+  then the system's roll window. If the list is closed, the card keeps a **Choose a skill…** button, for its author and
+  the GM. On the card of the test of *Gain Advantage*, the GM has a button for each target that grants the advantage (the
+  module does not compare the test with the defense), or withdraws it. It is placed on the character's next test against
+  that target with a different skill, which spends it, even if a disadvantage cancels it. An unused one ends with the
+  encounter.
 - **One injury per card**: the system's *Apply Injury* arrow would add one at each click.
 - **Afflicted button on power cards** (on by default): when the text of the action used announces *Afflicted*, the card
   gets a button, for the GM and the owner of the caster, that places the condition with its amount and type.

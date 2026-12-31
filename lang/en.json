@@ -337,5 +337,16 @@
   "cosmere-advanced-cards.infusions.attack.title": "{name}: attack",
   "cosmere-advanced-cards.infusions.attack.weapon": "What damage does its weapon deal?",
   "cosmere-advanced-cards.infusions.attack.keen": "Keen",
-  "cosmere-advanced-cards.infusions.attack.impact": "Impact"
+  "cosmere-advanced-cards.infusions.attack.impact": "Impact",
+  "cosmere-advanced-cards.settings.skillActions.name": "Use a Skill and Gain Advantage",
+  "cosmere-advanced-cards.settings.skillActions.hint": "Using one of these actions opens the list of the character’s skills, then the roll window. On the test of Gain Advantage, the GM has a button that grants the advantage: it is placed on the next test against that target with a different skill.",
+  "cosmere-advanced-cards.skillActions.ask": "Which skill?",
+  "cosmere-advanced-cards.skillActions.choose": "Choose a skill…",
+  "cosmere-advanced-cards.skillActions.rolled": "Skill rolled: {skill}",
+  "cosmere-advanced-cards.skillActions.grant": "Advantage gained against {name}",
+  "cosmere-advanced-cards.skillActions.withdraw": "Withdraw the advantage against {name}",
+  "cosmere-advanced-cards.skillActions.over": "Advantage against {name}: over",
+  "cosmere-advanced-cards.skillActions.tooltip": "If the test succeeds: advantage on the next test against this target with a skill other than {skill}.",
+  "cosmere-advanced-cards.skillActions.held": "Advantage against {name} on the next test with a different skill.",
+  "cosmere-advanced-cards.skillActions.source": "Gain Advantage against {name}"
 }
