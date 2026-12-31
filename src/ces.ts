@@ -4,6 +4,7 @@
  */
 import type {
   CosmereEnhancedSystemApi,
+  InfusionChange,
   RuleEvent,
   StateChange,
   TurnEvent,
@@ -13,6 +14,10 @@ export type {
   CosmereEnhancedSystemApi,
   CostModifier,
   EffectTemplate,
+  Infusion,
+  InfusionChange,
+  InfusionRule,
+  InfusionTarget,
   ResolvedRoll,
   RuleEvent,
   RuleRequest,
@@ -40,6 +45,8 @@ interface Announced {
   turn: TurnEvent;
   /** Chez tous les clients. */
   stateChange: StateChange;
+  /** Chez tous les clients. */
+  infusionChange: InfusionChange;
 }
 
 /** Écoute une annonce du socle. */

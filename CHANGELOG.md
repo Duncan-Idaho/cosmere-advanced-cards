@@ -1,5 +1,31 @@
 # Release notes / Notes de version
 
+## À venir
+
+### English
+
+Requires Cosmere Enhanced System 1.11.0 or later.
+
+- **Infusions** (new setting, on by default): the card of an action that infuses has an **Infuse** button, for its author
+  and the GM. A window asks for the person and the object, or the name of an object or a place, when there is a choice.
+  - When the target belongs to someone else, a whispered card asks the GM, and the owner of a player character, to
+    confirm, choose another object or refuse. A refusal gives the investiture back.
+  - The card then says what was infused, with an undo as long as no point is spent. The GM can change the object later:
+    the points are kept.
+  - When an adversary infuses a player character, the players see the effect, not its author nor its points.
+
+### Français
+
+Exige Cosmere Enhanced System 1.11.0 ou plus.
+
+- **Infusions** (nouveau réglage, actif par défaut) : la carte d'une action qui infuse a un bouton **Infuser**, pour son
+  auteur et le MJ. Une fenêtre demande la personne et l'objet, ou le nom d'un objet ou d'un lieu, s'il y a un choix à faire.
+  - Quand la cible est à quelqu'un d'autre, une carte chuchotée demande au MJ, et au propriétaire d'un personnage joueur,
+    de confirmer, de choisir un autre objet ou de refuser. Un refus rend l'investiture.
+  - La carte dit ensuite ce qui est infusé, avec une annulation tant qu'aucun point n'est dépensé. Le MJ peut changer
+    l'objet plus tard : les points sont gardés.
+  - Quand un adversaire infuse un personnage joueur, les joueurs voient l'effet, ni son auteur ni ses points.
+
 ## 1.3.1
 
 ### English

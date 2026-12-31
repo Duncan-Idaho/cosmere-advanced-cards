@@ -5,6 +5,7 @@ import * as expandTargets from './expand-targets';
 import * as externalSources from './external-sources';
 import * as focusButtons from './focus-buttons';
 import * as heal from './heal';
+import * as infusions from './infusions';
 import * as injuryOnce from './injury-once';
 import { logFeatureError } from './log';
 import * as offhandStrike from './offhand-strike';
@@ -55,6 +56,7 @@ export const features: FeatureRegistry = {
   surprisedWeapons,
   raiseStakes,
   ruleCards,
+  infusions,
   regainConsciousness,
   // Après les fonctions : les sources des autres modules suivent les leurs sur la carte.
   externalSources,

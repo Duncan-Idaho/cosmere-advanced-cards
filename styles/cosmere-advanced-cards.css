@@ -158,3 +158,19 @@ button.cac-determined {
 .cac-rule-card p {
   margin: 0;
 }
+
+/* Infusion : ce qu'elle attend ou a fait, puis ses boutons, l'un sous l'autre. */
+.cac-infusion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-block: 0.25rem;
+}
+
+.cac-infusion p {
+  margin: 0;
+}
+
+.cac-infuse-window .form-group[hidden] {
+  display: none;
+}

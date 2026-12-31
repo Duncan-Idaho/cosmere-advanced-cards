@@ -3,7 +3,7 @@
 Enhancements for the roll and action chat cards of the [Cosmere RPG](https://github.com/the-metalworks/cosmere-rpg)
 system for Foundry VTT. Each enhancement can be turned on or off in the module settings.
 
-It needs [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system) (1.6.0 or later), which holds
+It needs [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system) (1.11.0 or later), which holds
 the rules: what conditions and stances change, when they start and end, and which of these rules are applied by
 themselves. This module holds the experience: cards, buttons, roll window, cost window.
 
@@ -70,6 +70,17 @@ A personal module, shared publicly in case it helps someone else. It is written 
     level of *Exhausted* at a rest, injury completed. An undo button is there when it is simple. A hidden combatant is
     announced to its owners and the GM only.
   - When the damage of *Afflicted* cannot be read, a reminder asks for it to be applied by hand.
+- **Infusions** (on by default): the card of an action that infuses (as described in Cosmere Enhanced System) has an
+  **Infuse** button for its author and the GM. The points are those paid when the action was used.
+  - A window asks who and what when there is a choice: the person, one of their objects, an object to name, or a place. A
+    player never sees the inventory of someone else's character: they write a name, and the GM can pick a real object.
+  - When the target belongs to someone else, a whispered card asks the GM, and the owner of a player character, to confirm,
+    choose an object or refuse. After a failed test, the GM refuses: the investiture is given back. With the
+    *infusion.place* rule set to automatic, an action without a test is placed as soon as the player has chosen.
+  - A closed window changes nothing: the buttons stay, even after a reload, and the investiture is held until the answer.
+  - Once placed, the card says so, with an undo as long as no point is spent (not for an infusion on oneself, which has no
+    points), and the GM can change the object.
+  - An adversary's infusion on a player character is shown to the players without its author or points.
 - **Regain consciousness reminder** (on by default): when an Unconscious player character ends their turn, a card for its
   owner and the GM has a button that uses the *Regain Consciousness* action. One click removes the condition, whether
   the rules of Cosmere Enhanced System are manual or automatic.
@@ -144,7 +155,7 @@ A personal module, shared publicly in case it helps someone else. It is written 
   which marks the combatant and puts the *Dead* condition on the token as a small icon, like other conditions (the icon
   alone outside combat). Each unlinked token has its own card. The system's damage messages are unchanged.
 
-Requires Foundry VTT 13 or later, the Cosmere RPG system 3.0.0 or later and Cosmere Enhanced System 1.6.0 or later. Tested on Foundry 13.351 and, with a ported
+Requires Foundry VTT 13 or later, the Cosmere RPG system 3.0.0 or later and Cosmere Enhanced System 1.11.0 or later. Tested on Foundry 13.351 and, with a ported
 build of the system (3.2.0.1, the official system has no Foundry 14 release yet), on Foundry 14.371. Features that need
 a premium book have not been tested on Foundry 14.
 

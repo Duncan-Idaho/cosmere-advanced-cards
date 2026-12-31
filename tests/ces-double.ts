@@ -110,7 +110,7 @@ export function cesDouble() {
     };
 
   const api = {
-    version: '1.6.0',
+    version: '1.11.0',
     data: (actor: unknown) => dataOf(actor as FakeActor),
     stance: (actor: unknown) => stanceOf(actor as FakeActor),
     states: {
@@ -129,6 +129,14 @@ export function cesDouble() {
       run: vi.fn(async (): Promise<unknown> => ({ phase: 'done' })),
     },
     catalog: { find: vi.fn((): unknown => null) },
+    infusions: {
+      by: vi.fn((): unknown[] => []),
+      get: vi.fn((): unknown => null),
+      pending: vi.fn((): Record<string, unknown> => ({})),
+      refuse: vi.fn(async (): Promise<unknown> => ({ ok: true })),
+      recover: vi.fn(async (): Promise<unknown> => ({ ok: true })),
+      move: vi.fn(async (): Promise<unknown> => ({ ok: true })),
+    },
     turns: { on: vi.fn(), current: vi.fn((): unknown => null) },
     positions: {
       reach: (actor: unknown) => (actor as FakeActor).reach ?? 5,
