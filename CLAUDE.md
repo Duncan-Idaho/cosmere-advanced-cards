@@ -121,7 +121,9 @@ joueur.
 - `E2E_GENERATION=14` : Foundry 14, système porté. À rejouer avec le banc V13 avant une release. Différences rencontrées :
   monde en pause à l'ouverture, saisie du chat en `<prose-mirror>`, jetons déplacés par WASD (les flèches ne bougent que la
   vue), `core.messageMode` à la place de `core.rollMode`.
-- Le Stormlight Handbook (absent en V14 : essais `@handbook` sautés) est dans l'instance, sous licence : rien de son contenu dans le dépôt.
+- Le Stormlight Handbook est dans l'instance, en V13 et en V14, sous licence : rien de son contenu dans le dépôt.
+- **Recette par l'humain** : `npm run build`, puis `node tests/e2e/recette.mjs tests/e2e/recettes/<issue>.json`, en arrière-plan
+  (Foundry 14, vrai Handbook, Advanced Encounters ; `E2E_SYSTEM_MODULE` comme pour le banc). Guide : `BANCS.md`, « Recette ».
 
 ### Remise à zéro et attentes
 

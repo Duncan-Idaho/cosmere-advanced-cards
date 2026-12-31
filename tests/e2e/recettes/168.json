@@ -1,0 +1,73 @@
+{
+  "titre": "Infusions : jouer chaque surge depuis les cartes",
+  "issue": "https://github.com/Duncan-Idaho/cosmere-advanced-cards/issues/168",
+  "version": "1.10.0 (Cosmere Enhanced System 1.21.0, Foundry 14)",
+  "changements": "Les surges qui durent se jouent depuis les cartes de discussion : poser, refuser, réinfuser, attaquer, tomber. Cette recette sert aussi au jalon des infusions de Cosmere Enhanced System (son issue 94).",
+  "enPlace": "Le joueur a Radieux (toutes les surges qui infusent, au rang 3, les talents, une épée, un arc) et Allié, blessé. Le MJ a Garde, à côté de Radieux, et Tisseuse (illusions, sol glissant, piège). Les règles sont en automatique. Advanced Encounters est actif. Ouvrir le MJ et le joueur dans deux navigateurs, côte à côte.",
+  "points": [
+    {
+      "geste": "Joueur : viser Garde, utiliser « Gravitation: Lash Opponent ». Sur la carte, cliquer « Refuse », comme après un test raté. Recommencer, et cliquer « Infuse ».",
+      "attendu": "Refusé : l'investiture revient et rien n'est posé. Infusé : Garde est Restrained, et la carte dit qui est infusé."
+    },
+    {
+      "geste": "Joueur : viser Allié, utiliser « Gravitation: Flight ».",
+      "attendu": "Allié vole, sans test à juger."
+    },
+    {
+      "geste": "Joueur : utiliser « Cohesion » ou « Tension » sur un objet ou un lieu, avec « Choose an object… » sur la carte.",
+      "attendu": "La carte dit ce qui est infusé, avec les points."
+    },
+    {
+      "geste": "Joueur : attaquer Garde à l'arc. MJ : appliquer les dégâts complets. Joueur : sur la carte de l'attaque, cliquer « Infuse » et remplir « What is stuck ». Refaire une attaque qui touche, puis « Reinfuse ».",
+      "attendu": "Les boutons ne viennent qu'après les dégâts. Garde est Immobilized. Le coût (une Opportunity ou 2 focus, plus l'investiture) est juste. « Reinfuse » ajoute les points."
+    },
+    {
+      "geste": "Joueur : attaquer Garde à l'épée. MJ : appliquer les dégâts complets.",
+      "attendu": "La carte propose « Infuse » pour Binding Strike et pour Rigged Weaponry, sans gêner la lecture."
+    },
+    {
+      "geste": "Lancer une rencontre avec les quatre personnages. MJ : attaquer Radieux avec Garde, sans appliquer les dégâts. Joueur : cliquer « Tension Parry ».",
+      "attendu": "La défense physique de Radieux monte sur cette carte ; une touche de justesse devient un échec. Une réaction est décomptée dans le suivi de la rencontre."
+    },
+    {
+      "geste": "Joueur : viser Allié, utiliser « Progression: Character Regrowth ». Jouer jusqu'au tour d'Allié.",
+      "attendu": "Au début du tour d'Allié, la discussion montre le soin et sa valeur, une seule fois."
+    },
+    {
+      "geste": "Jouer au moins trois rounds avec des infusions en cours. En choisir une à réinfuser dans la fenêtre du début du tour ; une autre fois, « Decide later ».",
+      "attendu": "On comprend ce qui a été dépensé, ce qui reste et ce qui finit, sans carte en double."
+    },
+    {
+      "geste": "MJ : Tisseuse utilise « Abrasion » sur une zone du sol. Joueur : y entrer avec Radieux, cliquer « Agility test », sortir, rentrer.",
+      "attendu": "Une carte à chaque entrée, sans le nom de Tisseuse chez le joueur. Test raté : à terre. À égalité : debout (choix fait sans vous)."
+    },
+    {
+      "geste": "Joueur : poser « Adhesion: Adhesive Trap ». MJ : y faire entrer Garde.",
+      "attendu": "Garde est Immobilized, et une seule ligne le dit dans la discussion."
+    },
+    {
+      "geste": "Joueur : utiliser « Physical Illusion », la placer, puis cliquer « Attack » sur sa carte et viser Garde. Refaire l'usage et renoncer au placement par Échap.",
+      "attendu": "L'illusion attaque avec la compétence de Radieux, après le choix « Keen » ou « Impact ». Placement abandonné : l'investiture revient."
+    },
+    {
+      "geste": "Joueur : utiliser « Illumination » avec plusieurs jetons, puis « Fine Control », et regarder la carte au tour suivant de Radieux.",
+      "attendu": "La carte montre l'image, le nom et le nombre de jetons ; au début du tour, chaque infusion se reconnaît par son image et son nom."
+    },
+    {
+      "geste": "Joueur : utiliser « Illumination: Simple Illusion », puis Échap au moment de placer l'image.",
+      "attendu": "La carte dit que l'image n'est pas placée ; « Undo » rend l'investiture. Ce n'est pas automatique, à la différence des jetons : est-ce acceptable ?"
+    },
+    {
+      "geste": "MJ : Tisseuse crée une « Illumination », puis une « Physical Illusion » qui attaque Radieux. Joueur : attaquer l'illusion.",
+      "attendu": "Rien, dans la discussion du joueur, ne trahit l'illusion ; son attaque montre des défenses ordinaires. L'attaque de l'illusion est cachée en entier au joueur, et le MJ annonce le résultat : est-ce le bon choix ?"
+    },
+    {
+      "geste": "MJ : dans les réglages de Cosmere Enhanced System, passer les règles en manuel, et rejouer un début de tour et un soin.",
+      "attendu": "Les cartes portent les boutons « Spend », « Reinfuse… » et « Heal », et rien ne se fait sans clic."
+    },
+    {
+      "geste": "MJ : couper le réglage « Infusions » de Cosmere Advanced Cards, et utiliser une surge.",
+      "attendu": "Plus aucune carte ni aucun bouton d'infusion de ce module."
+    }
+  ]
+}
