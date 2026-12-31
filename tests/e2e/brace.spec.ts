@@ -54,7 +54,11 @@ test('Brace en manuel : la carte propose Braced, et le rappel est déjà dit', a
   await card.locator('button.cac-rule-run').click();
   await expect.poll(() => braced(gm.page)).toBe(true);
   await expect(card).toHaveCount(1);
-  await expect(card.locator('button')).toHaveCount(0);
+  await expect(card.locator('button.cac-rule-run')).toHaveCount(0);
+  await expect(card.locator('.cac-rule-placed')).toContainText('Braced');
+  await card.locator('button.cac-rule-undo').click();
+  await expect.poll(() => braced(gm.page)).toBe(false);
+  await expect(card.locator('button.cac-rule-undo')).toBeDisabled();
 });
 
 test('Brace en auto : état Braced, rappel de couvert, fin au déplacement ; Prone sans couvert', async ({
