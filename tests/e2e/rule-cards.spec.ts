@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { reload, settled, withoutGm } from './foundry';
-import { openChat, openSheet, target, chatCard, tokenPoint, useFromSheet } from './gestures';
+import { openChat, openSheet, target, chatCard, useFromSheet, applyDamage } from './gestures';
 import { nextRound, rulesSettled, setAutomation, startCombat, takeTurn } from './rules';
 import { MODULE_ID, SYSTEM, WORLD } from './world';
 
@@ -459,28 +459,6 @@ async function grazingAttack(gm: Page, player: Page): Promise<string> {
   return useFromSheet(player, 'Fauchage d’essai', { extraMessages: 1 });
 }
 
-/** Le MJ sélectionne le jeton touché, puis clique sur le cœur de la carte d'attaque. */
-async function damage(gm: Page, message: string, { graze }: { graze: boolean }): Promise<void> {
-  const { x, y } = await tokenPoint(gm, WORLD.adversary);
-  await gm.mouse.click(x, y);
-  await expect
-    .poll(() => gm.evaluate(() => canvas.tokens.controlled.map((token: any) => token.name)))
-    .toEqual([WORLD.adversary]);
-  await openChat(gm);
-  const section = chatCard(gm, message).locator('.chat-card-section.damage');
-  if (graze) await section.locator('.dice-subtotal.right').click();
-  await section.locator('.dice-roll-damage').hover();
-  const messages = await gm.evaluate(() => game.messages.size as number);
-  await section.locator('[data-action="apply-damage"][data-multiplier="1"]').click();
-  // La fenêtre du modificateur, sauf réglage qui la saute.
-  const dialog = gm.locator('.application.dialog, dialog.application').last();
-  const applied = () => gm.evaluate(() => game.messages.size as number);
-  await expect
-    .poll(async () => (await dialog.isVisible()) || (await applied()) > messages)
-    .toBe(true);
-  if (await dialog.isVisible()) await dialog.locator('button[type="submit"]').click();
-}
-
 test('à la touche ou à l’effleurement : le cœur sur un effleurement pose l’état', async ({
   gm,
   player,
@@ -490,7 +468,7 @@ test('à la touche ou à l’effleurement : le cœur sur un effleurement pose l�
   await expect(card.line).toContainText(/hit or graze|touché ou effleuré/);
   await rulesSettled(gm.page, player.page);
   expect(await statuses(gm.page, WORLD.adversary)).toEqual([]);
-  await damage(gm.page, attack, { graze: true });
+  await applyDamage(gm.page, attack, { graze: true });
   await expect.poll(() => statuses(gm.page, WORLD.adversary)).toContain('prone');
   await expect(card.line.locator('.cac-struck-graze')).toContainText(WORLD.adversary);
   await expect(card.line.locator('button')).toHaveCount(0);
@@ -503,7 +481,7 @@ test('états à l’application des dégâts coupé : le bouton de la carte pose
   await gm.page.evaluate((id) => game.settings.set(id, 'statesOnDamage', false), MODULE_ID);
   const attack = await grazingAttack(gm.page, player.page);
   const card = await cardOf(player.page, 'action.use');
-  await damage(gm.page, attack, { graze: false });
+  await applyDamage(gm.page, attack, { graze: false });
   await expect(card.line.locator('.cac-struck-hit')).toContainText(WORLD.adversary);
   await rulesSettled(gm.page, player.page);
   expect(await statuses(gm.page, WORLD.adversary)).toEqual([]);

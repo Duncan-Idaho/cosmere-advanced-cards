@@ -1,5 +1,26 @@
 # Release notes / Notes de version
 
+## 1.7.0
+
+### English
+
+Requires Cosmere Enhanced System 1.15.0 or later.
+
+- **Binding Strike and Binding Shot** (part of *Infusions*): once an attack's full damage is applied, its card offers
+  **Infuse** and, if the target already carries your Adhesion infusion, **Reinfuse**, at any distance. Cost: an
+  Opportunity or 2 focus, plus the investiture, with no action nor test.
+- New setting **Reinfuse after Binding Strike or Binding Shot** (on by default): off, only **Infuse** is offered.
+
+### Français
+
+Exige Cosmere Enhanced System 1.15.0 ou plus.
+
+- **Binding Strike et Binding Shot** (avec les *Infusions*) : une fois les dégâts complets d'une attaque infligés, sa
+  carte propose **Infuser** et, si la cible porte déjà votre infusion d'Adhesion, **Réinfuser**, à toute distance. Coût :
+  une Opportunité ou 2 focus, plus l'investiture, sans action ni test.
+- Nouveau réglage **Réinfuser après Binding Strike ou Binding Shot** (actif par défaut) : coupé, seul **Infuser** est
+  proposé.
+
 ## 1.6.0
 
 ### English
