@@ -161,7 +161,8 @@ button.cac-determined {
 
 /* Infusion : ce qu'elle attend ou a fait, puis ses boutons, l'un sous l'autre. */
 .cac-binding,
-.cac-infusion {
+.cac-infusion,
+.cac-infusion-zone {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -169,7 +170,8 @@ button.cac-determined {
 }
 
 .cac-binding p,
-.cac-infusion p {
+.cac-infusion p,
+.cac-infusion-zone p {
   margin: 0;
 }
 

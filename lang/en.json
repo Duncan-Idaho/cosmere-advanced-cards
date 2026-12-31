@@ -311,5 +311,19 @@
   "cosmere-advanced-cards.infusions.parry.done": "{name} protects {target}: Physical defense {defense} against this attack.",
   "cosmere-advanced-cards.infusions.parry.paid": "{talent}, Investiture: {points}, one reaction.",
   "cosmere-advanced-cards.infusions.parry.late": "Too late: this target has been damaged or is already protected.",
-  "cosmere-advanced-cards.infusions.parry.noReaction": "No reaction left."
+  "cosmere-advanced-cards.infusions.parry.noReaction": "No reaction left.",
+  "cosmere-advanced-cards.infusions.zone.floor": "Slippery ground",
+  "cosmere-advanced-cards.infusions.zone.slippery": "{name} steps onto slippery ground.",
+  "cosmere-advanced-cards.infusions.zone.test": "{skill} test.",
+  "cosmere-advanced-cards.infusions.zone.testAgainst": "{skill} test opposed by {author}’s {versus}.",
+  "cosmere-advanced-cards.infusions.zone.author": "Opposed by {author}’s {versus}.",
+  "cosmere-advanced-cards.infusions.zone.fell": "{roll}: falls Prone.",
+  "cosmere-advanced-cards.infusions.zone.stood": "{roll}: stays up.",
+  "cosmere-advanced-cards.infusions.zone.against": "{skill} {test} against {versus} {opposed}",
+  "cosmere-advanced-cards.infusions.zone.roll": "{skill} {test}",
+  "cosmere-advanced-cards.infusions.zone.caught": "{name} is caught in a trap.",
+  "cosmere-advanced-cards.infusions.zone.entered": "{name} walks into a trap.",
+  "cosmere-advanced-cards.infusions.button.test": "{skill} test",
+  "cosmere-advanced-cards.infusions.button.prone": "Fall Prone",
+  "cosmere-advanced-cards.infusions.button.caught": "Apply the condition"
 }
