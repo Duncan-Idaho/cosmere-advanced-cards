@@ -1,8 +1,8 @@
 import { MODULE_ID } from '../../constants';
 
 /**
- * Ouvre la section « Targets » des cartes de jet, selon le choix du MJ. Gabarit du système 3.1.2 :
- * `src/templates/chat/card-tray-targets.hbs` ; son clic (`chat-message.ts:1080-1093`) bascule `expanded`.
+ * Ouvre la section « Targets » des cartes de jet, selon le choix du MJ. Gabarit du système 3.2.1 :
+ * `src/templates/chat/card-tray-targets.hbs` ; son clic (`chat-message.ts:1078-1091`) bascule `expanded`.
  */
 const SETTING = 'expandTargets';
 

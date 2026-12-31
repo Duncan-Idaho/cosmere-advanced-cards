@@ -1,7 +1,7 @@
 /**
  * *Enhanced* (#98) : le bonus d'un attribut (`system.attributes.<attr>.bonus`, posé par les effets *Enhanced*) compte
  * aussi dans les formules des talents et actions qui lisent `@attr.<attr>`. Le système ne donne que la valeur
- * (`getRollData`, `documents/actor.ts:1347-1356` du système 3.1.2) ; ses défenses, sa santé, son focus et son
+ * (`getRollData`, `documents/actor.ts:1340-1349` du système 3.2.1) ; ses défenses, sa santé, son focus et son
  * investiture maximums ne passent pas par là et restent sur la valeur, comme la règle.
  */
 import { wrap } from '../../wrap';

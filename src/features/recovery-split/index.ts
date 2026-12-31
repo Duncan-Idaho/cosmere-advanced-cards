@@ -1,9 +1,9 @@
 /**
- * Fenêtre « santé / focus » sous le jet de récupération de *Recover* et du repos court (système 3.1.2).
+ * Fenêtre « santé / focus » sous le jet de récupération de *Recover* et du repos court (système 3.2.1).
  *
  * - *Recover* : carte d'action avec un jet de soin ; le système ne soigne que par les boutons d'application
- *   (`chat-message.ts:365-369`), retirés ici pour ne pas soigner deux fois.
- * - Repos court : le jet part sans rien appliquer ni marquer son message (`actor.ts:1243-1265`) ; le hook
+ *   (`chat-message.ts:363-367`), retirés ici pour ne pas soigner deux fois.
+ * - Repos court : le jet part sans rien appliquer ni marquer son message (`actor.ts:1236-1258`) ; le hook
  *   `shortRestRecoveryRoll`, qui précède le message, inscrit l'acteur dans les options du jet.
  */
 import { MODULE_ID } from '../../constants';

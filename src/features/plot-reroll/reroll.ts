@@ -1,5 +1,5 @@
 /**
- * Relance du seul dé d'intrigue d'un message. Le système 3.1.2 compte opportunités et complications sur `results[0]`
+ * Relance du seul dé d'intrigue d'un message. Le système 3.2.1 compte opportunités et complications sur `results[0]`
  * (`dice/d20-roll.ts:154-205`) : le nouveau résultat passe donc en tête, les anciens restent derrière, marqués relancés
  * et écartés, comme les affiche Foundry. Le total d'un dé ne compte que ses résultats actifs.
  */

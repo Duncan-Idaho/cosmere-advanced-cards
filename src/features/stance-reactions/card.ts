@@ -43,7 +43,7 @@ function button(
   element.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
-    // Même veto que les boutons du système (`rpg:src/system/documents/chat-message.ts:1162-1169`).
+    // Même veto que les boutons du système (`rpg:src/system/documents/chat-message.ts:1160-1167`).
     const hooks = Hooks as unknown as { call(name: string, ...args: unknown[]): boolean };
     if (hooks.call(`${SYSTEM_ID}.chatMessageInteract`, message, event) === false) return;
     // Un second clic pendant la fenêtre ouverte par le premier ne lance rien.

@@ -1,6 +1,6 @@
 /**
  * Mode de jet de la fenêtre de jet du système (#78). Le champ du mode y est en commentaire (`roll-configuration.hbs`) :
- * la fenêtre rend toujours `publicroll` (`roll-configuration.ts:221` et `attack-configuration.ts:294`, système 3.1.2),
+ * la fenêtre rend toujours `publicroll` (`roll-configuration.ts:221` et `attack-configuration.ts:294`, système 3.2.1),
  * et le jet devient public quel que soit le mode choisi en bas du chat. On rend au jet le mode que la fenêtre avait
  * reçu par défaut (un mode explicite, sinon celui du jeu), quand elle n'a rendu que son repli. Avec le système porté
  * en V14, la fenêtre ne reçoit aucun défaut : le mode du chat est lu ici.
@@ -75,7 +75,7 @@ export function register(): void {
     default: true,
   });
 
-  // Attaque : la fenêtre est ouverte par l'objet, entre ces deux hooks (`item.ts:1095-1157`).
+  // Attaque : la fenêtre est ouverte par l'objet, entre ces deux hooks (`item.ts:1090-1152`).
   const asked = new WeakMap<object, string | undefined>();
   const on = Hooks.on.bind(Hooks) as unknown as On;
   on(PRE_ATTACK, (options) => {

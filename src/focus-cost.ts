@@ -55,7 +55,7 @@ export function addCostRule(name: string, rule: CostRule, { last = false } = {})
 }
 
 /**
- * Au `preUseItem`, juste avant que le système n'ouvre sa fenêtre de consommation (`item.ts:1303` du système 3.1.2).
+ * Au `preUseItem`, juste avant que le système n'ouvre sa fenêtre de consommation (`item.ts:1297` du système 3.2.1).
  * La fenêtre copie les coûts dès sa construction (`item-consume.ts`), dans la suite synchrone de ce hook : la liste
  * changée ne reste sur l'objet que jusqu'à la microtâche suivante. Rien n'est enregistré, et aucune fiche ne peut la
  * lire entre-temps.

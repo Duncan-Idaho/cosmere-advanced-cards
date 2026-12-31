@@ -1,6 +1,6 @@
 /**
  * Le jet de blessure d'une Shardblade : la table de durée du Stormlight Handbook, sans la déflexion de la cible.
- * Le jet produit la carte de blessure du système (`rollInjury`, `documents/actor.ts`, 3.1.2) : sa flèche « Apply
+ * Le jet produit la carte de blessure du système (`rollInjury`, `documents/actor.ts`, 3.2.1) : sa flèche « Apply
  * Injury » et l'effet que tire le socle suivent comme d'habitude.
  *
  * Les résultats de la table du Handbook n'ont pas les données `injury-data` que lit la carte du système : le type de

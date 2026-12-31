@@ -44,7 +44,7 @@ function button(message: ChatMessage): HTMLButtonElement {
   element.addEventListener('click', (event) => {
     event.preventDefault();
     event.stopPropagation();
-    // Même hook que les boutons du système (`chat-message.ts:1162`) : un module peut refuser.
+    // Même hook que les boutons du système (`chat-message.ts:1160`) : un module peut refuser.
     const hooks = Hooks as unknown as { call(name: string, ...args: unknown[]): boolean };
     if (hooks.call('cosmere-rpg.chatMessageInteract', message, event) === false) return;
     // La carte est redessinée après la mise à jour ; d'ici là, un second clic ne relance pas.

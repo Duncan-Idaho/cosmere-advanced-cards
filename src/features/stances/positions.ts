@@ -198,7 +198,7 @@ export async function remind(): Promise<void> {
   }
 }
 
-/** Ce qu'on lit de l'objet d'une carte d'action du système (`item.ts:1451` du système 3.1.2). */
+/** Ce qu'on lit de l'objet d'une carte d'action du système (`item.ts:1445` du système 3.2.1). */
 interface UsedItem {
   system?: {
     activation?: { cost?: { type?: string } };

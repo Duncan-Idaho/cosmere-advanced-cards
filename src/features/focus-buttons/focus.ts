@@ -1,6 +1,6 @@
 /**
- * Applique un gain ou une perte de focus comme les boutons du système 3.1.2 (`chat-message.ts:998-1072`) : mêmes
- * jetons (`applyButtonsTo`, d'après `getApplyTargets`, `utils/generic.ts:247`), même hook d'interaction, même fenêtre de
+ * Applique un gain ou une perte de focus comme les boutons du système 3.2.1 (`chat-message.ts:996-1070`) : mêmes
+ * jetons (`applyButtonsTo`, d'après `getApplyTargets`, `utils/generic.ts:262`), même hook d'interaction, même fenêtre de
  * modificateur (réglage ou touche). Rien de tout cela n'est exposé par le système : on en relit les réglages.
  */
 import { applyTargets } from '../../apply-targets';

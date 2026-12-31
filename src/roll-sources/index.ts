@@ -68,7 +68,7 @@ export function registerRollSources(): void {
   hooks.on(
     'cosmere-rpg.preAttackRollConfiguration',
     guarded((options: AttackOptions, item: Source) => {
-      // La fenêtre reprend `options.skillTest.plotDie` (`item.ts:1120`).
+      // La fenêtre reprend `options.skillTest.plotDie` (`item.ts:1115`).
       if (raisesStakes(item)) (options.skillTest ??= {}).plotDie = true;
       onPreAttackDialog(options, item, options.actor ?? item.actor ?? null);
     }),
