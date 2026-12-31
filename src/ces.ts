@@ -6,7 +6,6 @@ import type {
   CosmereEnhancedSystemApi,
   InfusionChange,
   RuleEvent,
-  RuleRequest,
   StateChange,
   TurnEvent,
 } from 'cosmere-enhanced-system/src/api/types';
@@ -77,24 +76,3 @@ export function onceCesReady(callback: (api: CosmereEnhancedSystemApi) => void):
  */
 export const knownValue = <T extends object>(value: T | null | undefined): T | null =>
   value && Object.values(value).every(Boolean) ? value : null;
-
-/**
- * La dépense remise par « Décider plus tard » : sa carte, du socle, dit déjà le résultat, et l'annonce `done` ne la
- * distingue pas. Dette assumée (#167) : on lit son drapeau interne `later` (`src/foundry/infusions/later.ts`, v1.14.0),
- * à remplacer par un champ public demandé au socle. Absent ou d'une autre forme : faux, un doublon vaut mieux qu'un
- * résultat perdu.
- */
-export function saidBySocle({ actor, combat, data }: RuleRequest): boolean {
-  const { messages } = game as unknown as {
-    messages: {
-      contents: { author?: { isGM?: boolean } | null; getFlag(s: string, k: string): unknown }[];
-    };
-  };
-  return messages.contents.some((message) => {
-    if (!message.author?.isGM) return false;
-    const later = message.getFlag(CES_ID, 'later') as
-      { request?: Partial<RuleRequest> } | undefined;
-    const waited = later?.request;
-    return waited?.actor === actor && waited.combat === combat && waited.data?.round === data.round;
-  });
-}

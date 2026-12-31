@@ -36,6 +36,18 @@ Exige Cosmere Enhanced System 1.21.0 ou plus. Tout ceci fait partie des *Infusio
 - **Corrigé** : des cartes chuchotées au MJ (début du tour des infusions d'un adversaire, entre autres) pouvaient paraître
   dans le journal des joueurs.
 
+## 1.9.1
+
+### English
+
+- **Infusions, after "Decide later"**: the module now reads what Cosmere Enhanced System announces to know that its card
+  already shows the result, so it does not repeat it.
+
+### Français
+
+- **Infusions, après « Décider plus tard »** : le module lit désormais ce que Cosmere Enhanced System annonce pour savoir
+  que sa carte montre déjà le résultat, et ne le répète pas.
+
 ## 1.9.0
 
 ### English
