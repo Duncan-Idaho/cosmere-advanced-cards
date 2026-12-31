@@ -4,7 +4,12 @@ import type { Infusion, InfusionRule, InfusionTarget } from '../../ces';
 import { MODULE_ID } from '../../constants';
 
 /** `into` du socle, tel qu'une carte le garde : des UUID, jamais un document. */
-export type Place = string | { location: string } | { create: { name: string; on: string } };
+export type Place =
+  | string
+  | { location: string }
+  | { create: { name: string; on: string } }
+  /** Un jeton que le socle créera : l'auteur l'a déjà composé et placé. */
+  | { token: { name: string } };
 
 export interface Choice {
   into: Place;
@@ -21,6 +26,7 @@ interface Item {
 }
 
 export interface InfusedActor extends CardActor {
+  hasPlayerOwner?: boolean;
   documentName?: string;
   items?: Iterable<Item>;
   system?: { resources?: { inv?: { value: number; max: number | { value: number } } } };
@@ -28,6 +34,10 @@ export interface InfusedActor extends CardActor {
 
 export const text = (key: string, data: Record<string, string> = {}) =>
   game.i18n!.format(`${MODULE_ID}.infusions.${key}`, data);
+
+/** Le personnage du MJ : ni son nom ni ses points ne se disent aux joueurs. */
+export const isSecret = ({ type, hasPlayerOwner }: InfusedActor) =>
+  type === 'adversary' || hasPlayerOwner === false;
 
 /** Un personnage ou un objet ; `null` : disparu. */
 const documentAt = (uuid: string) =>
@@ -46,14 +56,18 @@ const itemAt = (uuid: string): Item | null => {
 export function hostOf(into: Place, author: InfusedActor): InfusedActor | null {
   if (into === 'self') return author;
   if (typeof into === 'object') {
-    return 'location' in into ? author : actorFromUuid<InfusedActor>(into.create.on);
+    // Un lieu, ou un jeton à créer : seul l'auteur est en cause.
+    return 'create' in into ? actorFromUuid<InfusedActor>(into.create.on) : author;
   }
   const item = itemAt(into);
   return item ? (item.actor ?? null) : actorFromUuid<InfusedActor>(into);
 }
 
 export function kindOf(into: Place, author: InfusedActor): InfusionTarget {
-  if (typeof into === 'object') return 'location' in into ? 'location' : 'item';
+  if (typeof into === 'object') {
+    if ('token' in into) return 'character';
+    return 'location' in into ? 'location' : 'item';
+  }
   if (into === 'self' || into === author.uuid) return 'self';
   return itemAt(into) ? 'item' : 'character';
 }
@@ -63,6 +77,7 @@ const onPerson = (item: string, name: string | undefined) =>
 
 export function nameOf(into: Place, author: InfusedActor): string {
   if (typeof into === 'object' && 'location' in into) return into.location;
+  if (typeof into === 'object' && 'token' in into) return into.token.name;
   const host = hostOf(into, author)?.name;
   if (typeof into === 'object') return onPerson(into.create.name, host);
   const item = itemAt(into);
@@ -172,12 +187,13 @@ export function entryOf(
   const uuid = hostOf(into, author)?.uuid;
   const person = people.find((one) => one.uuid === uuid);
   if (!person) return first;
-  const wanted = typeof into === 'object' ? NAMED : kindOf(into, author) === 'item' ? into : ITSELF;
+  const created = typeof into === 'object' && 'create' in into ? into.create : null;
+  const wanted = created ? NAMED : kindOf(into, author) === 'item' ? (into as string) : ITSELF;
   const place = person.places.find(({ value }) => value === wanted) ?? person.places[0]!;
   return {
     person: person.uuid,
     place: place.value,
-    name: typeof into === 'object' ? into.create.name : '',
+    name: created?.name ?? '',
   };
 }
 

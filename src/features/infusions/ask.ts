@@ -17,6 +17,31 @@ interface Dialog {
   wait(config: object): Promise<Entry | string | null | undefined>;
 }
 
+/** Une question à quelques boutons ; `null` : abandon. */
+export async function askButton(
+  title: string,
+  question: string,
+  buttons: readonly { action: string; label: string }[],
+): Promise<string | null> {
+  const line = document.createElement('p');
+  line.textContent = question;
+  const dialog = foundry.applications.api.DialogV2 as unknown as Dialog;
+  const answer = await dialog.wait({
+    window: { title },
+    classes: ['cac-ask-window'],
+    position: { width: 420 },
+    content: line.outerHTML,
+    buttons: buttons.map(({ action, label }, index) => ({
+      action,
+      label,
+      default: index === 0,
+      callback: () => action,
+    })),
+    rejectClose: false,
+  });
+  return typeof answer === 'string' ? answer : null;
+}
+
 function field(name: string, control: HTMLElement): HTMLElement {
   const group = document.createElement('div');
   group.className = `form-group cac-infuse-${name}`;

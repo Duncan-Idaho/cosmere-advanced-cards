@@ -567,3 +567,44 @@ describe('« Préciser » (#169)', () => {
     expect(buttons(render())).not.toContain('detail');
   });
 });
+
+describe('un jeton à créer (#171)', () => {
+  const spot = (name: string) => ({
+    token: { scene: 's', x: 0, y: 0, size: 5, name, img: 'bear.webp' },
+  });
+  const refused = {
+    change: 'refused',
+    reason: { rule: 'infusion.place', item: ACTION },
+    user: 'me',
+  };
+
+  beforeEach(() => {
+    rule = { infuses: { surge: 'ill', into: ['character'], token: {} } } as never;
+    Object.assign(action, { actor: hero });
+  });
+
+  it('en manuel : la carte nomme les jetons, sans autre choix, et pose la demande telle quelle', async () => {
+    const asked = event('due', { into: spot('Ours'), more: [spot('Ours')] });
+    await onPlace(asked);
+    const html = render();
+    expect(html.textContent).toContain('Ours × 2');
+    expect(buttons(html)).toEqual(['confirm', 'refuse']);
+    html.querySelector<HTMLButtonElement>('.cac-infusion-confirm')!.click();
+    await vi.waitFor(() => expect(ces.api.rules.run).toHaveBeenCalledWith(asked.request));
+    expect(dialog).not.toHaveBeenCalled();
+  });
+
+  it('placement abandonné : la carte de l’action dit que tout est rendu', async () => {
+    await onInfusionChange(refused as unknown as InfusionChange);
+    expect(cardIn(0).phase).toBe('cancelled');
+    expect(render().textContent).toContain('Nothing was created');
+  });
+
+  it('le refus d’une demande en attente n’est pas un abandon', async () => {
+    await onPlace(event('due', { into: spot('Ours') }));
+    messages.push(message({ content: '', flags: { 'cosmere-rpg': { 'message.item': ACTION } } }));
+    ces.api.infusions.pending.mockReturnValue({});
+    await onInfusionChange(refused as unknown as InfusionChange);
+    expect(messages.at(-1)!.data.flags[ID]).toBeUndefined();
+  });
+});

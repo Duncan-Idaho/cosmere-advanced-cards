@@ -175,6 +175,14 @@ button.cac-determined {
   margin: 0;
 }
 
+.cac-infusion-look {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: none;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
 .cac-infuse-window .form-group[hidden] {
   display: none;
 }

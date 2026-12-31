@@ -325,5 +325,17 @@
   "cosmere-advanced-cards.infusions.zone.entered": "{name} entre dans un piège.",
   "cosmere-advanced-cards.infusions.button.test": "Test d’{skill}",
   "cosmere-advanced-cards.infusions.button.prone": "Mettre à terre",
-  "cosmere-advanced-cards.infusions.button.caught": "Poser l’état"
+  "cosmere-advanced-cards.infusions.button.caught": "Poser l’état",
+  "cosmere-advanced-cards.infusions.times": "{name} × {count}",
+  "cosmere-advanced-cards.infusions.cancelled": "Rien n’a été créé : l’investiture est rendue.",
+  "cosmere-advanced-cards.infusions.unplaced": "Pas sur la carte : place-la depuis la fiche (onglet Effets), ou annule pour reprendre l’investiture.",
+  "cosmere-advanced-cards.infusions.turn.broken": "{carrier} est détruit : l’infusion de {name} ({surge}) finit, l’investiture restante est perdue.",
+  "cosmere-advanced-cards.infusions.button.attack": "Attaquer",
+  "cosmere-advanced-cards.infusions.button.attackWith": "Attaquer : {name}",
+  "cosmere-advanced-cards.infusions.button.break": "Finir l’infusion",
+  "cosmere-advanced-cards.infusions.attack.name": "{name} : attaque",
+  "cosmere-advanced-cards.infusions.attack.title": "{name} : attaque",
+  "cosmere-advanced-cards.infusions.attack.weapon": "Quels dégâts fait son arme ?",
+  "cosmere-advanced-cards.infusions.attack.keen": "Tranchants",
+  "cosmere-advanced-cards.infusions.attack.impact": "Impact"
 }

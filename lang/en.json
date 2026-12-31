@@ -325,5 +325,17 @@
   "cosmere-advanced-cards.infusions.zone.entered": "{name} walks into a trap.",
   "cosmere-advanced-cards.infusions.button.test": "{skill} test",
   "cosmere-advanced-cards.infusions.button.prone": "Fall Prone",
-  "cosmere-advanced-cards.infusions.button.caught": "Apply the condition"
+  "cosmere-advanced-cards.infusions.button.caught": "Apply the condition",
+  "cosmere-advanced-cards.infusions.times": "{name} × {count}",
+  "cosmere-advanced-cards.infusions.cancelled": "Nothing was created: the investiture is given back.",
+  "cosmere-advanced-cards.infusions.unplaced": "Not on the map: place it from the sheet (Effects tab), or undo to get the investiture back.",
+  "cosmere-advanced-cards.infusions.turn.broken": "{carrier} is destroyed: {name}’s infusion ({surge}) ends, and the investiture left is lost.",
+  "cosmere-advanced-cards.infusions.button.attack": "Attack",
+  "cosmere-advanced-cards.infusions.button.attackWith": "Attack: {name}",
+  "cosmere-advanced-cards.infusions.button.break": "End the infusion",
+  "cosmere-advanced-cards.infusions.attack.name": "{name}: attack",
+  "cosmere-advanced-cards.infusions.attack.title": "{name}: attack",
+  "cosmere-advanced-cards.infusions.attack.weapon": "What damage does its weapon deal?",
+  "cosmere-advanced-cards.infusions.attack.keen": "Keen",
+  "cosmere-advanced-cards.infusions.attack.impact": "Impact"
 }
