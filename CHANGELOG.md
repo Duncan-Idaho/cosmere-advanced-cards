@@ -1,5 +1,41 @@
 # Release notes / Notes de version
 
+## 1.10.0
+
+### English
+
+Requires Cosmere Enhanced System 1.21.0 or later. All of this is part of *Infusions*.
+
+- **Illusions and animated objects**: *Illumination*, *Physical Illusion*, *Fine Control* and *Simple Illusion* lead to the
+  placement on the map. The card then shows the picture, the name and the number of tokens. Giving up the placement of a
+  token gives the investiture back, and the card says so.
+- **Attack**: the card of a physical illusion or an animated object, and the card at the start of the turn, have an
+  **Attack** button. The author rolls, with their surge; reach is measured from the token.
+- **Start of the turn**: these infusions are listed with the picture and name of their token or tile.
+- **At 0 health**: with the *infusion.broken* rule set to manual, a card offers to end the infusion. These tokens no
+  longer get the card of a character at 0 health.
+- **An adversary's illusion** leaves nothing in the players' chat: its cards and its attacks are for the GM only, and the
+  attack card of a player who targets it shows ordinary defenses instead of 0.
+- **Fixed**: cards whispered to the GM (start of the turn of an adversary's infusions, among others) could appear in the
+  players' chat log.
+
+### Français
+
+Exige Cosmere Enhanced System 1.21.0 ou plus. Tout ceci fait partie des *Infusions*.
+
+- **Illusions et objets animés** : *Illumination*, *Physical Illusion*, *Fine Control* et *Simple Illusion* mènent au
+  placement sur la carte. La carte de chat montre ensuite l'image, le nom et le nombre de jetons. Renoncer à placer un
+  jeton rend l'investiture, et la carte le dit.
+- **Attaquer** : la carte d'une illusion physique ou d'un objet animé, et celle du début du tour, ont un bouton
+  **Attaquer**. L'auteur lance, avec sa surge ; la portée se mesure depuis le jeton.
+- **Début du tour** : ces infusions sont listées avec l'image et le nom de leur jeton ou de leur tuile.
+- **À 0 santé** : avec la règle *infusion.broken* en manuel, une carte propose de finir l'infusion. Ces jetons ne
+  reçoivent plus la carte d'un personnage à 0 santé.
+- **L'illusion d'un adversaire** ne laisse rien dans la discussion des joueurs : ses cartes et ses attaques vont au MJ seul,
+  et la carte d'attaque d'un joueur qui la vise montre des défenses ordinaires au lieu de 0.
+- **Corrigé** : des cartes chuchotées au MJ (début du tour des infusions d'un adversaire, entre autres) pouvaient paraître
+  dans le journal des joueurs.
+
 ## 1.9.1
 
 ### English

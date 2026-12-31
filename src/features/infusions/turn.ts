@@ -23,7 +23,9 @@ import {
   type TurnEvent,
 } from '../../ces';
 import { MODULE_ID } from '../../constants';
-import { carrierActor, carrierName, text, type InfusedActor } from './places';
+import { BROKEN } from './broken';
+import { attack, canAttack, image, isFigure, lookOf, namesOf } from './figure';
+import { carrierActor, carrierName, isSecret, text, type InfusedActor } from './places';
 
 export const TURN_FLAG = 'infusionTurn';
 const FEATURE = 'infusions';
@@ -33,14 +35,16 @@ const CLASS = 'cac-infusion-card';
 /** Le temps que le compte rendu d'une dépense reprenne les fins qu'elle a causées. */
 const END_DELAY = 1500;
 
-/** Ce que garde une carte : `turn`, celle du début du tour ; `ask`, la gratuité à juger ; `due`, le reste à dépenser. */
+/** Ce que garde une carte : `turn`, celle du début du tour ; `ask`, la gratuité à juger ; `due`, le reste à dépenser ; `report`, le compte rendu. */
 interface TurnCard {
-  kind: 'turn' | 'ask' | 'due';
+  kind: 'turn' | 'ask' | 'due' | 'report';
   actor: string;
   combat?: string;
   round?: number;
   /** La demande que le socle attend ; absente : rien à dépenser ce tour. */
   request?: RuleRequest;
+  /** Du compte rendu : celles dont les jetons peuvent attaquer ce tour. */
+  attackers?: string[];
 }
 
 interface TurnActor extends InfusedActor {
@@ -75,11 +79,18 @@ const surgeName = ({ surge }: Infusion) => {
 
 const investitureOf = (actor: InfusedActor) => actor.system?.resources?.inv?.value ?? 0;
 
+const withOthers = (infusion: Infusion, all: readonly Infusion[]) => [
+  infusion,
+  ...all.filter(({ parent }) => parent === infusion.id),
+];
+
 /** Les porteurs d'une infusion : l'origine, puis ses cibles en plus. */
 const carriersOf = (infusion: Infusion, all: readonly Infusion[]) =>
-  [infusion, ...all.filter(({ parent }) => parent === infusion.id)]
-    .map((one) => (one.target === 'self' ? text('turn.self') : carrierName(one)))
-    .join(', ');
+  namesOf(
+    withOthers(infusion, all).map((one) =>
+      one.target === 'self' ? text('turn.self') : lookOf(one).name,
+    ),
+  );
 
 const describe = (infusion: Infusion, all: readonly Infusion[]) =>
   text('turn.one', { surge: surgeName(infusion), carrier: carriersOf(infusion, all) });
@@ -182,7 +193,16 @@ async function report(actor: InfusedActor, request: RuleRequest, label: string):
         : text('turn.left', { infusion: name, points: String(infusion.points) }),
     ];
   });
-  await post(actor, [label, ...lines]);
+  const attackers = idsOf(request).filter((id) => {
+    const infusion = all.find((one) => one.id === id);
+    return infusion && !infusion.parent && canAttack(infusion);
+  });
+  // En manuel, la carte du tour a déjà les boutons.
+  const card =
+    attackers.length && !isManual()
+      ? { kind: 'report' as const, actor: actor.uuid, attackers }
+      : undefined;
+  await post(actor, [label, ...lines], card);
 }
 
 /** Chez tous les clients. */
@@ -198,14 +218,16 @@ export async function onEnd({ change, before, reason, user }: InfusionChange): P
   }
   const host = actor ?? (carrierActor(gone) as TurnActor | null);
   if (!host) return;
-  const line = text(gone.target === 'self' ? 'turn.endedSelf' : 'turn.ended', {
+  // Finis avec le premier jeton : sa ligne suffit.
+  if (gone.parent && isFigure(gone) && !ces().infusions.get(gone.parent)) return;
+  const over = reason.rule === BROKEN ? 'turn.broken' : 'turn.ended';
+  const line = text(gone.target === 'self' ? 'turn.endedSelf' : over, {
     name: actor?.name ?? '',
     carrier: gone.target === 'self' ? '' : carrierName(gone),
     surge: surgeName(gone),
   });
   const carrier = gone.location ? null : carrierActor(gone);
-  const whisper =
-    host.type === 'adversary' || (carrier && isHidden(carrier.uuid)) ? ownerIds(host) : [];
+  const whisper = isSecret(host) || (carrier && isHidden(carrier.uuid)) ? ownerIds(host) : [];
   await postCard(host, cardContent(CLASS, [line]), whisper, {});
 }
 
@@ -213,6 +235,10 @@ export async function onEnd({ change, before, reason, user }: InfusionChange): P
 
 interface Line {
   text: string;
+  /** Le jeton ou la tuile. */
+  img?: string;
+  /** Ses jetons peuvent attaquer. */
+  attacker?: Infusion;
   /** Une infusion sur soi, à arrêter. */
   stop?: string;
 }
@@ -222,6 +248,7 @@ function linesOf(card: TurnCard, actor: InfusedActor): Line[] {
   const due = card.request && new Set(idsOf(card.request));
   const lines = rootsOf(all).map((infusion) => {
     const { points, upkeep, id } = infusion;
+    const { img } = lookOf(infusion);
     const falls = !!due?.has(id) && !counted(infusion, card.request!);
     const free = upkeep.free === 'always' && investitureOf(actor) >= 1;
     const state = [
@@ -233,6 +260,8 @@ function linesOf(card: TurnCard, actor: InfusedActor): Line[] {
     ];
     return {
       text: [describe(infusion, all), ...state].join(' · '),
+      ...(img && { img }),
+      ...(actor.isOwner && canAttack(infusion) && { attacker: infusion }),
       ...(points === null && actor.isOwner && { stop: id }),
     };
   });
@@ -308,11 +337,31 @@ export function drawTurnCard(message: CardMessage, html: HTMLElement): void {
     !!request &&
     authored(actor).some((one) => idsOf(request).includes(one.id) && !counted(one, request));
 
+  const attackButton = (infusion: Infusion, label: string) =>
+    button('attack', 'fa-hand-fist', label, true, async () => {
+      await attack(actor, infusion, withOthers(infusion, authored(actor)));
+      return true;
+    });
+
+  if (kind === 'report') {
+    if (!actor.isOwner) return;
+    const all = authored(actor);
+    for (const infusion of all.filter(({ id }) => card.attackers?.includes(id))) {
+      const name = carriersOf(infusion, all);
+      body.append(attackButton(infusion, text('button.attackWith', { name })));
+    }
+    return;
+  }
+
   if (kind === 'turn') {
     const latest = isLatest(message, card);
     for (const line of linesOf(card, actor)) {
       const paragraph = document.createElement('p');
       paragraph.textContent = line.text;
+      if (line.img) paragraph.prepend(image(line.img), ' ');
+      if (line.attacker && latest) {
+        paragraph.append(' ', attackButton(line.attacker, text('button.attack')));
+      }
       if (line.stop && latest) {
         const id = line.stop;
         paragraph.append(

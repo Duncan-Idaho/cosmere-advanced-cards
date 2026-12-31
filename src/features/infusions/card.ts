@@ -18,6 +18,7 @@ import {
   ces,
   type Infusion,
   type InfusionChange,
+  type InfusionInto,
   type InfusionRule,
   type RuleEvent,
   type RuleRequest,
@@ -25,10 +26,12 @@ import {
 import { MODULE_ID } from '../../constants';
 import { askPlace } from './ask';
 import { group } from './binding';
+import { attack, canAttack, image, isFigure, lookOf, namesOf } from './figure';
 import {
   carrierActor,
   carrierName,
   hostOf,
+  isSecret,
   kindOf,
   nameOf,
   text,
@@ -43,7 +46,8 @@ const FEATURE = 'infusions';
 
 /** Ce que garde le message. */
 interface InfusionCard {
-  phase: 'due' | 'done' | 'refused';
+  /** `cancelled` : l'auteur a renoncé à placer le jeton, le socle a tout rendu. */
+  phase: 'due' | 'done' | 'refused' | 'cancelled';
   request: RuleRequest;
   /**
    * Le choix fait dans la fenêtre, en JSON : Foundry fusionne un objet mis à jour avec l'ancien, et un lieu s'ajouterait à
@@ -68,7 +72,7 @@ interface PlaceData {
   item: string;
   points: number;
   into?: Place;
-  more?: string[];
+  more?: Place[];
   targets?: string[];
   test?: boolean;
 }
@@ -129,6 +133,9 @@ const canAccept = (into: Place | undefined, author: InfusedActor) =>
 /** Y a-t-il autre chose à choisir que la cible visée ? */
 const hasChoice = ({ data }: RuleRequest, rule: InfusionRule | null) =>
   !!rule &&
+  // Ce que l'on place sur la carte se choisit dans la fenêtre du socle.
+  !rule.token &&
+  !rule.tile &&
   (data.into === undefined || rule.into.includes('item') || rule.into.includes('location'));
 
 const warn = (key: string) => void ui.notifications!.warn(text(`warnings.${key}`));
@@ -171,14 +178,14 @@ async function attach(card: InfusionCard, author: InfusedActor): Promise<void> {
     await usage.update({ flags: { [MODULE_ID]: { [FLAG]: card } } });
     return;
   }
-  const open = card.phase === 'done' && author.type !== 'adversary';
+  const open = card.phase === 'done' && !isSecret(author);
   await post(author, card, open ? [] : ownerIds(author));
 }
 
 /** Le MJ, et les propriétaires d'un personnage joueur ; un adversaire ne se montre pas à eux. */
 const judges = (into: Place, author: InfusedActor) => {
   const host = hostOf(into, author);
-  return host && author.type !== 'adversary' ? ownerIds(host) : gmIds();
+  return host && !isSecret(author) ? ownerIds(host) : gmIds();
 };
 
 /** En auto et sans test, le MJ actif accepte de lui-même : voir `acceptAlone`. */
@@ -238,11 +245,11 @@ async function onPlaced(request: RuleRequest, author: InfusedActor): Promise<voi
     ...(infusion && {
       id: infusion.id,
       points: infusion.points,
-      target: carrierName(infusion),
+      target: carriersName(infusion, author),
     }),
   } as const;
   if (!(await updateCards(request, done))) await attach({ request, ...done }, author);
-  if (infusion && author.type === 'adversary') {
+  if (infusion && isSecret(author)) {
     await tellPlayers(infusion, author, itemOf(dataOf(request).item)?.name ?? '');
   }
 }
@@ -265,6 +272,28 @@ async function tellPlayers(
   }
 }
 
+/** Placement abandonné : le socle a tout rendu avant de rien demander, donc sans carte. Celle de l'action le dit. */
+async function onCancelled(uuid: string): Promise<void> {
+  const item = itemOf(uuid) as (ActionItem & { actor?: InfusedActor | null }) | null;
+  const author = item?.actor;
+  if (!author || !infusesOf(item)?.token) return;
+  // L'annonce ne nomme pas la demande : une carte en attente sans trace est celle qui vient d'être refusée.
+  const refused = messages().some((message) => {
+    const card = cardOf(message);
+    return (
+      card?.phase === 'due' && card.request.data.item === uuid && !traceOf(card.request, author)
+    );
+  });
+  const usage = messages()
+    .slice(-RECENT)
+    .reverse()
+    .find((message) => message.getFlag('cosmere-rpg', 'message.item') === uuid);
+  if (refused || !usage || cardOf(usage) || !canModify(usage)) return;
+  const request: RuleRequest = { rule: RULE, actor: author.uuid, data: { item: uuid } };
+  const card: InfusionCard = { phase: 'cancelled', request };
+  await usage.update({ flags: { [MODULE_ID]: { [FLAG]: card } } });
+}
+
 /** Chez tous les clients. Une pose refusée, ou ratée, se dit sur ses cartes : par le MJ actif, sinon par qui l'a refusée. */
 export async function onInfusionChange({
   change,
@@ -276,6 +305,7 @@ export async function onInfusionChange({
   if (change === 'infused' && after && !after.parent) {
     placed.set(placedKey(after.author, reason.item), after.id);
   }
+  if (change === 'refused' && user === game.user!.id) await onCancelled(String(reason.item));
   if (change !== 'refused' || !(hasActiveGM() ? isActiveGM() : user === game.user!.id)) return;
   for (const message of messages()) {
     const card = cardOf(message);
@@ -322,6 +352,8 @@ const room = ({ system }: InfusedActor) => {
 
 interface Drawing {
   lines: string[];
+  /** Ce que l'on voit sur la carte, devant la première ligne. */
+  img?: string;
   buttons: Shape[];
 }
 
@@ -381,7 +413,9 @@ function drawDue(card: InfusionCard, author: InfusedActor): Drawing | null {
       ],
     };
   }
-  const line = text('asked', { name: author.name, target: nameOf(into!, author), points });
+  const more = rule?.token ? (dataOf(request).more ?? []) : [];
+  const target = namesOf([into!, ...more].map((one) => nameOf(one, author)));
+  const line = text('asked', { name: author.name, target, points });
   if (accept) {
     return {
       lines: [line],
@@ -433,10 +467,23 @@ async function askDetail(detail: string): Promise<string | null> {
   return answer && typeof answer === 'object' ? answer.detail : null;
 }
 
+/** Ce qui la porte ; pour des jetons créés, tous. */
+const carriersName = (infusion: Infusion, author: InfusedActor) =>
+  isFigure(infusion)
+    ? namesOf(figuresOf(infusion, author).map((one) => lookOf(one).name))
+    : carrierName(infusion);
+
+const figuresOf = (infusion: Infusion, author: InfusedActor) => [
+  infusion,
+  ...ces()
+    .infusions.by(author as never)
+    .filter(({ parent }) => parent === infusion.id),
+];
+
 function drawDone(message: CardMessage, card: InfusionCard, author: InfusedActor): Drawing {
   const { request, id, points = null, target = '', detail = '' } = card;
   const infusion = id === undefined ? null : ces().infusions.get(id);
-  const carrier = infusion ? carrierName(infusion) : target;
+  const carrier = infusion ? carriersName(infusion, author) : target;
   const line = text(points === null ? 'doneSelf' : 'done', {
     name: author.name,
     target: detail ? text('on', { item: carrier, name: detail }) : carrier,
@@ -446,6 +493,16 @@ function drawDone(message: CardMessage, card: InfusionCard, author: InfusedActor
   // La suite se fait sur la carte de l'action.
   if (card.confirm) return { lines: [line], buttons: [] };
   const buttons: Shape[] = [];
+  if (author.isOwner && canAttack(infusion)) {
+    buttons.push({
+      name: 'attack',
+      icon: 'fa-hand-fist',
+      onClick: async () => {
+        await attack(author, infusion, figuresOf(infusion, author));
+        return true;
+      },
+    });
+  }
   // Sur soi, l'infusion n'a pas de points : ni à rendre, ni à déplacer.
   if (points !== null && author.isOwner) {
     buttons.push({
@@ -461,6 +518,7 @@ function drawDone(message: CardMessage, card: InfusionCard, author: InfusedActor
   }
   if (
     infusion.target === 'character' &&
+    !isFigure(infusion) &&
     DETAILED.includes(infusion.surge) &&
     author.isOwner &&
     canModify(message as StoredMessage)
@@ -478,7 +536,8 @@ function drawDone(message: CardMessage, card: InfusionCard, author: InfusedActor
   const { item: uuid, targets = [] } = dataOf(request);
   const item = itemOf(uuid);
   const rule = infusesOf(item);
-  if (points !== null && isGM() && item && rule) {
+  // Ce qui est sur la carte se déplace sur la carte.
+  if (points !== null && isGM() && item && rule && !rule.token && !rule.tile) {
     buttons.push({
       name: 'move',
       icon: 'fa-list',
@@ -496,13 +555,15 @@ function drawDone(message: CardMessage, card: InfusionCard, author: InfusedActor
           moving: true,
         });
         if (!choice || JSON.stringify(choice.into) === JSON.stringify(into)) return true;
-        const { ok } = await ces().infusions.move(infusion.id, choice.into);
+        const { ok } = await ces().infusions.move(infusion.id, choice.into as InfusionInto);
         if (!ok) warn('failed');
         return true;
       },
     });
   }
-  return { lines: [line], buttons };
+  const { img } = lookOf(infusion);
+  const lines = rule?.tile && !infusion.tile ? [line, text('unplaced')] : [line];
+  return { lines, buttons, ...(img && { img }) };
 }
 
 export function drawCard(message: CardMessage, html: HTMLElement): void {
@@ -511,13 +572,13 @@ export function drawCard(message: CardMessage, html: HTMLElement): void {
   const author = card && authorOf(card.request);
   if (!body || !author) return;
   // Ni l'auteur ni les points d'un adversaire ne se disent aux joueurs.
-  if (author.type === 'adversary' && !author.isOwner) return;
+  if (isSecret(author) && !author.isOwner) return;
   const drawing =
     card.phase === 'due'
       ? drawDue(card, author)
       : card.phase === 'done'
         ? drawDone(message, card, author)
-        : { lines: [text('refused')], buttons: [] };
+        : { lines: [text(card.phase)], buttons: [] };
   if (!drawing) return;
   const section = document.createElement('div');
   section.className = 'cac-infusion';
@@ -526,6 +587,7 @@ export function drawCard(message: CardMessage, html: HTMLElement): void {
     paragraph.textContent = line;
     section.append(paragraph);
   }
+  if (drawing.img) section.querySelector('p')?.prepend(image(drawing.img), ' ');
   section.append(
     ...drawing.buttons.map(({ name, icon, enabled = true, onClick }) =>
       cardButton(

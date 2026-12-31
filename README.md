@@ -3,7 +3,7 @@
 Enhancements for the roll and action chat cards of the [Cosmere RPG](https://github.com/the-metalworks/cosmere-rpg)
 system for Foundry VTT. Each enhancement can be turned on or off in the module settings.
 
-It needs [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system) (1.17.0 or later), which holds
+It needs [Cosmere Enhanced System](https://github.com/Duncan-Idaho/cosmere-enhanced-system) (1.21.0 or later), which holds
 the rules: what conditions and stances change, when they start and end, and which of these rules are applied by
 themselves. This module holds the experience: cards, buttons, roll window, cost window.
 
@@ -107,6 +107,15 @@ A personal module, shared publicly in case it helps someone else. It is written 
     name and roll of an author that no player owns are for the GM only. *Adhesive Trap* gets no test: a single line
     says the character is caught (with a button placing the condition if the rule is manual). On Foundry 13 there are
     no areas, so no card.
+  - **Illusions and animated objects** (*Illumination*, *Physical Illusion*, *Fine Control*, *Simple Illusion*): using the
+    action opens the window of Cosmere Enhanced System, then the placement on the map. The card then shows the picture,
+    name and number of tokens; if the placement of a token is given up, it says that the investiture is given back. A
+    *Simple Illusion* whose picture was not placed keeps its investiture until **Undo**, or until it is placed from the sheet.
+    **Attack**, on that card and at the start of the turn, makes the melee attack of a physical illusion (keen or impact, as
+    you choose) or an animated object: the author rolls their surge, reach is measured from the token (the selected one,
+    if there are several). At 0 health, with the rule *infusion.broken* set to manual, a card offers to end the infusion.
+    An adversary's illusion leaves no trace in the players' chat: its cards and attacks are for the GM only, and a player who
+    targets it reads ordinary defenses (those of the character it copies) where the GM reads 0.
   - **Specify…**, on the card of a placed Adhesion or Tension infusion, notes what is stuck or stiffened ("his boot").
     The text stays on the card and changes no rule.
 - **Regain consciousness reminder** (on by default): when an Unconscious player character ends their turn, a card for its
@@ -188,7 +197,7 @@ A personal module, shared publicly in case it helps someone else. It is written 
   which marks the combatant and puts the *Dead* condition on the token as a small icon, like other conditions (the icon
   alone outside combat). Each unlinked token has its own card. The system's damage messages are unchanged.
 
-Requires Foundry VTT 13 or later, the Cosmere RPG system 3.0.0 or later and Cosmere Enhanced System 1.17.0 or later. Tested on Foundry 13.351 and, with a ported
+Requires Foundry VTT 13 or later, the Cosmere RPG system 3.0.0 or later and Cosmere Enhanced System 1.21.0 or later. Tested on Foundry 13.351 and, with a ported
 build of the system (3.2.0.1, the official system has no Foundry 14 release yet), on Foundry 14.371. Features that need
 a premium book have not been tested on Foundry 14.
 

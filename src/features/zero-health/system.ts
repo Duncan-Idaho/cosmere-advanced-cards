@@ -1,5 +1,6 @@
 /** Ce que la fonction lit des documents du système (3.2.1), non couvert par les types de Foundry. */
 import { actorFromUuid as findActor, type CardMessage } from '../../cards';
+import { CES_ID } from '../../ces';
 
 export const SYSTEM_ID = 'cosmere-rpg';
 
@@ -8,7 +9,10 @@ export const FALL_STATUSES = ['unconscious', 'prone'] as const;
 export type FallStatus = (typeof FALL_STATUSES)[number];
 
 /** Les seuls acteurs qui tombent à 0 : le personnage joueur et le PNJ (`adversary`). */
-export const canFall = (actor: FallActor) => actor.type === 'character' || isNpc(actor);
+export const canFall = (actor: FallActor) =>
+  (actor.type === 'character' || isNpc(actor)) &&
+  // Le jeton d'une infusion, lui, se brise : règle `infusion.broken` du socle.
+  !actor.flags?.[CES_ID]?.infusion;
 export const isNpc = (actor: FallActor) => actor.type === 'adversary';
 
 export interface FallActor {
@@ -20,6 +24,7 @@ export interface FallActor {
   name: string;
   type: string;
   isOwner: boolean;
+  flags?: Record<string, { infusion?: string } | undefined>;
   statuses: Set<string>;
   system: {
     resources: { hea: { value: number } };

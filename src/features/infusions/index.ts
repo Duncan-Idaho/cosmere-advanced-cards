@@ -7,8 +7,10 @@ import { onCes } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
 import { onStrike } from '../rule-cards/strikes';
+import { drawBroken, BROKEN_FLAG, onBroken } from './broken';
 import { drawBinding, HIT_FLAG, noteHit } from './binding';
 import { acceptAlone, drawCard, FLAG, onInfusionChange, onPlace } from './card';
+import { drawDecoys, keepSecret } from './figure';
 import { drawHeal, HEAL_FLAG, onHeal } from './heal';
 import { drawParry, noteDamage, onParried, watchParries } from './parry';
 import { drawTurnCard, onEnd, onTurn, onUpkeep, TURN_FLAG } from './turn';
@@ -56,6 +58,7 @@ export function register(): void {
     onUpkeep(event).catch(report);
     onHeal(event).catch(report);
     onZone(event).catch(report);
+    onBroken(event).catch(report);
   });
   onCes('turn', (event) => {
     if (isActive()) onTurn(event).catch(report);
@@ -87,8 +90,20 @@ export function register(): void {
   onActor('updateActor', (_actor, changes, _options, user) => {
     if (isActive()) onParried(changes, user).catch(report);
   });
+  const onNew = Hooks.on.bind(Hooks) as unknown as (
+    hook: 'preCreateChatMessage',
+    callback: (message: Parameters<typeof keepSecret>[0]) => void,
+  ) => void;
+  onNew('preCreateChatMessage', (message) => {
+    if (!isActive()) return;
+    try {
+      keepSecret(message);
+    } catch (error) {
+      report(error);
+    }
+  });
   watchParries(isActive);
-  followActors([FLAG, TURN_FLAG, HIT_FLAG, HEAL_FLAG, ZONE_FLAG], isActive);
+  followActors([FLAG, TURN_FLAG, HIT_FLAG, HEAL_FLAG, ZONE_FLAG, BROKEN_FLAG], isActive);
 }
 
 interface Changes {
@@ -104,6 +119,8 @@ export function onRenderCard(message: ChatMessage, html: HTMLElement): void {
   drawTurnCard(message as unknown as CardMessage, html);
   drawHeal(message as unknown as CardMessage, html);
   drawZone(message as unknown as CardMessage, html);
+  drawBroken(message as unknown as CardMessage, html);
+  drawDecoys(message as unknown as Parameters<typeof drawDecoys>[0], html);
   drawParry(message as unknown as CardMessage, html);
   drawBinding(
     message as unknown as CardMessage,

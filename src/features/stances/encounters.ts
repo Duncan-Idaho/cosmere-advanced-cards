@@ -6,6 +6,7 @@
  * Le groupe n'enregistre que l'identifiant de son filtre ; les ennemis du rappel sont gardés sur le combattant, pour
  * que le filtre les retrouve après un rechargement.
  */
+import { redraw } from '../../cards';
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
 import { enteredStance, type UsedItem } from './entered';
@@ -221,18 +222,17 @@ export function addFlurryButton(message: FlurryMessage, html: HTMLElement): void
 /** Les rappels récents suivent l'état du combat : réservation faite, tour ou round suivant, posture quittée. */
 function watchFlurries(active: () => boolean): void {
   let pending = false;
-  const redraw = () => {
+  const redrawAll = () => {
     pending = false;
     const { messages } = game as unknown as { messages: { contents: FlurryMessage[] } };
-    const { chat } = ui as unknown as { chat?: { updateMessage(message: unknown): unknown } };
     for (const message of messages.contents.slice(-RECENT)) {
-      if (message.flags?.[MODULE_ID]?.flurry) void chat?.updateMessage(message);
+      if (message.flags?.[MODULE_ID]?.flurry) redraw(message);
     }
   };
   const schedule = () => {
     if (pending || !active() || !encountersApi()) return;
     pending = true;
-    setTimeout(redraw, 100);
+    setTimeout(redrawAll, 100);
   };
   const hooks = Hooks as unknown as { on(name: string, callback: () => void): void };
   for (const name of ['updateCombatant', 'updateCombat', 'deleteCombat', 'updateActor']) {

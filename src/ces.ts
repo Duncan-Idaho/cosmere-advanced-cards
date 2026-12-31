@@ -16,6 +16,7 @@ export type {
   EffectTemplate,
   Infusion,
   InfusionChange,
+  InfusionInto,
   InfusionRule,
   InfusionTarget,
   ResolvedRoll,

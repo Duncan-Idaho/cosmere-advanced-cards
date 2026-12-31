@@ -4,6 +4,7 @@
  */
 import { ces, type ResolvedRoll } from '../ces';
 import { MODULE_ID } from '../constants';
+import { standInOf } from './stand-in';
 import type { RollContext, RollingActor, RollSource } from './rolls';
 
 type Entry = ResolvedRoll['modifiers'][number];
@@ -134,11 +135,13 @@ export function resolvedSources(
 ): RollSource[] {
   const targets = isAttack ? userTargets() : [];
   const uuids = targets.map(({ document }) => document.uuid);
+  const token = standInOf(item);
   const { modifiers } = ces().rolls.resolve({
     actor: actor as never,
     skill,
     item: item as never,
     targets: uuids,
+    ...(token && { token }),
   });
   const found = mergePenalties(groups(modifiers.filter(wanted), targets));
   return found.filter((group) => !superfluous(group, found)).map((group) => toSource(group, actor));
