@@ -1,6 +1,6 @@
 # Release notes / Notes de version
 
-## À venir
+## 1.5.0
 
 ### English
 
