@@ -256,5 +256,22 @@
   "cosmere-advanced-cards.infusions.ask.empty": "Écris le nom de l’objet ou du lieu.",
   "cosmere-advanced-cards.infusions.warnings.noGm": "Un MJ doit être connecté pour cette infusion.",
   "cosmere-advanced-cards.infusions.warnings.failed": "Rien n’a été changé.",
-  "cosmere-advanced-cards.infusions.warnings.nowhere": "Rien à infuser ici : cible d’abord quelqu’un."
+  "cosmere-advanced-cards.infusions.warnings.nowhere": "Rien à infuser ici : cible d’abord quelqu’un.",
+  "cosmere-advanced-cards.infusions.turn.title": "Infusions de {name}",
+  "cosmere-advanced-cards.infusions.turn.one": "{surge} · {carrier}",
+  "cosmere-advanced-cards.infusions.turn.self": "sur soi",
+  "cosmere-advanced-cards.infusions.turn.points": "{points} d’investiture",
+  "cosmere-advanced-cards.infusions.turn.free": "maintenue gratuitement",
+  "cosmere-advanced-cards.infusions.turn.ending": "finit à la dépense",
+  "cosmere-advanced-cards.infusions.turn.none": "Plus rien à maintenir.",
+  "cosmere-advanced-cards.infusions.turn.hint": "Réinfuser : 1 action, avant la dépense (action libre pour les illusions).",
+  "cosmere-advanced-cards.infusions.turn.over": "{infusion} : finie",
+  "cosmere-advanced-cards.infusions.turn.kept": "{infusion} : maintenue",
+  "cosmere-advanced-cards.infusions.turn.left": "{infusion} : {points} d’investiture restants",
+  "cosmere-advanced-cards.infusions.turn.ended": "L’infusion de {name} sur {carrier} ({surge}) est finie.",
+  "cosmere-advanced-cards.infusions.button.stop": "Arrêter",
+  "cosmere-advanced-cards.infusions.button.reinfuse": "Réinfuser…",
+  "cosmere-advanced-cards.infusions.button.spend": "Dépenser",
+  "cosmere-advanced-cards.infusions.button.free": "Gratuite ce tour",
+  "cosmere-advanced-cards.infusions.warnings.noAction": "L’action Réinfuser manque à Cosmere Enhanced System."
 }

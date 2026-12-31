@@ -136,6 +136,7 @@ export function cesDouble() {
       refuse: vi.fn(async (): Promise<unknown> => ({ ok: true })),
       recover: vi.fn(async (): Promise<unknown> => ({ ok: true })),
       move: vi.fn(async (): Promise<unknown> => ({ ok: true })),
+      end: vi.fn(async (): Promise<unknown> => ({ ok: true })),
     },
     turns: { on: vi.fn(), current: vi.fn((): unknown => null) },
     positions: {

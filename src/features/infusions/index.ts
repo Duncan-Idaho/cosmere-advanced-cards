@@ -1,12 +1,13 @@
 /**
  * Infusions (#166) : la carte d'une action qui infuse permet de choisir ce qui l'est, de demander l'accord, de refuser,
- * puis de changer l'objet. Le socle tient les règles, les points et la pose.
+ * puis de changer l'objet ; puis les cartes au fil des tours (`turn.ts`). Le socle tient les règles, les points et la pose.
  */
 import { followActors, type CardMessage } from '../../cards';
 import { onCes } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
 import { acceptAlone, drawCard, FLAG, onInfusionChange, onPlace } from './card';
+import { drawTurnCard, onEnd, onTurn, onUpkeep, TURN_FLAG } from './turn';
 
 const SETTING = 'infusions';
 
@@ -29,10 +30,17 @@ export function register(): void {
     default: true,
   });
   onCes('rule', (event) => {
-    if (isActive()) onPlace(event).catch(report);
+    if (!isActive()) return;
+    onPlace(event).catch(report);
+    onUpkeep(event).catch(report);
+  });
+  onCes('turn', (event) => {
+    if (isActive()) onTurn(event).catch(report);
   });
   onCes('infusionChange', (change) => {
-    if (isActive()) onInfusionChange(change).catch(report);
+    if (!isActive()) return;
+    onInfusionChange(change).catch(report);
+    onEnd(change).catch(report);
   });
   const on = Hooks.on.bind(Hooks) as unknown as (
     hook: string,
@@ -44,7 +52,7 @@ export function register(): void {
   on('updateChatMessage', (message, { flags }) => {
     if (isActive() && flags?.[MODULE_ID]?.[FLAG]) acceptAlone(message).catch(report);
   });
-  followActors([FLAG], isActive);
+  followActors([FLAG, TURN_FLAG], isActive);
 }
 
 interface Changes {
@@ -57,4 +65,5 @@ export function isActive(): boolean {
 
 export function onRenderCard(message: ChatMessage, html: HTMLElement): void {
   drawCard(message as unknown as CardMessage, html);
+  drawTurnCard(message as unknown as CardMessage, html);
 }

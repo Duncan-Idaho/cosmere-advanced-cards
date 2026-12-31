@@ -256,5 +256,22 @@
   "cosmere-advanced-cards.infusions.ask.empty": "Write the name of the object or place.",
   "cosmere-advanced-cards.infusions.warnings.noGm": "A GM must be connected for this infusion.",
   "cosmere-advanced-cards.infusions.warnings.failed": "Nothing was changed.",
-  "cosmere-advanced-cards.infusions.warnings.nowhere": "Nothing can be infused here: target someone first."
+  "cosmere-advanced-cards.infusions.warnings.nowhere": "Nothing can be infused here: target someone first.",
+  "cosmere-advanced-cards.infusions.turn.title": "Infusions of {name}",
+  "cosmere-advanced-cards.infusions.turn.one": "{surge} · {carrier}",
+  "cosmere-advanced-cards.infusions.turn.self": "on self",
+  "cosmere-advanced-cards.infusions.turn.points": "{points} Investiture",
+  "cosmere-advanced-cards.infusions.turn.free": "upkept for free",
+  "cosmere-advanced-cards.infusions.turn.ending": "ends on spending",
+  "cosmere-advanced-cards.infusions.turn.none": "Nothing left to maintain.",
+  "cosmere-advanced-cards.infusions.turn.hint": "Reinfuse: 1 action, before spending (free action for illusions).",
+  "cosmere-advanced-cards.infusions.turn.over": "{infusion}: ended",
+  "cosmere-advanced-cards.infusions.turn.kept": "{infusion}: maintained",
+  "cosmere-advanced-cards.infusions.turn.left": "{infusion}: {points} Investiture left",
+  "cosmere-advanced-cards.infusions.turn.ended": "{name}’s infusion on {carrier} ({surge}) has ended.",
+  "cosmere-advanced-cards.infusions.button.stop": "Stop",
+  "cosmere-advanced-cards.infusions.button.reinfuse": "Reinfuse…",
+  "cosmere-advanced-cards.infusions.button.spend": "Spend",
+  "cosmere-advanced-cards.infusions.button.free": "Free this turn",
+  "cosmere-advanced-cards.infusions.warnings.noAction": "The Reinfuse action is missing from Cosmere Enhanced System."
 }
