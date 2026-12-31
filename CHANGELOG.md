@@ -1,5 +1,21 @@
 # Release notes / Notes de version
 
+## 1.6.0
+
+### English
+
+- **Infusions, turn by turn** (same setting): with Cosmere Enhanced System's infusion upkeep set to manual, a card at
+  the start of the author's turn lists what they maintain, with **Stop**, **Reinfuse…** and **Spend**. In manual and in
+  automatic, a summary says what was spent and what ended. An end outside spending is said in the chat, and an upkeep
+  that may be free offers **Spend** or **Free this turn**.
+
+### Français
+
+- **Infusions, au fil des tours** (même réglage) : quand la dépense des infusions de Cosmere Enhanced System est en
+  manuel, une carte au début du tour de l'auteur liste ce qu'il maintient, avec **Arrêter**, **Réinfuser…** et
+  **Dépenser**. En manuel comme en auto, un compte rendu dit ce qui a été dépensé et ce qui a fini. Une fin hors
+  dépense est dite dans la discussion, et un maintien peut-être gratuit propose **Dépenser** ou **Gratuite ce tour**.
+
 ## 1.5.0
 
 ### English

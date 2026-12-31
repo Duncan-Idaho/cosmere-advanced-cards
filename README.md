@@ -81,6 +81,11 @@ A personal module, shared publicly in case it helps someone else. It is written 
   - Once placed, the card says so, with an undo as long as no point is spent (not for an infusion on oneself, which has no
     points), and the GM can change the object.
   - An adversary's infusion on a player character is shown to the players without its author or points.
+  - **Turn by turn** (Cosmere Enhanced System, rule *infusion.upkeep*): set to manual, a card at the start of the
+    author's turn, for its owner and the GM, lists what they maintain, with **Stop** (on oneself), **Reinfuse…** (the
+    Reinfuse action and its window) and **Spend**. A summary says what was spent and what ended, set to automatic too.
+    An end outside spending is said in the chat. An upkeep that may be free (a spren bond) offers **Spend** or **Free
+    this turn**. An adversary's cards are for the GM only. Outside an encounter, nothing is spent.
 - **Regain consciousness reminder** (on by default): when an Unconscious player character ends their turn, a card for its
   owner and the GM has a button that uses the *Regain Consciousness* action. One click removes the condition, whether
   the rules of Cosmere Enhanced System are manual or automatic.

@@ -44,3 +44,17 @@ export const takeTurn = (gm: Page, name: string) =>
   }, name);
 
 export const nextRound = (gm: Page) => gm.evaluate(() => game.combat.nextRound() as Promise<void>);
+
+/**
+ * La remise à zéro supprimerait les objets infusés, et le socle n'annonce ces fins-là qu'après coup : leurs cartes
+ * tomberaient dans l'essai suivant. Elles finissent donc ici.
+ */
+export const endInfusions = async (gm: Page, ...others: Page[]) => {
+  await gm.evaluate(async (id) => {
+    const { infusions } = game.modules.get(id).api;
+    for (const actor of game.actors) {
+      for (const { id: one } of infusions.by(actor)) await infusions.end(one);
+    }
+  }, SYSTEM);
+  await settled(gm, ...others);
+};
