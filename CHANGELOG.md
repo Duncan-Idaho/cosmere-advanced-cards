@@ -1,5 +1,18 @@
 # Release notes / Notes de version
 
+## 1.7.1
+
+### English
+
+- **Fixed, Binding Strike and Binding Shot**: in 1.7.0, filling in **What is stuck** placed the infusion on an object, so
+  the target was not Immobilized. The infusion now always goes on the target, and the text only shows on the card.
+
+### Français
+
+- **Corrigé, Binding Strike et Binding Shot** : en 1.7.0, remplir **Ce qui est collé** posait l'infusion sur un objet, et
+  la cible n'était donc pas Immobilized. L'infusion va maintenant toujours sur la cible, et le texte ne paraît que sur la
+  carte.
+
 ## 1.7.0
 
 ### English
