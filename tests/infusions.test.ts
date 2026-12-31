@@ -381,6 +381,17 @@ describe('infusion posée', () => {
     expect(render().textContent).toContain('infused');
   });
 
+  it('la carte de l’accord le dit aussi, sans répéter les boutons', async () => {
+    await onPlace(event('due', { into: 'Actor.guard', test: true }));
+    dialog.mockResolvedValue(boot);
+    await click(render(), 'infuse');
+    asGM();
+    await placed();
+    expect(buttons(render(0))).toEqual(['undo', 'move']);
+    expect(render(1).textContent).toContain('infused');
+    expect(buttons(render(1))).toEqual([]);
+  });
+
   it('auteur sans place pour les points : pas d’annulation', async () => {
     await placed();
     hero.system.resources.inv.value = 3;

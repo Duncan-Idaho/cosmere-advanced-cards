@@ -404,6 +404,8 @@ function drawDone(card: InfusionCard, author: InfusedActor): Drawing {
     points: String(points),
   });
   if (!infusion) return { lines: [line, text('ended')], buttons: [] };
+  // La suite se fait sur la carte de l'action.
+  if (card.confirm) return { lines: [line], buttons: [] };
   const buttons: Shape[] = [];
   // Sur soi, l'infusion n'a pas de points : ni à rendre, ni à déplacer.
   if (points !== null && author.isOwner) {
