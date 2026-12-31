@@ -303,3 +303,58 @@ test('illusion simple sans image : la carte le dit, et rend l’investiture', as
   await expect(zone(player.page, again).locator('img')).toHaveAttribute('src', /object-crate/);
   await expect(zone(player.page, again)).not.toContainText('Not on the map');
 });
+
+test(
+  'vrai objet animé du livre : placé, il attaque par la Tension de l’auteur',
+  { tag: '@handbook' },
+  async ({ gm, player }) => {
+    await prepare(gm.page, player.page, WORLD.character);
+    // Le talent, reconnu par ce que le socle dit de son action ; rien de son contenu n'est ici.
+    const uuid = await gm.page.evaluate(
+      async ({ id, name }) => {
+        const { catalog } = game.modules.get(id).api;
+        const actor = game.actors.getName(name);
+        const isAnimation = (item: any) => {
+          const infuses = item.type === 'action' && catalog.find(item)?.infuses;
+          return !!infuses && infuses.surge === 'tsn' && !!infuses.token?.solid;
+        };
+        const inside = (item: any): any[] => [
+          item,
+          ...[...(item.items ?? [])].flatMap((one: any) => inside(one)),
+        ];
+        for (const pack of game.packs) {
+          const { packageName, type } = pack.metadata;
+          if (packageName !== 'cosmere-rpg-stormlight-handbook' || type !== 'Item') continue;
+          for (const item of await pack.getDocuments()) {
+            if (!inside(item).some(isAnimation)) continue;
+            const [own] = await actor.createEmbeddedDocuments('Item', [item.toObject()]);
+            await actor.update({ 'system.skills.tsn.rank': 2 });
+            return inside(own).find(isAnimation).uuid as string;
+          }
+        }
+        throw new Error('objet animé absent du Handbook');
+      },
+      { id: SYSTEM, name: WORLD.character },
+    );
+    await settled(gm.page, player.page);
+    await openChat(player.page);
+    await player.page.evaluate(
+      ({ name, uuid }) =>
+        void game.actors.getName(name).useItem((globalThis as any).fromUuidSync(uuid)),
+      { name: WORLD.character, uuid },
+    );
+    await player.page.locator('.item-consume [data-action="continue"]').click();
+    await compose(player.page, { name: 'Corde' });
+    await place(player.page, 1050, 650);
+    await expect.poll(async () => (await made(gm.page))[0]?.[0]).toBe('Corde');
+    expect(await figureHealth(gm.page)).toBe(10);
+    await player.page.locator('#chat .chat-log .cac-infusion-attack').last().click();
+    const roll = player.page.locator('dialog.roll-configuration, .application.roll-configuration');
+    await roll.locator('[data-action="submit"]').first().click();
+    const formula = () =>
+      gm.page.evaluate(
+        () => game.messages.contents.at(-1).damageRolls?.[0]?.formula as string | undefined,
+      );
+    await expect.poll(formula).toContain('2d6');
+  },
+);
