@@ -443,6 +443,217 @@ describe('état posé par un pouvoir', () => {
   });
 });
 
+describe('ce qu’une action a posé (#190)', () => {
+  const GRAPPLE = 'Item.grapple';
+  const effects = new Map<string, { origin?: string; system?: object }>();
+  const asked = (targets: string[]) => ({ item: GRAPPLE, targets, only: 'offered' });
+  const UUID = (target: string) => `${target}.ActiveEffect.cond`;
+  const change = (actor: string, more: object = {}) => ({
+    actor,
+    status: 'prone',
+    change: 'applied',
+    before: null,
+    after: { effect: UUID(actor), label: 'Prone', level: 1 },
+    undo: null,
+    ...more,
+  });
+  const place = async (targets: string[], changes: object[] = targets.map((t) => change(t))) => {
+    for (const target of targets) effects.set(target, { origin: GRAPPLE });
+    await ruleCards.onRule(event('action.use', { data: asked(targets), changes }), true);
+  };
+  const undoButtons = (html: HTMLElement) => [
+    ...html.querySelectorAll<HTMLButtonElement>('button.cac-rule-undo'),
+  ];
+  const press = async (button: HTMLButtonElement) => {
+    button.click();
+    await new Promise((resolve) => setTimeout(resolve));
+  };
+
+  beforeEach(() => {
+    effects.clear();
+    documents.set(GRAPPLE, { uuid: GRAPPLE, name: 'Grapple', system: { id: 'grapple' } });
+    for (const [uuid, name] of [
+      ['Actor.t0', 'Axe'],
+      ['Actor.t1', 'Brute'],
+    ] as const) {
+      documents.set(uuid, {
+        uuid,
+        name,
+        isOwner: false,
+        effects: { get: (id: string) => (id === 'cond' ? effects.get(uuid) : undefined) },
+      });
+    }
+    ces.api.catalog.find.mockReturnValue({
+      from: 'text',
+      applies: [{ status: 'prone', target: 'targets', on: 'hit' }],
+    });
+    vi.stubGlobal('ui', { notifications: { warn }, chat: { updateMessage: vi.fn() } });
+  });
+
+  it('effet qui dépend du jet : le MJ l’applique, le joueur lit que c’est à lui', async () => {
+    await ruleCards.onRule(due('action.use', asked(['Actor.t0'])), true);
+    expect(render().querySelector('button.cac-rule-run')).not.toBeNull();
+    user.isGM = false;
+    expect(render().querySelector('button')).toBeNull();
+    expect(render().textContent).toContain(en['cosmere-advanced-cards.ruleCards.gmApplies']);
+  });
+
+  it('le joueur garde le bouton pour ses personnages, et pour un effet sans jet', async () => {
+    user.isGM = false;
+    await ruleCards.onRule(due('action.use', asked([hero.uuid])), true);
+    expect(render().querySelector('button.cac-rule-run')).not.toBeNull();
+    ces.api.catalog.find.mockReturnValue({
+      from: 'text',
+      applies: [{ status: 'prone', target: 'targets', on: 'use' }],
+    });
+    await ruleCards.onRule(due('action.use', asked(['Actor.t0'])), true);
+    expect(render().querySelector('button.cac-rule-run')).not.toBeNull();
+  });
+
+  it('la carte dit l’état et la cible ; « Annuler » retire cet effet, puis se grise', async () => {
+    await ruleCards.onRule(due('action.use', asked(['Actor.t0'])), true);
+    await place(['Actor.t0']);
+    expect(messages).toHaveLength(1);
+    const card = render();
+    expect(card.textContent).toContain('Prone placed on Axe.');
+    expect(card.textContent).not.toContain('label action.use');
+    const [button] = undoButtons(card);
+    await press(button!);
+    expect(ces.api.states.remove).toHaveBeenCalledExactlyOnceWith(
+      'Actor.t0',
+      UUID('Actor.t0'),
+      undefined,
+    );
+    effects.clear();
+    expect(render().textContent).toContain('Prone placed on Axe (removed).');
+    expect(undoButtons(render())[0]!.disabled).toBe(true);
+    hero.isOwner = false;
+    expect(undoButtons(render())).toEqual([]);
+  });
+
+  it('plusieurs cibles : un bouton par cible', async () => {
+    await ruleCards.onRule(due('action.use', asked(['Actor.t0', 'Actor.t1'])), true);
+    await place(['Actor.t0', 'Actor.t1']);
+    const buttons = undoButtons(render());
+    expect(buttons.map((one) => one.textContent!.trim())).toEqual(['Undo: Axe', 'Undo: Brute']);
+    await press(buttons[1]!);
+    expect(ces.api.states.remove).toHaveBeenCalledExactlyOnceWith(
+      'Actor.t1',
+      UUID('Actor.t1'),
+      undefined,
+    );
+  });
+
+  it('un état que la cible avait déjà ne s’annule pas', async () => {
+    await ruleCards.onRule(due('action.use', asked(['Actor.t0'])), true);
+    const instance = { effect: UUID('Actor.t0'), label: 'Prone', level: 1 };
+    await place(['Actor.t0'], [change('Actor.t0', { before: instance })]);
+    expect(render().textContent).toContain('label action.use');
+    expect(undoButtons(render())).toEqual([]);
+  });
+
+  it('l’état reposé autrement, ou par une carte plus récente, n’est plus à cette carte', async () => {
+    for (let index = 0; index < 2; index++) {
+      await ruleCards.onRule(due('action.use', asked(['Actor.t0'])), true);
+      await place(['Actor.t0']);
+    }
+    expect(undoButtons(render(0))[0]!.disabled).toBe(true);
+    expect(undoButtons(render(1))[0]!.disabled).toBe(false);
+    effects.set('Actor.t0', {});
+    expect(undoButtons(render(1))[0]!.disabled).toBe(true);
+  });
+
+  it('un état refait par la même action : annuler le retire sans remettre l’ancien', async () => {
+    await ruleCards.onRule(due('action.use', asked(['Actor.t0'])), true);
+    const before = { effect: UUID('Actor.t0'), label: 'Prone', level: 1 };
+    const undo = { type: 'restoreState', actor: 'Actor.t0', effect: { _id: 'cond', name: 'P' } };
+    await place(
+      ['Actor.t0'],
+      [change('Actor.t0', { change: 'removed', before, after: null, undo }), change('Actor.t0')],
+    );
+    await press(undoButtons(render())[0]!);
+    expect(ces.api.states.remove).toHaveBeenCalledOnce();
+    expect(ces.api.states.restore).not.toHaveBeenCalled();
+  });
+
+  it('un état retiré par l’action est remis', async () => {
+    await ruleCards.onRule(due('action.use', asked(['Actor.t0'])), true);
+    const before = { effect: UUID('Actor.t0'), label: 'Prone', level: 1 };
+    const undo = {
+      type: 'restoreState',
+      actor: 'Actor.t0',
+      effect: { _id: 'cond', name: 'P', statuses: ['prone'] },
+    };
+    const changes = [change('Actor.t0', { change: 'removed', before, after: null, undo })];
+    await ruleCards.onRule(event('action.use', { data: asked(['Actor.t0']), changes }), true);
+    expect(render().textContent).toContain('Prone removed from Axe.');
+    await press(undoButtons(render())[0]!);
+    expect(ces.api.states.restore).toHaveBeenCalledExactlyOnceWith(undo);
+  });
+
+  it('niveaux d’Exhausted ajoutés : seuls ceux-là se retirent', async () => {
+    await ruleCards.onRule(due('action.use', asked(['Actor.t0'])), true);
+    const level = (level: number) => ({ effect: UUID('Actor.t0'), label: 'Exhausted', level });
+    await place(
+      ['Actor.t0'],
+      [
+        change('Actor.t0', {
+          status: 'exhausted',
+          change: 'level',
+          before: level(2),
+          after: level(3),
+        }),
+      ],
+    );
+    effects.set('Actor.t0', { system: { stacks: 3 } });
+    await press(undoButtons(render())[0]!);
+    expect(ces.api.states.remove).toHaveBeenCalledExactlyOnceWith('Actor.t0', UUID('Actor.t0'), {
+      levels: 1,
+    });
+  });
+
+  it('annulation refusée faute de MJ : le bouton resservira', async () => {
+    await ruleCards.onRule(due('action.use', asked(['Actor.t0'])), true);
+    await place(['Actor.t0']);
+    ces.api.states.remove.mockResolvedValueOnce({ ok: false, refused: 'noGM' });
+    const [button] = undoButtons(render());
+    await press(button!);
+    expect(button!.disabled).toBe(false);
+  });
+
+  it('carte d’un autre, qu’on ne peut pas changer : une nouvelle dit ce qui a été posé', async () => {
+    await ruleCards.onRule(due('action.use', asked(['Actor.t0'])), true);
+    modifiable = false;
+    await place(['Actor.t0']);
+    expect(messages).toHaveLength(2);
+    expect(messages[1]!.whisper).toEqual(['gm', 'me']);
+    expect(render(1).textContent).toContain('Prone placed on Axe.');
+  });
+
+  it('en attente des dégâts : la carte le dit, puis nomme chaque cible servie, même de suite', async () => {
+    settings.set('statesOnDamage', true);
+    documents.set(GRAPPLE, {
+      uuid: GRAPPLE,
+      name: 'Cheap Shot',
+      system: { id: 'cheap', damage: { formula: '1d4' } },
+    });
+    const waiting = en['cosmere-advanced-cards.ruleCards.onDamage'];
+    await ruleCards.onRule(due('action.use', asked(['Actor.t0', 'Actor.t1'])), true);
+    expect(render().textContent).toContain(waiting);
+    await place(['Actor.t0']);
+    expect(render().textContent).toContain(waiting);
+    await Promise.all([place(['Actor.t0']), place(['Actor.t1'])]);
+    const card = render();
+    expect(messages).toHaveLength(1);
+    expect(card.textContent).not.toContain(waiting);
+    expect([...card.querySelectorAll('.cac-rule-placed')].map((one) => one.textContent)).toEqual([
+      'Prone placed on Axe.',
+      'Prone placed on Brute.',
+    ]);
+    expect(undoButtons(card)).toHaveLength(2);
+  });
+});
+
 describe('Afflicted sans montant sur l’objet', () => {
   // Le socle rend une valeur vide pour un effet sans montant, et propose alors l'état au lieu de le poser (1.6.0).
   const rule = {
