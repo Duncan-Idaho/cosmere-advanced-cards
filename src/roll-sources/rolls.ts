@@ -62,6 +62,8 @@ export interface RollSource {
   complication?: number | undefined;
   /** *Determined* : l'acteur (uuid) à qui la carte offre une opportunité. */
   determined?: string | undefined;
+  /** Un avantage gardé par un acteur (uuid), que ce jet dépense. */
+  held?: { actor: string; id: string } | undefined;
   /** Les cibles en cause, que le message reçoit par `{targets}`. */
   targets?: string | undefined;
   /** La carte dit le premier d20 lancé : le désavantage ne vaut que pour une partie des cibles. */
@@ -133,7 +135,7 @@ const finite = (value: unknown): value is number => Number.isFinite(value);
 
 /** La forme attendue d'une source : celles d'un autre module ne sont pas sûres. */
 function toState(source: CollectedSource): SourceState {
-  const { from, name, mode, opportunity, message, penalty, determined } = source;
+  const { from, name, mode, opportunity, message, penalty, determined, held } = source;
   const { bonus, complication, targets, firstDie } = source;
   if (typeof name !== 'string' || !name) throw new TypeError('source de jet sans nom');
   return {
@@ -148,6 +150,7 @@ function toState(source: CollectedSource): SourceState {
     bonus: finite(bonus) && bonus > 0 ? { value: bonus } : undefined,
     complication: finite(complication) ? { value: complication } : undefined,
     determined,
+    held,
     targets: typeof targets === 'string' ? targets : undefined,
     firstDie: firstDie === true || undefined,
   };
