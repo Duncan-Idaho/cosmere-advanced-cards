@@ -1,6 +1,6 @@
 # Release notes / Notes de version
 
-## 1.11.0
+## 1.12.0
 
 ### English
 
@@ -18,6 +18,34 @@
 - **Gain Advantage** : sur la carte du test, le MJ a un bouton par cible qui accorde l'avantage, ou le retire. Le prochain
   test du personnage contre cette cible avec une autre compétence le reçoit, et la carte le dit. Le module ne compare pas
   le test à la défense : le MJ décide. Un avantage non utilisé disparaît à la fin de la rencontre.
+
+## 1.11.0
+
+### English
+
+All of this is part of *Rule cards*, on the card of an action that places a condition.
+
+- **The card says what was done**: once applied, one line per condition, with the target's name ("Restrained placed on
+  Axe").
+- **Undo**, one button per target, for the GM and the player who acted, at any time: it corrects a mistake or lets go of a
+  hold (*Grapple*). It also puts back a condition the action removed, when it can be.
+- **Only the GM applies an effect that depends on the roll**, when the action deals no damage and the target is not the
+  player's: the GM alone sees whether it hit. The player reads so on the card.
+- **Waiting for damage** (*Cheap Shot*): the card says that the condition is placed when damage is applied from the attack
+  card.
+
+### Français
+
+Tout ceci fait partie des *Cartes des règles*, sur la carte d'une action qui pose un état.
+
+- **La carte dit ce qui a été fait** : une fois l'effet appliqué, une ligne par état, avec le nom de la cible
+  (« Restrained posé sur Axe »).
+- **Annuler**, un bouton par cible, pour le MJ et le joueur qui a agi, sans limite de temps : il corrige une erreur ou
+  lâche une prise (*Grapple*). Il remet aussi un état que l'action a retiré, quand c'est possible.
+- **Le MJ seul applique un effet qui dépend du jet**, quand l'action n'inflige pas de dégâts et que la cible n'est pas au
+  joueur : lui seul voit si le jet a touché. Le joueur le lit sur la carte.
+- **En attente des dégâts** (*Cheap Shot*) : la carte dit que l'état est posé quand les dégâts sont infligés depuis la
+  carte d'attaque.
 
 ## 1.10.0
 

@@ -248,7 +248,43 @@ test('état posé par un pouvoir sans jet : bouton en manuel, rien à cliquer en
   expect(await statuses(gm.page, WORLD.adversary)).toEqual([]);
   await card.line.locator('button.cac-rule-run').click();
   await expect.poll(() => statuses(gm.page, WORLD.adversary)).toEqual(['prone']);
+  await expect(card.line.locator('button.cac-rule-run')).toHaveCount(0);
+  await expect(card.line.locator('.cac-rule-placed')).toContainText(WORLD.adversary);
+});
+
+test('état qui dépend du jet, sans dégâts : le MJ l’applique, le joueur lâche la prise depuis la carte', async ({
+  gm,
+  player,
+}) => {
+  await giveAction(gm.page, {
+    name: 'Prise d’essai',
+    type: 'action',
+    system: {
+      id: 'cac-test-grab',
+      description: { value: '<p>The target becomes <strong>Restrained</strong>.</p>' },
+      activation: { type: 'skill_test' },
+      skillTest: { skill: 'ath', attribute: 'default' },
+    },
+  });
+  await target(player.page, WORLD.adversary);
+  await useFromSheet(player.page, 'Prise d’essai', { extraMessages: 1 });
+  const card = await cardOf(player.page, 'action.use');
+  await expect(card.line.locator('.cac-rule-hint')).toBeVisible();
   await expect(card.line.locator('button')).toHaveCount(0);
+
+  const { line } = await cardOf(gm.page, 'action.use');
+  await line.locator('button.cac-rule-run').click();
+  await expect.poll(() => statuses(gm.page, WORLD.adversary)).toEqual(['restrained']);
+  await expect(card.line.locator('.cac-rule-placed')).toContainText('Restrained');
+  await expect(card.line.locator('.cac-rule-placed')).toContainText(WORLD.adversary);
+
+  // Le joueur n'a pas de droits sur la cible : le socle passe par le MJ.
+  const undo = card.line.locator('button.cac-rule-undo');
+  await undo.click();
+  await expect.poll(() => statuses(gm.page, WORLD.adversary)).toEqual([]);
+  await expect(undo).toBeDisabled();
+  await expect(card.line.locator('.cac-rule-placed')).toContainText(/removed|retiré/);
+  await expect(line.locator('button.cac-rule-undo')).toBeDisabled();
 });
 
 for (const mode of ['manual', 'auto'] as const) {
@@ -325,7 +361,7 @@ test('sans MJ, en manuel : le bouton pose Braced et la carte se met à jour ; un
     const card = await cardOf(player.page, 'action.use');
     await card.line.locator('button.cac-rule-run').click();
     await expect.poll(() => statuses(player.page)).toEqual(['braced']);
-    await expect(card.line.locator('button')).toHaveCount(0);
+    await expect(card.line.locator('button.cac-rule-run')).toHaveCount(0);
     expect(await count(player.page, 'action.use')).toBe(1);
 
     await injure(player.page);
@@ -466,12 +502,17 @@ test('à la touche ou à l’effleurement : le cœur sur un effleurement pose l�
   const attack = await grazingAttack(gm.page, player.page);
   const card = await cardOf(player.page, 'action.use');
   await expect(card.line).toContainText(/hit or graze|touché ou effleuré/);
+  await expect(card.line.locator('.cac-rule-hint')).toBeVisible();
   await rulesSettled(gm.page, player.page);
   expect(await statuses(gm.page, WORLD.adversary)).toEqual([]);
   await applyDamage(gm.page, attack, { graze: true });
   await expect.poll(() => statuses(gm.page, WORLD.adversary)).toContain('prone');
   await expect(card.line.locator('.cac-struck-graze')).toContainText(WORLD.adversary);
-  await expect(card.line.locator('button')).toHaveCount(0);
+  await expect(card.line.locator('.cac-rule-placed')).toContainText(WORLD.adversary);
+  await expect(card.line.locator('.cac-rule-hint')).toHaveCount(0);
+  await expect(card.line.locator('button.cac-rule-run')).toHaveCount(0);
+  await card.line.locator('button.cac-rule-undo').click();
+  await expect.poll(() => statuses(gm.page, WORLD.adversary)).toEqual([]);
 });
 
 test('états à l’application des dégâts coupé : le bouton de la carte pose l’état', async ({
