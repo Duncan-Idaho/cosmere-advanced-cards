@@ -24,6 +24,8 @@ export interface SourceState {
   firstDie?: boolean | undefined;
   /** *Determined* au moment du jet : l'acteur (uuid) à qui la carte offre une opportunité. */
   determined?: string | undefined;
+  /** Un avantage gardé par un acteur (uuid), que ce jet dépense. */
+  held?: { actor: string; id: string } | undefined;
 }
 
 export interface RollState extends Combination {

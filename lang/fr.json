@@ -344,5 +344,16 @@
   "cosmere-advanced-cards.infusions.attack.title": "{name} : attaque",
   "cosmere-advanced-cards.infusions.attack.weapon": "Quels dégâts fait son arme ?",
   "cosmere-advanced-cards.infusions.attack.keen": "Tranchants",
-  "cosmere-advanced-cards.infusions.attack.impact": "Impact"
+  "cosmere-advanced-cards.infusions.attack.impact": "Impact",
+  "cosmere-advanced-cards.settings.skillActions.name": "Use a Skill et Gain Advantage",
+  "cosmere-advanced-cards.settings.skillActions.hint": "Utiliser une de ces actions ouvre la liste des compétences du personnage, puis la fenêtre de jet. Sur le test de Gain Advantage, le MJ a un bouton qui accorde l'avantage : il est posé au prochain test contre cette cible avec une autre compétence.",
+  "cosmere-advanced-cards.skillActions.ask": "Quelle compétence ?",
+  "cosmere-advanced-cards.skillActions.choose": "Choisir une compétence…",
+  "cosmere-advanced-cards.skillActions.rolled": "Compétence jouée : {skill}",
+  "cosmere-advanced-cards.skillActions.grant": "Avantage obtenu contre {name}",
+  "cosmere-advanced-cards.skillActions.withdraw": "Retirer l'avantage contre {name}",
+  "cosmere-advanced-cards.skillActions.over": "Avantage contre {name} : terminé",
+  "cosmere-advanced-cards.skillActions.tooltip": "Si le test est réussi : avantage au prochain test contre cette cible, avec une autre compétence que {skill}.",
+  "cosmere-advanced-cards.skillActions.held": "Avantage contre {name} au prochain test avec une autre compétence.",
+  "cosmere-advanced-cards.skillActions.source": "Gain Advantage contre {name}"
 }
