@@ -16,7 +16,6 @@ import {
 import {
   ces,
   CES_ID,
-  saidBySocle,
   type Infusion,
   type InfusionChange,
   type RuleEvent,
@@ -162,7 +161,8 @@ const ended = new Map<string, Infusion>();
 
 /** Ce qui a été dépensé et ce qui a fini. */
 async function report(actor: InfusedActor, request: RuleRequest, label: string): Promise<void> {
-  if (!request.data.death && saidBySocle(request)) {
+  // La carte « Décider plus tard » du socle montre déjà ce résultat.
+  if (request.data.reported) {
     for (const id of idsOf(request)) ended.delete(id);
     return;
   }

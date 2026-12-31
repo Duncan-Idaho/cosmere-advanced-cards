@@ -106,30 +106,46 @@ test('auto : la fenêtre du socle, puis notre compte rendu', async ({ gm, player
   await expect(cards(player.page)).toContainText('la porte');
 });
 
-test('auto, « Décider plus tard » : la carte du socle seule dit le résultat', async ({
-  gm,
-  player,
-}) => {
-  test.skip(
-    !(await gm.page.evaluate(
-      (id) => foundry.utils.isNewerVersion(game.modules.get(id).version, '1.12.99'),
-      SYSTEM,
-    )),
-    '« Décider plus tard » : socle 1.13.0 au moins',
-  );
-  await prepare(gm.page, player.page, 'auto');
-  const dialog = player.page.locator('.ces-reinfuse');
+/** La fenêtre du début du tour remise : le socle laisse sa carte. */
+async function decideLater(gm: Page, player: Page): Promise<void> {
+  await prepare(gm, player, 'auto');
+  const dialog = player.locator('.ces-reinfuse');
   await dialog.locator('button[data-action="later"]').click();
   await expect(dialog).toHaveCount(0);
-  await reload(gm.page);
-  await takeTurn(gm.page, WORLD.adversary);
-  await rulesSettled(gm.page, player.page);
+}
+
+/** La dépense faite, la carte du socle en montre le résultat, et la nôtre ne le répète pas. */
+async function saidOnce(gm: Page, player: Page): Promise<void> {
+  await rulesSettled(gm, player);
   await expect
-    .poll(() => points(gm.page))
+    .poll(() => points(gm))
     .toEqual([
       ['adh', 2],
       ['grv', null],
     ]);
-  await settled(gm.page, player.page);
-  await expect(cards(player.page)).toHaveCount(0);
+  await expect(player.locator('#chat .ces-later button.ces-later-open')).toBeDisabled();
+  await settled(gm, player);
+  await expect(cards(player)).toHaveCount(0);
+}
+
+test('auto, « Décider plus tard » puis la fin du tour : la carte du socle seule', async ({
+  gm,
+  player,
+}) => {
+  await decideLater(gm.page, player.page);
+  await reload(gm.page);
+  await takeTurn(gm.page, WORLD.adversary);
+  await saidOnce(gm.page, player.page);
+});
+
+test('auto, « Décider plus tard » puis depuis sa carte : la carte du socle seule', async ({
+  gm,
+  player,
+}) => {
+  await decideLater(gm.page, player.page);
+  await player.page.locator('#chat .ces-later button.ces-later-open').click();
+  const dialog = player.page.locator('.ces-reinfuse');
+  await dialog.locator('button[data-action="ok"]').click();
+  await expect(dialog).toHaveCount(0);
+  await saidOnce(gm.page, player.page);
 });
