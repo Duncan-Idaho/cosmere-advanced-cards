@@ -105,6 +105,8 @@ function recipientsOf(event: RuleEvent, actor: CardActor): Audience {
     return { whisper: ownerIds(actor) };
   const forOwners =
     (phase === 'due' && !isReminder(event)) ||
+    // Une action jouée depuis la carte d'un autre : la suite va à qui voyait celle-ci.
+    (rule === 'action.use' && !isBrace(request)) ||
     ['exhausted.longRest', 'health.recover', 'injury.state'].includes(rule);
   return { whisper: forOwners ? ownerIds(actor) : [] };
 }
@@ -160,8 +162,11 @@ function injuryLines({ request, changes }: RuleEvent): string[] {
   return [[...states, ...duration].join(', ')].filter(Boolean);
 }
 
-/** Le texte de la carte : la phrase du socle, puis ce que ce module y ajoute. */
-export function linesOf(event: RuleEvent, actor: CardActor): string[] {
+/**
+ * Le texte de la carte : la phrase du socle, puis ce que ce module y ajoute. `told` : la carte dira ce qui a été posé et
+ * retiré (`posed.ts`), au lieu de la phrase du socle.
+ */
+export function linesOf(event: RuleEvent, actor: CardActor, told = false): string[] {
   const { rule, phase, request, label } = event;
   if (rule === 'action.use') {
     const brace = isBrace(request)
@@ -171,7 +176,11 @@ export function linesOf(event: RuleEvent, actor: CardActor): string[] {
           }),
         ]
       : [];
-    if (phase === 'done') return brace.length ? brace : [label];
+    if (phase === 'done') {
+      if (brace.length) return brace;
+      const item = told && itemOf(request);
+      return [item ? text('action', { item: item.name }) : label];
+    }
     return [label, ...useLines(request), ...brace];
   }
   if (rule === 'injury.state' && phase === 'done') return [label, ...injuryLines(event)];

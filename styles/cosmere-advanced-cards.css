@@ -159,6 +159,10 @@ button.cac-determined {
   margin: 0;
 }
 
+.cac-rule-card .cac-rule-hint {
+  font-style: italic;
+}
+
 /* Infusion : ce qu'elle attend ou a fait, puis ses boutons, l'un sous l'autre. */
 .cac-binding,
 .cac-infusion,
