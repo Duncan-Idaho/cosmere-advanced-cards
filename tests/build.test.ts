@@ -93,6 +93,7 @@ describe('module construit', () => {
       ['cosmere-advanced-cards', 'ruleCards', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'statesOnDamage', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'infusions', expect.objectContaining({ type: Boolean })],
+      ['cosmere-advanced-cards', 'bindingReinfuse', expect.objectContaining({ default: true })],
       ['cosmere-advanced-cards', 'regainConsciousness', expect.objectContaining({ default: true })],
     ]);
     expect(ChatMessageStub.prototype.renderHTML).toBe(original);

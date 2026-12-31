@@ -6,14 +6,18 @@ import { followActors, type CardMessage } from '../../cards';
 import { onCes } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
+import { onHit } from '../rule-cards/strikes';
+import { drawBinding, HIT_FLAG, noteHit } from './binding';
 import { acceptAlone, drawCard, FLAG, onInfusionChange, onPlace } from './card';
 import { drawTurnCard, onEnd, onTurn, onUpkeep, TURN_FLAG } from './turn';
 
 const SETTING = 'infusions';
+const REINFUSE_ON_HIT = 'bindingReinfuse';
 
 declare module '@league-of-foundry-developers/foundry-vtt-types/configuration' {
   interface SettingConfig {
     'cosmere-advanced-cards.infusions': boolean;
+    'cosmere-advanced-cards.bindingReinfuse': boolean;
   }
 }
 
@@ -28,6 +32,18 @@ export function register(): void {
     config: true,
     type: Boolean,
     default: true,
+  });
+  const reinfuse = `${MODULE_ID}.settings.${REINFUSE_ON_HIT}`;
+  game.settings!.register(MODULE_ID, REINFUSE_ON_HIT, {
+    name: `${reinfuse}.name`,
+    hint: `${reinfuse}.hint`,
+    scope: 'world',
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+  onHit(async (message, target) => {
+    if (isActive()) await noteHit(message, target);
   });
   onCes('rule', (event) => {
     if (!isActive()) return;
@@ -52,7 +68,7 @@ export function register(): void {
   on('updateChatMessage', (message, { flags }) => {
     if (isActive() && flags?.[MODULE_ID]?.[FLAG]) acceptAlone(message).catch(report);
   });
-  followActors([FLAG, TURN_FLAG], isActive);
+  followActors([FLAG, TURN_FLAG, HIT_FLAG], isActive);
 }
 
 interface Changes {
@@ -66,4 +82,9 @@ export function isActive(): boolean {
 export function onRenderCard(message: ChatMessage, html: HTMLElement): void {
   drawCard(message as unknown as CardMessage, html);
   drawTurnCard(message as unknown as CardMessage, html);
+  drawBinding(
+    message as unknown as CardMessage,
+    html,
+    game.settings!.get(MODULE_ID, REINFUSE_ON_HIT),
+  );
 }

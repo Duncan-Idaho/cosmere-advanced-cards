@@ -83,8 +83,13 @@ export function note(item: string, key: keyof Struck, uuids: string[]): Promise<
   return next;
 }
 
+/** Qui veut savoir qu'une cible a reçu les dégâts complets d'une carte : chez qui les a infligés (#176). */
+type HitListener = (message: Attack, target: string) => Promise<unknown>;
+const listeners = new Set<HitListener>();
+export const onHit = (listener: HitListener) => void listeners.add(listener);
+
 /** Le dernier clic sur un bouton de dégâts d'une carte : les dégâts qui suivent, du même objet, sont les siens. */
-let click: { item: string; strike: Strike } | null = null;
+let click: { item: string; strike: Strike; message: Attack } | null = null;
 
 function onInteract(message: Attack, event: { currentTarget?: unknown }): void {
   const button = event.currentTarget as { dataset?: Record<string, string> } | undefined;
@@ -92,7 +97,7 @@ function onInteract(message: Attack, event: { currentTarget?: unknown }): void {
   if (action !== 'apply-damage') return;
   // Des soins effacent le clic de dégâts précédent.
   const item = Number(multiplier) > 0 ? itemOfCard(message) : null;
-  click = item ? { item, strike: message.useGraze ? 'graze' : 'hit' } : null;
+  click = item ? { item, strike: message.useGraze ? 'graze' : 'hit', message } : null;
 }
 
 interface Damaged {
@@ -119,6 +124,13 @@ export function installStrikes(
       const result = await wrapped(...args);
       const options = args[1] as { originatingItem?: { uuid?: string } } | undefined;
       if (from && options?.originatingItem?.uuid === from.item) {
+        if (from.strike === 'hit') {
+          for (const listener of listeners) {
+            listener(from.message, this.uuid).catch((error: unknown) =>
+              logFeatureError('strikes', error),
+            );
+          }
+        }
         const needed = strikeNeeded(
           (
             globalThis as unknown as { fromUuidSync(uuid: string, options: object): AimedItem }
