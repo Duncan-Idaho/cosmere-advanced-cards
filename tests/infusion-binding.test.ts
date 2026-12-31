@@ -219,13 +219,14 @@ describe('les boutons', () => {
     expect(names(render(message))).toEqual([]);
   });
 
-  it('avec un texte : l’objet à créer sur la cible ; payé en focus', async () => {
+  it('avec un texte : la pose reste sur la personne, pour que l’état agisse ; payé en focus', async () => {
     dialog.mockResolvedValue({ points: 1, focus: true, extra: 'sa botte' });
     await click(render(), 'infuse');
     expect(ces.api.infusions.infuse).toHaveBeenCalledWith(
       hero,
-      expect.objectContaining({ into: { create: { name: 'sa botte', on: guard.uuid } } }),
+      expect.objectContaining({ into: guard.uuid }),
     );
+    expect(posted[0]!.content).toContain('Garde (sa botte)');
     expect(hero.system.resources.foc.value).toBe(2);
   });
 
