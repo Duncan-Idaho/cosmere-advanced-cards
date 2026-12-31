@@ -293,15 +293,17 @@ test('les PNJ : cartes et blessure pour le MJ seul, chaque bouton sur son jeton'
     await expect.poll(() => player.page.evaluate((id) => !!game.messages.get(id), id)).toBe(true);
     await expect(player.page.locator(`[data-message-id="${id}"]:visible`)).toHaveCount(0);
   }
-  const shown = await player.page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('[data-message-id]')]
-      .filter((element) => element.offsetParent !== null)
-      .map(
-        (element) =>
-          game.messages.get(element.dataset.messageId).flags['cosmere-rpg']?.message?.type,
-      ),
-  );
-  expect(shown.filter((type) => type !== 'taken')).toEqual([]);
+  // Une carte de l'essai d'avant, supprimée, peut finir de quitter le journal : elle n'a plus de message.
+  const shown = () =>
+    player.page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-message-id]')]
+        .filter((element) => element.offsetParent !== null)
+        .map(
+          (element) =>
+            game.messages.get(element.dataset.messageId)?.flags['cosmere-rpg']?.message?.type,
+        ),
+    );
+  await expect.poll(async () => (await shown()).filter((type) => type !== 'taken')).toEqual([]);
   await player.page.screenshot({ path: 'test-results/zero-health-pnj-joueur.png' });
 
   // Le joueur, à qui le PNJ est confié, le soigne : il est l'auteur de la petite carte et ne la voit pas.
