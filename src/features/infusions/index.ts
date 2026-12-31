@@ -6,9 +6,11 @@ import { followActors, type CardMessage } from '../../cards';
 import { onCes } from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { logFeatureError } from '../log';
-import { onHit } from '../rule-cards/strikes';
+import { onStrike } from '../rule-cards/strikes';
 import { drawBinding, HIT_FLAG, noteHit } from './binding';
 import { acceptAlone, drawCard, FLAG, onInfusionChange, onPlace } from './card';
+import { drawHeal, HEAL_FLAG, onHeal } from './heal';
+import { drawParry, noteDamage, onParried, watchParries } from './parry';
 import { drawTurnCard, onEnd, onTurn, onUpkeep, TURN_FLAG } from './turn';
 
 const SETTING = 'infusions';
@@ -42,13 +44,16 @@ export function register(): void {
     type: Boolean,
     default: true,
   });
-  onHit(async (message, target) => {
-    if (isActive()) await noteHit(message, target);
+  onStrike(async (message, target, strike) => {
+    if (!isActive()) return;
+    await noteDamage(message, target);
+    if (strike === 'hit') await noteHit(message, target);
   });
   onCes('rule', (event) => {
     if (!isActive()) return;
     onPlace(event).catch(report);
     onUpkeep(event).catch(report);
+    onHeal(event).catch(report);
   });
   onCes('turn', (event) => {
     if (isActive()) onTurn(event).catch(report);
@@ -68,7 +73,20 @@ export function register(): void {
   on('updateChatMessage', (message, { flags }) => {
     if (isActive() && flags?.[MODULE_ID]?.[FLAG]) acceptAlone(message).catch(report);
   });
-  followActors([FLAG, TURN_FLAG, HIT_FLAG], isActive);
+  const onActor = Hooks.on.bind(Hooks) as unknown as (
+    hook: 'updateActor',
+    callback: (
+      actor: unknown,
+      changes: Parameters<typeof onParried>[0],
+      options: unknown,
+      user: string,
+    ) => void,
+  ) => void;
+  onActor('updateActor', (_actor, changes, _options, user) => {
+    if (isActive()) onParried(changes, user).catch(report);
+  });
+  watchParries(isActive);
+  followActors([FLAG, TURN_FLAG, HIT_FLAG, HEAL_FLAG], isActive);
 }
 
 interface Changes {
@@ -82,6 +100,8 @@ export function isActive(): boolean {
 export function onRenderCard(message: ChatMessage, html: HTMLElement): void {
   drawCard(message as unknown as CardMessage, html);
   drawTurnCard(message as unknown as CardMessage, html);
+  drawHeal(message as unknown as CardMessage, html);
+  drawParry(message as unknown as CardMessage, html);
   drawBinding(
     message as unknown as CardMessage,
     html,

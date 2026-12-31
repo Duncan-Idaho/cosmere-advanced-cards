@@ -530,3 +530,40 @@ describe('fenêtre', () => {
     expect(name.hidden).toBe(true);
   });
 });
+
+describe('« Préciser » (#169)', () => {
+  const placed = (surge: string, target: string) => {
+    messages[0]!.data.flags[ID] = {
+      infusion: { ...event('done'), id: 'inf1', points: 3, target: 'Garde' },
+    };
+    ces.api.infusions.get.mockReturnValue({
+      id: 'inf1',
+      surge,
+      target,
+      points: 3,
+      carrier: { type: 'character', uuid: guard.uuid, name: 'Garde' },
+    });
+  };
+
+  it('le texte se dit sur la carte, et ne touche pas à l’infusion', async () => {
+    placed('adh', 'character');
+    dialog.mockResolvedValue({ detail: 'sa botte, au sol' });
+    render().querySelector<HTMLButtonElement>('.cac-infusion-detail')!.click();
+    await vi.waitFor(() => expect(render().textContent).toContain('Garde (sa botte, au sol)'));
+    dialog.mockResolvedValue({ detail: '' });
+    render().querySelector<HTMLButtonElement>('.cac-infusion-detail')!.click();
+    await vi.waitFor(() => expect(render().textContent).not.toContain('sa botte'));
+    expect(ces.api.infusions.move).not.toHaveBeenCalled();
+  });
+
+  it('seulement pour ce qui colle ou raidit une personne, sur une carte qu’on peut écrire', () => {
+    placed('grv', 'character');
+    expect(buttons(render())).not.toContain('detail');
+    placed('adh', 'item');
+    expect(buttons(render())).not.toContain('detail');
+    placed('tsn', 'character');
+    expect(buttons(render())).toContain('detail');
+    modifiable = false;
+    expect(buttons(render())).not.toContain('detail');
+  });
+});
