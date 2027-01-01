@@ -1,5 +1,19 @@
 # Release notes / Notes de version
 
+## 1.13.0
+
+### English
+
+- **Maintain**: with the rule *action.maintain* of Cosmere Enhanced System (1.22.0) set to manual, a card for the owner and
+  the GM, on the turn an effect ends, has a **Maintain** button that uses the action again. The button is greyed out once
+  the action has been used.
+
+### Français
+
+- **Maintenir** : la règle *action.maintain* de Cosmere Enhanced System (1.22.0) en manuel, une carte pour le propriétaire
+  et le MJ, au tour où un effet finit, a un bouton **Maintenir** qui réutilise l'action. Il se grise une fois l'action
+  utilisée.
+
 ## 1.12.1
 
 ### English

@@ -23,6 +23,7 @@ export type {
   RuleEvent,
   RuleRequest,
   StateChange,
+  StateDuration,
   StateValues,
   TurnEvent,
   UndoToken,
