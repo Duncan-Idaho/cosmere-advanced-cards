@@ -222,6 +222,76 @@ describe('règle en manuel', () => {
     expect(render().querySelector('button')).toBeNull();
   });
 
+  describe('action.maintain', () => {
+    const item = 'Actor.hero.Item.tap';
+    const use = () => {
+      const on = vi.fn();
+      vi.stubGlobal('Hooks', { on, call: () => true });
+      vi.stubGlobal('game', {
+        ...(globalThis as unknown as { game: object }).game,
+        settings: { register: () => {}, get: (_: string, key: string) => settings.get(key) },
+      });
+      ruleCards.register();
+      return on.mock.calls.find(([name]) => name === 'cosmere-rpg.useItem')![1] as (
+        used: object,
+      ) => void;
+    };
+    const used = () => ({ uuid: item, actor: hero });
+    const button = (card: HTMLElement) => card.querySelector('button')!;
+
+    it('une carte pour les propriétaires, dont le bouton joue la demande', async () => {
+      await ruleCards.onRule(due('action.maintain', { item }), true);
+      expect(messages[0]!.whisper).toEqual(['gm', 'me']);
+      const card = render();
+      expect(card.textContent).toContain('label action.maintain');
+      expect(button(card).textContent).toContain('Maintain');
+      await click(card);
+      expect(ces.api.rules.run).toHaveBeenCalledExactlyOnceWith({
+        rule: 'action.maintain',
+        actor: hero.uuid,
+        data: { item },
+      });
+      expect(button(card).disabled).toBe(true);
+    });
+
+    it('refusé ou non payé : le bouton reste, et l’avertissement le dit', async () => {
+      ces.api.rules.run.mockResolvedValueOnce(null);
+      await ruleCards.onRule(due('action.maintain', { item }), true);
+      const card = render();
+      await click(card);
+      expect(button(card).disabled).toBe(false);
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        text('cosmere-advanced-cards.ruleCards.notMaintained'),
+      );
+    });
+
+    it('action utilisée depuis la fiche : le bouton se grise, et la carte le dit', async () => {
+      const onUse = use();
+      await ruleCards.onRule(due('action.maintain', { item }), true);
+      expect(button(render()).disabled).toBe(false);
+      onUse({ uuid: 'Actor.hero.Item.other', actor: hero });
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(button(render()).disabled).toBe(false);
+      onUse(used());
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(button(render()).disabled).toBe(true);
+      expect(render().textContent).toContain(text('cosmere-advanced-cards.ruleCards.used'));
+    });
+
+    it('maintenue par qui ne peut pas changer la carte : grisée, sans seconde carte', async () => {
+      await ruleCards.onRule(due('action.maintain', { item }), true);
+      modifiable = false;
+      await ruleCards.onRule(event('action.maintain', { data: { item }, label: 'fait' }), true);
+      expect(messages).toHaveLength(1);
+      expect(button(render()).disabled).toBe(true);
+    });
+
+    it('en auto, maintenue par la fenêtre du socle : pas de carte', async () => {
+      await ruleCards.onRule(event('action.maintain', { mode: 'auto', data: { item } }), true);
+      expect(messages).toHaveLength(0);
+    });
+  });
+
   it.each([
     'health.zero',
     'exhausted.longRest',

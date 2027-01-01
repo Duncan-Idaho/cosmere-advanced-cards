@@ -18,7 +18,14 @@ import {
   type CardActor,
   type CardMessage,
 } from '../../cards';
-import { ces, CES_ID, knownValue, type EffectTemplate, type StateValues } from '../../ces';
+import {
+  ces,
+  CES_ID,
+  knownValue,
+  type EffectTemplate,
+  type StateDuration,
+  type StateValues,
+} from '../../ces';
 import { MODULE_ID } from '../../constants';
 import { askAfflicted } from './ask';
 import { announced, type Announced } from './focus-option';
@@ -190,7 +197,8 @@ async function onClick(
       value,
       origin: item.uuid,
       reason: { rule: MODULE_ID, label: item.name, item: item.uuid, message: message.id },
-      ...(duration && { duration }),
+      // `catalog.find` a remplacé des rangs par leur nombre ; seul le type du socle garde les deux formes.
+      ...(duration && { duration: duration as StateDuration }),
       ...(turnOf === 'origin' && {
         start: { combatant: combatantOf(caster.uuid)?.combatant ?? null },
       }),

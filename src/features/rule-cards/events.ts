@@ -37,6 +37,7 @@ export function isOffered({ rule, request }: RuleEvent): boolean {
   switch (rule) {
     case 'health.recover':
     case 'injury.state':
+    case 'action.maintain':
       return true;
     case 'life.return':
       return !(heal.isActive() && healKind(item) === 'field');

@@ -146,9 +146,27 @@ const warn = (key: string) => void ui.notifications!.warn(text(key));
 /** Rend vrai si la règle n'a pas été jouée : le bouton peut resservir. */
 async function run(request: RuleRequest): Promise<boolean> {
   if (await ces().rules.run(request)) return false;
+  // `action.maintain` se joue chez qui clique, MJ ou pas : usage refusé, non payé, ou effet déjà fini.
+  if (request.rule === 'action.maintain') warn('notMaintained');
   // Sans MJ, le socle ne joue que ce que les droits de qui clique permettent.
-  warn(hasActiveGM() ? 'nothing' : 'noGm');
+  else warn(hasActiveGM() ? 'nothing' : 'noGm');
   return true;
+}
+
+/**
+ * L'action utilisée, par la carte ou depuis la fiche : ses cartes « Maintenir » en attente se grisent, pour ne pas la
+ * payer et la prolonger deux fois. Chez qui l'utilise, qui n'a pas toujours le droit de changer la carte.
+ */
+async function onUsed(item: { uuid: string; actor?: EffectActor | null }): Promise<void> {
+  const { actor } = item;
+  if (!actor) return;
+  for (const message of messages()) {
+    const card = cardOf(message);
+    if (card?.phase !== 'due' || card.request.rule !== 'action.maintain') continue;
+    if (card.request.data.item === item.uuid) {
+      await actor.setFlag(MODULE_ID, playedKey(message), true);
+    }
+  }
 }
 
 /** Joue la demande sur les cibles touchées qui l'attendent encore. */
@@ -228,6 +246,7 @@ const BUTTONS: Partial<Record<RuleRequest['rule'], { icon: string; label: string
   'injury.state': { icon: 'fa-user-injured', label: 'button.injury' },
   'life.return': { icon: 'fa-heart-pulse', label: 'button.life' },
   'action.use': { icon: 'fa-check', label: 'button.use' },
+  'action.maintain': { icon: 'fa-hourglass-half', label: 'button.maintain' },
 };
 
 function draw(message: CardMessage, html: HTMLElement): void {
@@ -275,12 +294,14 @@ function draw(message: CardMessage, html: HTMLElement): void {
     return;
   }
   if (phase === 'due' && shape) {
+    const played = !!actor.getFlag(MODULE_ID, playedKey(message));
+    if (played && request.rule === 'action.maintain') section.append(hint('used'));
     section.append(
       cardButton(
         SETTING,
         message,
         { className: 'cac-rule-run', icon: shape.icon, label: text(shape.label) },
-        !actor.getFlag(MODULE_ID, playedKey(message)) && isPending(actor, request),
+        !played && isPending(actor, request),
         () => run(request),
       ),
     );
@@ -322,6 +343,10 @@ export function register(): void {
     onRule(event, game.settings!.get(MODULE_ID, SETTING)).catch((error: unknown) =>
       logFeatureError(SETTING, error),
     );
+  });
+  const hooks = Hooks as unknown as { on(name: string, callback: unknown): void };
+  hooks.on('cosmere-rpg.useItem', (item: Parameters<typeof onUsed>[0]) => {
+    onUsed(item).catch((error: unknown) => logFeatureError(SETTING, error));
   });
   followActors([FLAG], isActive);
 }

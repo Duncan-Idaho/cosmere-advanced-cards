@@ -63,6 +63,10 @@ A personal module, shared publicly in case it helps someone else. It is written 
   - *Manual*: a card seen by the owner and the GM has a button for the effect of an injury, a return to life, and what an
     action applies or removes (*Brace*, *Stand Up*, conditions announced by a power). The button works after a reload. Without a GM connected, it works for the
     player's own characters.
+  - *Maintaining an action* (Cosmere Enhanced System 1.22.0, rule *action.maintain*): on the turn an effect ends, set to
+    manual, the card has a **Maintain** button that uses the action again, for whoever clicks. Without a click, the effect
+    ends with that turn. The button is greyed out once the action has been used, from the card or from the sheet. In
+    automatic, Cosmere Enhanced System offers it in its own window.
   - *What an action places on a target*: when it depends on the roll and deals no damage, only the GM, who sees whether it
     hit, has the button for a target the player does not own. The card then says which condition is on whom, with an
     **Undo** per target for the player and the GM, at any time: it corrects a mistake or lets go of a hold.

@@ -529,3 +529,182 @@ test('états à l’application des dégâts coupé : le bouton de la carte pose
   await card.line.locator('button.cac-rule-run').click();
   await expect.poll(() => statuses(gm.page, WORLD.adversary)).toContain('prone');
 });
+
+const TAP = 'Puiser d’essai';
+
+/** Une action payée d'1 de focus, dont l'effet dure les rangs en Athletics (1) et que l'action maintient. */
+const tapAction = {
+  name: TAP,
+  type: 'action',
+  system: {
+    id: 'cac-test-tap',
+    activation: {
+      type: 'utility',
+      cost: { type: 'act', value: 1 },
+      consumption: [
+        {
+          type: 'resource',
+          resource: 'foc',
+          value: { min: 1, max: 1, actual: 1 },
+          matchDocument: {
+            steps: [{ target: 'ancestor', documentType: 'Actor', matchBy: 'document-type' }],
+          },
+        },
+      ],
+    },
+  },
+  flags: { [SYSTEM]: { action: { maintain: { cost: { type: 'fre' } } } } },
+  effects: [
+    {
+      name: 'Ouïe fine',
+      transfer: false,
+      flags: {
+        [SYSTEM]: {
+          apply: {
+            target: 'self',
+            on: 'use',
+            duration: { value: { ranks: 'ath' }, units: 'rounds' },
+          },
+        },
+      },
+    },
+  ],
+};
+
+/** La durée de l'effet posé, en rounds. */
+const lasting = (page: Page) =>
+  page.evaluate(
+    ({ id, name }) =>
+      [...game.actors.getName(name).effects]
+        .filter((effect: any) => effect.flags[id]?.maintain)
+        .map(
+          (effect: any) =>
+            (effect.flags[id].duration?.value ?? effect.duration.value) as number | null,
+        ),
+    { id: SYSTEM, name: HERO },
+  );
+
+const focus = (page: Page) =>
+  page.evaluate((name) => game.actors.getName(name).system.resources.foc.value as number, HERO);
+
+/** La dépense que le système demande, acceptée ou abandonnée. */
+async function pay(page: Page, accept = true) {
+  const ok = page.getByRole('button', { name: 'Continue' });
+  await expect(ok).toBeVisible();
+  if (accept) await ok.click();
+  else await page.locator('.application:has(button:text-is("Continue"))').last().press('Escape');
+  await expect(ok).toHaveCount(0);
+}
+
+async function tapFromSheet(page: Page) {
+  const sheet = await openSheet(page);
+  await sheet.locator('nav [data-tab="actions"]').click();
+  await sheet
+    .locator('app-actor-actions-list-entry li.item', {
+      has: page.locator('.name', { hasText: TAP }),
+    })
+    .locator('[data-action="use-item"]')
+    .click();
+  await pay(page);
+  await sheet.locator('[data-action="close"]').click();
+  await expect(sheet).toHaveCount(0);
+}
+
+/** Le round suivant, jusqu'au tour du héros : ses effets qui finissent y sont à maintenir. */
+async function heroTurn(gm: Page, player: Page) {
+  await nextRound(gm);
+  await takeTurn(gm, HERO);
+  await rulesSettled(gm, player);
+}
+
+async function endHeroTurn(gm: Page, player: Page) {
+  await takeTurn(gm, WORLD.adversary);
+  await rulesSettled(gm, player);
+}
+
+test('maintenir en manuel : la carte au tour où l’effet finit ; le clic utilise l’action', async ({
+  gm,
+  player,
+}) => {
+  await giveAction(gm.page, tapAction);
+  await gm.page.evaluate(
+    (name) =>
+      game.actors.getName(name).update({
+        'system.skills.ath.rank': 1,
+        'system.resources.foc.value': 4,
+      }),
+    HERO,
+  );
+  await startCombat(gm.page, [HERO, WORLD.adversary]);
+  await takeTurn(gm.page, HERO);
+  await rulesSettled(gm.page, player.page);
+
+  await tapFromSheet(player.page);
+  const use = await cardOf(player.page, 'action.use');
+  await use.line.locator('button.cac-rule-run').click();
+  await expect.poll(() => lasting(gm.page)).toEqual([1]);
+  await endHeroTurn(gm.page, player.page);
+  expect(await count(gm.page, 'action.maintain')).toBe(0);
+
+  await heroTurn(gm.page, player.page);
+  expect(await count(gm.page, 'action.maintain')).toBe(1);
+  const card = await cardOf(player.page, 'action.maintain');
+  expect(card.whisper).toContain(WORLD.player);
+  const button = card.line.locator('button.cac-rule-run');
+  const seen = await cardOf(gm.page, 'action.maintain');
+
+  // Dépense abandonnée : rien de maintenu, le bouton reste.
+  await button.click();
+  await pay(player.page, false);
+  await expect(button).toBeEnabled();
+  expect(await lasting(gm.page)).toEqual([1]);
+
+  const uses = await count(gm.page, 'action.use');
+  await button.click();
+  await pay(player.page);
+  await expect.poll(() => lasting(gm.page)).toEqual([2]);
+  await rulesSettled(gm.page, player.page);
+  expect(await focus(gm.page)).toBe(2);
+  // Le joueur ne change pas la carte du MJ : elle se grise, sans carte de plus.
+  await expect(button).toBeDisabled();
+  await expect(seen.line.locator('button.cac-rule-run')).toBeDisabled();
+  expect(await count(gm.page, 'action.maintain')).toBe(1);
+  expect(await count(gm.page, 'action.use')).toBe(uses);
+  await endHeroTurn(gm.page, player.page);
+  expect(await lasting(gm.page)).toEqual([2]);
+
+  // Utilisée depuis la fiche pendant que la carte attend : le bouton ne la fait pas payer deux fois.
+  await heroTurn(gm.page, player.page);
+  await expect.poll(() => count(player.page, 'action.maintain')).toBe(2);
+  const next = await cardOf(player.page, 'action.maintain');
+  await expect(next.line.locator('button.cac-rule-run')).toBeEnabled();
+  await tapFromSheet(player.page);
+  await expect(next.line.locator('button.cac-rule-run')).toBeDisabled();
+  await expect(next.line.locator('.cac-rule-hint')).toBeVisible();
+});
+
+test('maintenir en manuel, sans clic : l’effet finit avec le tour', async ({ gm, player }) => {
+  await giveAction(gm.page, tapAction);
+  await gm.page.evaluate(
+    (name) =>
+      game.actors.getName(name).update({
+        'system.skills.ath.rank': 1,
+        'system.resources.foc.value': 4,
+      }),
+    HERO,
+  );
+  await startCombat(gm.page, [HERO, WORLD.adversary]);
+  await takeTurn(gm.page, HERO);
+  await rulesSettled(gm.page, player.page);
+  await tapFromSheet(player.page);
+  const use = await cardOf(player.page, 'action.use');
+  await use.line.locator('button.cac-rule-run').click();
+  await expect.poll(() => lasting(gm.page)).toEqual([1]);
+  await endHeroTurn(gm.page, player.page);
+
+  await heroTurn(gm.page, player.page);
+  await expect.poll(() => count(gm.page, 'action.maintain')).toBe(1);
+  expect(await lasting(gm.page)).toEqual([1]);
+  await endHeroTurn(gm.page, player.page);
+  await expect.poll(() => lasting(gm.page)).toEqual([]);
+});
