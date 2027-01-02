@@ -2,9 +2,10 @@
 // l'état ; le piège en une ligne. Foundry 14 seulement : sans régions, le socle n'annonce rien. Actions fictives.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { chatCard, openChat } from './gestures';
-import { endInfusions, rulesSettled, setAutomation } from './rules';
-import { SYSTEM, WORLD } from './world';
+import { chatCard, openChat, tokenPoint } from './gestures';
+import { endInfusions, rulesSettled, setAutomation, startCombat } from './rules';
+import { fermerFenetres } from './kit/foundry.mjs';
+import { ENCOUNTERS, SYSTEM, WORLD } from './world';
 
 const V14 = process.env.E2E_GENERATION === '14';
 const SKILL = 'ath';
@@ -73,6 +74,92 @@ const walk = (page: Page, name: string, at: { x: number; y: number }) =>
     },
     { name, at },
   );
+
+/** Le jeton est glissé à la souris hors de la zone. */
+async function dragOut(page: Page, name: string): Promise<void> {
+  // Au premier chargement, Advanced Encounters montre ses notes de version par-dessus le jeton.
+  await fermerFenetres(page);
+  await page.evaluate(() => {
+    canvas.tokens.activate();
+    // Seul ce jeton est glissé : un autre resté sélectionné partirait avec lui.
+    canvas.tokens.releaseAll();
+  });
+  let from = { x: 0, y: 0 };
+  await expect(async () => {
+    from = await tokenPoint(page, name);
+    // De hors du jeton : Foundry ne voit que l'entrée du pointeur.
+    await page.mouse.move(from.x, from.y - 150);
+    await page.mouse.move(from.x, from.y, { steps: 5 });
+    await page.waitForFunction((name) => canvas.tokens.hover?.name === name, name, {
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 30_000 });
+  const distance = await page.evaluate(
+    ({ name, x }) =>
+      (x - game.scenes.active.tokens.getName(name).x) * (canvas.stage.scale.x as number),
+    { name, x: OUTSIDE.x },
+  );
+  await page.mouse.down();
+  await page.mouse.move(from.x + distance, from.y, { steps: 15 });
+  await page.mouse.up();
+}
+
+const isInZone = (page: Page, name: string) =>
+  page.evaluate((name) => {
+    const scene = game.scenes.active;
+    return scene.tokens.getName(name).testInsideRegion(scene.regions.contents[0]) as boolean;
+  }, name);
+
+/** Le combattant dont c'est le tour n'a plus ni action ni mouvement. */
+const spendAll = (gm: Page) =>
+  gm.evaluate(async (id) => {
+    const { combatant } = game.combat;
+    const [base, ...others] = foundry.utils.deepClone(combatant.flags[id].actionsAvailableGroups);
+    await combatant.update({
+      flags: {
+        [id]: {
+          actionsAvailableGroups: [{ ...base, remaining: 0, used: base.max }, ...others],
+          remainingMovementFromLastAction: { walk: 0, swim: 0, fly: 0, blink: 0 },
+        },
+      },
+    });
+  }, ENCOUNTERS);
+
+/** Ses actions, puis sa marche. */
+const left = (page: Page) =>
+  page.evaluate((id) => {
+    const flags = game.combat.combatant.flags[id];
+    return [
+      flags.actionsAvailableGroups[0].remaining as number,
+      flags.remainingMovementFromLastAction.walk as number,
+    ];
+  }, ENCOUNTERS);
+
+/** Au-delà, un déplacement relancé ne finit pas. */
+const MOVES_LIMIT = 10;
+
+/**
+ * Coupe par une erreur un déplacement relancé sans fin : la page figée bloquerait tout le banc au lieu de faire échouer
+ * l'essai. Rend de quoi arrêter, et combien de déplacements ont été demandés.
+ */
+async function limitMoves(page: Page): Promise<() => Promise<number>> {
+  await page.evaluate((limit) => {
+    const proto = (window as any).CONFIG.Token.documentClass.prototype;
+    const { move } = proto;
+    const own = Object.hasOwn(proto, 'move');
+    let moves = 0;
+    proto.move = function (...args: unknown[]) {
+      if (++moves > limit) throw new Error('déplacement relancé sans fin');
+      return move.apply(this, args);
+    };
+    (window as any).cacMoves = () => {
+      if (own) proto.move = move;
+      else delete proto.move;
+      return moves;
+    };
+  }, MOVES_LIMIT);
+  return () => page.evaluate(() => (window as any).cacMoves() as number);
+}
 
 const cards = (page: Page) =>
   page.evaluate(() =>
@@ -199,5 +286,65 @@ test.describe('Foundry 14', () => {
     await expect(chatCard(player.page, id)).toContainText(WORLD.character);
     await expect(chatCard(player.page, id)).not.toContainText(WORLD.adversary);
     await expect(chatCard(player.page, id).locator('button')).toHaveCount(0);
+
+    // Hors rencontre, rien ne retient le jeton.
+    await dragOut(player.page, WORLD.character);
+    await expect.poll(() => isInZone(gm.page, WORLD.character)).toBe(false);
   });
+
+  // Sortir sans action ni mouvement restants : Advanced Encounters 2.0.1 et 2.0.2 relançaient le déplacement sans fin, et
+  // la page se figeait (#198).
+  for (const role of ['MJ', 'joueur'] as const) {
+    for (const [title, item, freed] of [
+      ['du piège, encore pris', TRAP, false],
+      ['du piège, libéré', TRAP, true],
+      ['du sol glissant', SLICK, false],
+    ] as const) {
+      test(
+        `rencontre, plus d’action : sortir ${title}, en ${role}`,
+        { tag: '@encounters' },
+        async ({ gm, player }) => {
+          const [page, name, author] =
+            role === 'MJ'
+              ? [gm.page, WORLD.adversary, WORLD.character]
+              : [player.page, WORLD.character, WORLD.adversary];
+          await setAutomation(gm.page, 'auto');
+          await walk(gm.page, name, OUTSIDE);
+          await place(gm.page, author, item);
+          await startCombat(gm.page, [name]);
+          await gm.page.evaluate(async () => {
+            await game.combat.update({ turn: 0 });
+            await game.combat.combatant.onTurnStart?.();
+          });
+          await walk(page, name, INSIDE);
+          await expect.poll(() => cards(gm.page)).toHaveLength(1);
+          const held = () =>
+            gm.page.evaluate(
+              (name) => game.actors.getName(name).statuses.has('immobilized') as boolean,
+              name,
+            );
+          await expect.poll(held).toBe(item === TRAP);
+          if (freed) {
+            await gm.page.evaluate(
+              (name) => game.actors.getName(name).toggleStatusEffect('immobilized') as unknown,
+              name,
+            );
+            await expect.poll(held).toBe(false);
+          }
+          await rulesSettled(gm.page, player.page);
+          await spendAll(gm.page);
+          await expect.poll(() => left(page)).toEqual([0, 0]);
+
+          const stop = await limitMoves(page);
+          try {
+            await dragOut(page, name);
+            await expect.poll(() => isInZone(gm.page, name)).toBe(false);
+            await rulesSettled(gm.page, player.page);
+          } finally {
+            expect(await stop()).toBeLessThanOrEqual(MOVES_LIMIT);
+          }
+        },
+      );
+    }
+  }
 });
