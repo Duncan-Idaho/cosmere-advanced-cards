@@ -199,6 +199,11 @@ const buttons = (html: HTMLElement) =>
   [...html.querySelectorAll('button')].map(({ className }) =>
     className.replace('cac-infusion-', ''),
   );
+/** Les boutons que la carte met côte à côte. */
+const pair = (html: HTMLElement) => {
+  const row = html.querySelector<HTMLElement>('.cac-infusion-pair');
+  return row && buttons(row);
+};
 const click = async (html: HTMLElement, name: string) => {
   html.querySelector<HTMLButtonElement>(`.cac-infusion-${name}`)!.click();
   await vi.waitFor(() => new Promise((resolve) => setTimeout(resolve)));
@@ -221,6 +226,7 @@ describe('demande en attente', () => {
     );
     asGM();
     expect(buttons(render())).toEqual(['infuse', 'refuse']);
+    expect(pair(render())).toEqual(['infuse', 'refuse']);
     user = { id: 'friend', isGM: false };
     expect(render().querySelector('.cac-infusion')).toBeNull();
   });
@@ -246,7 +252,9 @@ describe('demande en attente', () => {
     expect(render(1).textContent).toContain('Kal <b> wants to infuse: Botte (Garde), points: 3.');
 
     asGM();
-    expect(buttons(render(1))).toEqual(['confirm', 'choose', 'refuse']);
+    expect(buttons(render(1))).toEqual(['confirm', 'refuse', 'choose']);
+    // « Choisir un objet… » garde sa ligne.
+    expect(pair(render(1))).toEqual(['confirm', 'refuse']);
     await click(render(1), 'confirm');
     expect(ces.api.rules.run).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ data: expect.objectContaining({ request: 'req', into: BOOT }) }),

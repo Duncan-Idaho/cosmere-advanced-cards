@@ -421,8 +421,8 @@ function drawDue(card: InfusionCard, author: InfusedActor): Drawing | null {
       lines: [line],
       buttons: [
         { name: 'confirm', icon: 'fa-check', onClick: () => settle(chosen(card)) },
-        ...(open ? [{ name: 'choose', icon: 'fa-list', onClick: pick }] : []),
         refuse,
+        ...(open ? [{ name: 'choose', icon: 'fa-list', onClick: pick }] : []),
       ],
     };
   }
@@ -588,16 +588,22 @@ export function drawCard(message: CardMessage, html: HTMLElement): void {
     section.append(paragraph);
   }
   if (drawing.img) section.querySelector('p')?.prepend(image(drawing.img), ' ');
-  section.append(
-    ...drawing.buttons.map(({ name, icon, enabled = true, onClick }) =>
-      cardButton(
-        FEATURE,
-        message,
-        { className: `cac-infusion-${name}`, icon, label: text(`button.${name}`) },
-        enabled,
-        onClick,
-      ),
+  const elements = drawing.buttons.map(({ name, icon, enabled = true, onClick }) =>
+    cardButton(
+      FEATURE,
+      message,
+      { className: `cac-infusion-${name}`, icon, label: text(`button.${name}`) },
+      enabled,
+      onClick,
     ),
   );
+  // « Refuser » répond à la même question que le bouton qui le précède : ils partagent une ligne.
+  if (drawing.buttons[1]?.name === 'refuse') {
+    const pair = document.createElement('div');
+    pair.className = 'cac-infusion-pair';
+    pair.append(...elements.splice(0, 2));
+    section.append(pair);
+  }
+  section.append(...elements);
   body.insertBefore(section, body.querySelector(':scope > .chat-card-tray'));
 }

@@ -1,5 +1,17 @@
 # Release notes / Notes de version
 
+## 1.13.1
+
+### English
+
+- **Infusions**: **Infuse** and **Refuse** share one line, as do **Confirm** and **Refuse** on the card that asks for
+  approval.
+
+### Français
+
+- **Infusions** : **Infuser** et **Refuser** sont sur la même ligne, comme **Confirmer** et **Refuser** sur la carte
+  d'accord.
+
 ## 1.13.0
 
 ### English
