@@ -1,8 +1,8 @@
 /* global Actor, CONST, Scene, game, process */
 // Recette en jeu : le monde que l'humain ouvre pour juger un travail (kit/BANCS.md, « Recette »).
 //   npm run build && node tests/e2e/recette.mjs <fiche.json>
-// `E2E_SYSTEM_MODULE` : comme pour le banc, un socle à la place de celui de l'instance. `E2E_GENERATION` : 14 par défaut,
-// la seule qui ait les zones.
+// `E2E_SYSTEM_MODULE`, `E2E_ENCOUNTERS_MODULE` : comme pour le banc, un dossier à la place de ce que sert l'instance, souvent en
+// retard d'une version. `E2E_GENERATION` : 14 par défaut, la seule qui ait les zones.
 import { pathToFileURL } from 'node:url';
 import { recette } from './kit/recette.mjs';
 
@@ -38,7 +38,10 @@ const WEAVER = {
 export const OPTIONS = {
   module: 'cosmere-advanced-cards',
   generation: process.env.E2E_GENERATION ?? '14',
-  liens: ['dist', ...(process.env.E2E_SYSTEM_MODULE ? [process.env.E2E_SYSTEM_MODULE] : [])],
+  liens: [
+    'dist',
+    ...[process.env.E2E_SYSTEM_MODULE, process.env.E2E_ENCOUNTERS_MODULE].filter(Boolean),
+  ],
   modules: [SYSTEM, HANDBOOK, 'socketlib', 'lib-wrapper', 'cosmere-advanced-encounters'],
   mj: 'Gamemaster',
   joueurs: [PLAYER],
