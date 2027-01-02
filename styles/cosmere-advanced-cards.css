@@ -185,7 +185,7 @@ button.cac-determined {
   font-style: italic;
 }
 
-/* Infusion : ce qu'elle attend ou a fait, puis ses boutons, l'un sous l'autre. */
+/* Infusion : ce qu'elle attend ou a fait, puis ses boutons, l'un sous l'autre hors de la paire qui répond. */
 .cac-binding,
 .cac-infusion,
 .cac-infusion-zone {
@@ -199,6 +199,21 @@ button.cac-determined {
 .cac-infusion p,
 .cac-infusion-zone p {
   margin: 0;
+}
+
+.cac-infusion-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+}
+
+/* Un libellé trop long pour sa moitié passe à la ligne au lieu d'être coupé. */
+.cac-infusion-pair button {
+  min-width: 0;
+  height: auto;
+  min-height: var(--button-size, 2rem);
+  line-height: 1.2;
+  white-space: normal;
 }
 
 .cac-infusion-look {

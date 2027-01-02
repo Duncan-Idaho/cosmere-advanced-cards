@@ -1,6 +1,6 @@
 // La carte d'une infusion (#166), par les gestes du joueur et du MJ : l'usage depuis la fiche, la fenêtre du choix,
 // l'accord, l'annulation. Aucune action du livre n'infuse encore : celles-ci sont des actions d'essai.
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { reload, settled, withoutGm } from './foundry';
 import { openChat, target } from './gestures';
@@ -85,6 +85,36 @@ async function prepare(gm: Page, mode: 'manual' | 'auto', ...pages: Page[]): Pro
   await settled(gm, ...pages);
 }
 
+/**
+ * `first` et « Refuser » sur une ligne, à largeur égale, sans libellé coupé. Les libellés français sont mis à la main :
+ * la langue du banc est l'anglais. `CAC_SHOT` garde une image de chaque.
+ */
+async function expectSideBySide(card: Locator, first: 'infuse' | 'confirm', name: string) {
+  const pair = [button(card, first), button(card, 'refuse')];
+  const french = { infuse: 'Infuser', confirm: 'Confirmer', refuse: 'Refuser' };
+  for (const language of ['en', 'fr']) {
+    if (language === 'fr') {
+      for (const [index, key] of [first, 'refuse' as const].entries()) {
+        await pair[index]!.evaluate((element, label) => {
+          element.lastChild!.textContent = ` ${label}`;
+        }, french[key]);
+      }
+    }
+    const [left, right] = await Promise.all(pair.map(async (one) => (await one.boundingBox())!));
+    expect(right!.y).toBeCloseTo(left!.y, 0);
+    expect(right!.x).toBeGreaterThanOrEqual(left!.x + left!.width);
+    expect(right!.width).toBeCloseTo(left!.width, 0);
+    for (const one of pair) {
+      expect(await one.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+        true,
+      );
+    }
+    if (process.env.CAC_SHOT) {
+      await card.screenshot({ path: `${process.env.CAC_SHOT}-${name}-${language}.png` });
+    }
+  }
+}
+
 test.afterEach(async ({ gm }) => endInfusions(gm.page));
 
 test('manuel : l’objet nommé par le joueur, remplacé par le MJ, déplacé puis repris', async ({
@@ -96,6 +126,8 @@ test('manuel : l’objet nommé par le joueur, remplacé par le MJ, déplacé pu
   const id = await use(player.page, TESTED.name, 3, { tested: true });
   await expect(button(zone(player.page, id), 'infuse')).toBeEnabled();
   await expect(button(zone(player.page, id), 'refuse')).toHaveCount(0);
+  await openChat(gm.page);
+  await expectSideBySide(zone(gm.page, id), 'infuse', 'carte-action');
 
   // La fenêtre propose la cible, sans son inventaire. Fermée, rien n'est posé et tout reste possible.
   await button(zone(player.page, id), 'infuse').click();
@@ -156,6 +188,7 @@ test('manuel : sans choix à faire, l’accord est demandé tout de suite ; refu
   await expect.poll(() => invested(gm.page)).toBe(INVESTED - 2);
   await openChat(gm.page);
   await expect(button(confirmCard(gm.page), 'choose')).toHaveCount(0);
+  await expectSideBySide(confirmCard(gm.page), 'confirm', 'carte-accord');
   await button(confirmCard(gm.page), 'refuse').click();
   await expect.poll(() => invested(player.page)).toBe(INVESTED);
   expect(await made(gm.page)).toEqual([]);
