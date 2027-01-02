@@ -1,8 +1,8 @@
 {
   "titre": "Infusions : jouer chaque surge depuis les cartes",
   "issue": "https://github.com/Duncan-Idaho/cosmere-advanced-cards/issues/168",
-  "version": "1.10.0 (Cosmere Enhanced System 1.21.0, Foundry 14)",
-  "changements": "Les surges qui durent se jouent depuis les cartes de discussion : poser, refuser, réinfuser, attaquer, tomber. Cette recette sert aussi au jalon des infusions de Cosmere Enhanced System (son issue 94).",
+  "version": "1.13.1 (Cosmere Enhanced System 1.22.0, Advanced Encounters 2.0.4, Foundry 14)",
+  "changements": "Seconde recette : le point 1 corrigé, le piège à rejouer, et ce qui n'avait pas été jugé. Les points 2 à 8 de la première, jugés bons, n'y sont plus. « Infuse » et « Refuse » sont sur une ligne. Le navigateur figé à la sortie du piège venait d'Advanced Encounters 2.0.1 : ce monde a la 2.0.4, qui le corrige.",
   "enPlace": "Le joueur a Radieux (toutes les surges qui infusent, au rang 3, les talents, une épée, un arc) et Allié, blessé. Le MJ a Garde, à côté de Radieux, et Tisseuse (illusions, sol glissant, piège). Les règles sont en automatique. Advanced Encounters est actif. Ouvrir le MJ et le joueur dans deux navigateurs, côte à côte.",
   "points": [
     {
@@ -10,40 +10,12 @@
       "attendu": "Refusé : l'investiture revient et rien n'est posé. Infusé : Garde est Restrained, et la carte dit qui est infusé."
     },
     {
-      "geste": "Joueur : viser Allié, utiliser « Gravitation: Flight ».",
-      "attendu": "Allié vole, sans test à juger."
-    },
-    {
-      "geste": "Joueur : utiliser « Cohesion » ou « Tension » sur un objet ou un lieu, avec « Choose an object… » sur la carte.",
-      "attendu": "La carte dit ce qui est infusé, avec les points."
-    },
-    {
-      "geste": "Joueur : attaquer Garde à l'arc. MJ : appliquer les dégâts complets. Joueur : sur la carte de l'attaque, cliquer « Infuse » et remplir « What is stuck ». Refaire une attaque qui touche, puis « Reinfuse ».",
-      "attendu": "Les boutons ne viennent qu'après les dégâts. Garde est Immobilized. Le coût (une Opportunity ou 2 focus, plus l'investiture) est juste. « Reinfuse » ajoute les points."
-    },
-    {
-      "geste": "Joueur : attaquer Garde à l'épée. MJ : appliquer les dégâts complets.",
-      "attendu": "La carte propose « Infuse » pour Binding Strike et pour Rigged Weaponry, sans gêner la lecture."
-    },
-    {
-      "geste": "Lancer une rencontre avec les quatre personnages. MJ : attaquer Radieux avec Garde, sans appliquer les dégâts. Joueur : cliquer « Tension Parry ».",
-      "attendu": "La défense physique de Radieux monte sur cette carte ; une touche de justesse devient un échec. Une réaction est décomptée dans le suivi de la rencontre."
-    },
-    {
-      "geste": "Joueur : viser Allié, utiliser « Progression: Character Regrowth ». Jouer jusqu'au tour d'Allié.",
-      "attendu": "Au début du tour d'Allié, la discussion montre le soin et sa valeur, une seule fois."
-    },
-    {
-      "geste": "Jouer au moins trois rounds avec des infusions en cours. En choisir une à réinfuser dans la fenêtre du début du tour ; une autre fois, « Decide later ».",
-      "attendu": "On comprend ce qui a été dépensé, ce qui reste et ce qui finit, sans carte en double."
-    },
-    {
       "geste": "MJ : Tisseuse utilise « Abrasion » sur une zone du sol. Joueur : y entrer avec Radieux, cliquer « Agility test », sortir, rentrer.",
       "attendu": "Une carte à chaque entrée, sans le nom de Tisseuse chez le joueur. Test raté : à terre. À égalité : debout (choix fait sans vous)."
     },
     {
-      "geste": "Joueur : poser « Adhesion: Adhesive Trap ». MJ : y faire entrer Garde.",
-      "attendu": "Garde est Immobilized, et une seule ligne le dit dans la discussion."
+      "geste": "Lancer une rencontre. Joueur : poser « Adhesion: Adhesive Trap ». MJ : y faire entrer Garde. Retirer son état Immobilized, dépenser ses actions, puis le glisser hors de la zone.",
+      "attendu": "À l'entrée, Garde est Immobilized, et une seule ligne le dit dans la discussion. À la sortie, le navigateur ne se bloque pas. Le jeton peut s'arrêter juste après le bord et demander un second glissé : c'est connu, et demandé à Advanced Encounters (son issue 133)."
     },
     {
       "geste": "Joueur : utiliser « Physical Illusion », la placer, puis cliquer « Attack » sur sa carte et viser Garde. Refaire l'usage et renoncer au placement par Échap.",
